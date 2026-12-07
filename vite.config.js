@@ -6,7 +6,13 @@ import { defineConfig } from 'vite';
 //
 // Si manana el juego va a un dominio propio (ej. navidad.grido.com.uy),
 // alcanza con dejar BASE_PATH vacio y el build sale con base '/'.
-const base = process.env.BASE_PATH || '/';
+// Ojo: `actions/configure-pages` devuelve el base_path SIN barra final
+// (/juego-papa-noel-grido), y Vite necesita que empiece y termine en '/'.
+// Sin esta normalizacion, import.meta.env.BASE_URL queda sin barra y
+// cualquier ruta que el codigo arme concatenando sale pegada
+// (.../juego-papa-noel-gridoassets/cono.webp -> 404).
+const raw = process.env.BASE_PATH || '/';
+const base = raw.endsWith('/') ? raw : `${raw}/`;
 
 export default defineConfig({
   base,

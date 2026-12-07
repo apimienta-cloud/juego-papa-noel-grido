@@ -161,5 +161,14 @@ export const API = {
   timeoutMs: 8000,
 };
 
-/** Base del sitio, que Vite resuelve según dónde se publique. */
-export const BASE = import.meta.env.BASE_URL;
+/**
+ * Base del sitio, que Vite resuelve según dónde se publique.
+ *
+ * Se normaliza con barra final porque todo el código la concatena
+ * (`${BASE}assets/...`). Vite ya la normaliza en vite.config.js; esto es
+ * el cinturón además de los tiradores, para que un `base` mal configurado
+ * no vuelva a dejar el juego sin assets en producción.
+ */
+export const BASE = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
