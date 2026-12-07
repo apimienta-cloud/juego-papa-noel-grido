@@ -3,6 +3,15 @@ import { ENTREGA, VISTA } from '../config/config.js';
 import { COLOR, estilo } from '../config/brand.js';
 
 /**
+ * Alto del buzón en píxeles lógicos.
+ *
+ * El asset viene a 2x (380×492) para que no se vea blando en pantallas con
+ * DPR 2; acá se lo baja al tamaño real de juego. Si cambia el recorte en
+ * `scripts/build_assets.py`, hay que actualizar la proporción de abajo.
+ */
+const ALTO_LOCAL = 246;
+
+/**
  * Una sucursal Grido en el suelo: el objetivo de las entregas.
  *
  * El cartel muestra el nombre del barrio o la ciudad. Esa es la parte que
@@ -25,16 +34,22 @@ export default class Branch extends Phaser.GameObjects.Container {
     /** @type {'pendiente'|'perfecta'|'buena'|'errada'} */
     this.estado = 'pendiente';
 
-    const local = scene.add.image(0, 0, 'tex-sucursal').setOrigin(0.5, 1);
+    // El buzón Grido, que es material de marca. La ranura está centrada en
+    // X y ahí es donde cae la zona de entrega perfecta: el jugador apunta
+    // exactamente a lo que ve.
+    const local = scene.add
+      .image(0, 0, 'sucursal')
+      .setOrigin(0.5, 1)
+      .setDisplaySize(ALTO_LOCAL * (380 / 492), ALTO_LOCAL);
     this.local = local;
 
-    // Cartel con el nombre del barrio, arriba del toldo.
+    // Cartel con el nombre del barrio, arriba del buzón.
     const nombre = scene.add
-      .text(0, -local.height - 14, sucursal.nombre, estilo(22, COLOR.blanco))
+      .text(0, -ALTO_LOCAL - 14, sucursal.nombre, estilo(22, COLOR.blanco))
       .setOrigin(0.5, 1);
 
     const fondoCartel = scene.add
-      .rectangle(0, -local.height - 10, nombre.width + 28, 34, 0x000000, 0.45)
+      .rectangle(0, -ALTO_LOCAL - 10, nombre.width + 28, 34, 0x000000, 0.45)
       .setOrigin(0.5, 1);
 
     this.add([fondoCartel, nombre, local]);
@@ -83,13 +98,40 @@ export default class Branch extends Phaser.GameObjects.Container {
     const color = resultado === 'perfecta' ? COLOR.dorado : COLOR.verde;
     this.nombreTexto.setColor(color);
 
-    // El toldo "respira" una vez: confirma el acierto sin tapar la pantalla.
-    this.scene.tweens.add({
+    // El buzón se achata y rebota, como si el cono le hubiera caído
+    // adentro. Confirma el acierto sin tapar la pantalla.
+    const altoBase = this.local.displayHeight;
+    this.scene.tweens.chain({
       targets: this.local,
-      scaleY: 1.08,
-      duration: 110,
-      yoyo: true,
+      tweens: [
+        { displayHeight: altoBase * 0.93, duration: 90, ease: 'Quad.easeOut' },
+        { displayHeight: altoBase * 1.04, duration: 110, ease: 'Back.easeOut' },
+        { displayHeight: altoBase, duration: 140, ease: 'Quad.easeOut' },
+      ],
+    });
+
+    // Y una tapita de luz en la ranura, para que se vea dónde entró.
+    if (resultado === 'perfecta') this.destelloRanura();
+  }
+
+  /** Fogonazo en la boca del buzón cuando la entrega fue perfecta. */
+  destelloRanura() {
+    const luz = this.scene.add
+      .image(0, -ALTO_LOCAL + 18, 'tex-brillo')
+      .setDisplaySize(150, 90)
+      .setTint(0xffd12e)
+      .setBlendMode(Phaser.BlendModes.ADD);
+
+    this.add(luz);
+
+    this.scene.tweens.add({
+      targets: luz,
+      alpha: 0,
+      scaleX: 1.6,
+      scaleY: 1.6,
+      duration: 420,
       ease: 'Quad.easeOut',
+      onComplete: () => luz.destroy(),
     });
   }
 

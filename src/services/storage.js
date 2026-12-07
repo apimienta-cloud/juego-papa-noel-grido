@@ -281,6 +281,20 @@ export function setConsentimiento(valor) {
   guardar(CLAVES.consentimiento, valor === 'si' ? 'si' : 'no');
 }
 
+// Chrome bloquea navigator.vibrate hasta que hubo un gesto real del usuario
+// y además lo avisa con un error en consola. Como el juego puede querer
+// vibrar antes (por ejemplo si alguien lo automatiza), nos guardamos si ya
+// hubo toque y recién ahí llamamos.
+let huboGesto = false;
+if (typeof window !== 'undefined') {
+  const marcar = () => {
+    huboGesto = true;
+  };
+  for (const evento of ['pointerdown', 'touchstart', 'keydown']) {
+    window.addEventListener(evento, marcar, { once: true, capture: true });
+  }
+}
+
 /**
  * Vibra, si el jugador lo tiene activado y el navegador lo soporta.
  *
@@ -290,6 +304,7 @@ export function setConsentimiento(valor) {
  * @param {number | number[]} patron milisegundos
  */
 export function vibrar(patron) {
+  if (!huboGesto) return;
   if (!getVibracion()) return;
   try {
     navigator.vibrate?.(patron);

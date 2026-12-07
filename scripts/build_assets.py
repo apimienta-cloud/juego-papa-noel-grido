@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "materiales"
 DRIVE = SRC / "drive-download-20261125T193305Z-1-001"
 OUT = ROOT / "public" / "assets"
+SRC_BUZON = DRIVE / "PN CON BUZÓN.png"
 
 # Paleta Grido, sampleada de los archivos originales.
 AZUL = (16, 6, 159)
@@ -102,6 +103,11 @@ def personaje() -> None:
     festejo = recortar_alpha(abrir(DRIVE / "PN - CELEBRANDO.png"))
     guardar(alto_a(festejo, 420), "pn-festejo.webp")
 
+    # Pose relajada con anteojos de sol: es la cara de "se me derritio todo
+    # y ya fue". Se usa en el fin de partida cuando perdiste por calor.
+    hot = recortar_alpha(abrir(DRIVE / "PN - HOT CON ANTEOJOS.png"))
+    guardar(alto_a(hot, 420), "pn-hot.webp")
+
 
 def cono() -> None:
     """Recorta el cono que el personaje tiene en la mano en 'PN - SALTANDO'.
@@ -157,56 +163,168 @@ def productos() -> None:
 # --------------------------------------------------------------------------
 
 # (cuerpo, franja) de cada skin de mochila.
+# Las cinco mochilas. Cada una define el color del marco y el del panel
+# de hielo. Los valores por defecto (clasica) estan sampleados del freezer
+# real que aparece en "PN - SALIENDO FREEZER.png".
 SKINS = {
-    "clasica": (AZUL, ROJO_SONRISA),
-    "roja": (ROJO, BLANCO),
-    "verano": ((0, 150, 190), BLANCO),
-    "dorada": ((226, 164, 18), (120, 60, 0)),
-    "celeste": ((90, 160, 220), BLANCO),
+    "clasica": {"trim": (32, 82, 160), "panel": ((201, 232, 246), (143, 207, 232)), "correa": (36, 50, 94)},
+    "roja":    {"trim": (206, 0, 55),  "panel": ((255, 228, 228), (247, 184, 184)), "correa": (92, 14, 24)},
+    "verano":  {"trim": (0, 160, 190), "panel": ((214, 248, 245), (140, 222, 220)), "correa": (10, 70, 84)},
+    "dorada":  {"trim": (200, 146, 16), "panel": ((255, 242, 206), (247, 213, 130)), "correa": (92, 62, 8)},
+    "celeste": {"trim": (90, 180, 240), "panel": ((226, 244, 255), (176, 220, 248)), "correa": (28, 74, 118)},
 }
+
+BLANCO_CARCASA = (254, 254, 253)
+GRIS_CARCASA = (205, 217, 222)
 
 
 def mochilas() -> None:
     """Las mochilas-freezer, una por skin desbloqueable."""
-    print("\nGenerados")
-    for nombre, (cuerpo, franja) in SKINS.items():
-        mochila_freezer(nombre, cuerpo, franja)
+    print("\nMochilas")
+    for nombre, cfg in SKINS.items():
+        mochila_freezer(nombre, cfg)
 
 
-def mochila_freezer(nombre: str, cuerpo, franja) -> None:
+def _mascara_rr(tam, caja, radio):
+    """Mascara en L de un rectangulo redondeado."""
+    m = Image.new("L", tam, 0)
+    ImageDraw.Draw(m).rounded_rectangle(caja, radius=radio, fill=255)
+    return m
+
+
+def _degrade_vertical(tam, arriba, abajo):
+    """Imagen RGB con un degrade vertical de `arriba` a `abajo`."""
+    g = Image.new("RGB", (1, tam[1]))
+    pix = g.load()
+    for y in range(tam[1]):
+        t = y / max(1, tam[1] - 1)
+        pix[0, y] = tuple(round(arriba[i] + (abajo[i] - arriba[i]) * t) for i in range(3))
+    return g.resize(tam, Image.BILINEAR)
+
+
+def mochila_freezer(nombre: str, cfg) -> None:
     """La mochila-freezer con la que vuela Papa Noel.
 
-    No esta en los materiales de marca: es una pieza nueva de este juego.
-    Esta dibujada por codigo a proposito, para que se pueda reemplazar por
-    el render definitivo del disenador sin tocar nada del juego: alcanza
-    con dejar un PNG/WebP con este mismo nombre y proporcion.
+    No esta en los materiales de marca: es la unica pieza creada para este
+    juego. Pero no es inventada: reproduce el freezer Grido que aparece en
+    "PN - SALIENDO FREEZER.png" —carcasa blanca, marco azul, panel de hielo
+    hundido con molduras concentricas y manija— para que se lea como un
+    freezer de la marca y no como una caja generica.
+
+    Se dibuja por codigo a proposito: si manana llega el render definitivo
+    del disenador, alcanza con dejar un WebP con este mismo nombre y esta
+    misma proporcion y el juego no se entera.
     """
     W, H = 200, 300
-    im = Image.new("RGBA", (W * 4, H * 4), (0, 0, 0, 0))
+    s = 4  # supersampling
+    im = Image.new("RGBA", (W * s, H * s), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    s = 4  # supersampling, despues bajamos a 1x
 
-    def rr(caja, radio, relleno, borde=None, grosor=0):
+    trim = tuple(cfg["trim"])
+    panel_a, panel_b = cfg["panel"]
+    correa = tuple(cfg["correa"])
+
+    def rr(caja, radio, relleno=None, borde=None, grosor=0):
         d.rounded_rectangle([c * s for c in caja], radius=radio * s,
                             fill=relleno, outline=borde, width=grosor * s)
 
-    # cuerpo
-    rr((24, 36, 176, 238), 24, tuple(cuerpo) + (255,))
-    # tapa
-    rr((14, 14, 186, 66), 16, BLANCO + (255,))
-    # ventanita escarchada
-    rr((48, 84, 152, 132), 14, (210, 235, 255, 255))
-    # franja de la sonrisa Grido
-    rr((40, 156, 160, 180), 12, tuple(franja) + (255,))
-    # toberas por donde sale el aire frio
-    for cx in (62, 138):
-        d.ellipse([(cx - 26) * s, 222 * s, (cx + 26) * s, 274 * s],
-                  fill=(190, 205, 225, 255))
-        d.ellipse([(cx - 17) * s, 231 * s, (cx + 17) * s, 265 * s],
-                  fill=CELESTE + (255,))
+    # --- correas, detras de todo: asoman por arriba de la carcasa ---
+    # Van en diagonal hacia afuera, como una mochila puesta de verdad; dos
+    # rectangulos verticales se leian como antenas.
+    claro = tuple(min(255, c + 38) for c in correa)
+    for espejo in (False, True):
+        pts = [(26, 0), (62, 0), (80, 96), (56, 96)]
+        if espejo:
+            pts = [(W - x, y) for x, y in pts]
+        d.polygon([(x * s, y * s) for x, y in pts], fill=correa + (255,))
+        # hebilla
+        hx = 52 if not espejo else W - 70
+        rr((hx, 52, hx + 18, 70), 4, claro + (255,))
+
+    # --- toberas, antes de la carcasa: asi solo asoma la boca y no se leen
+    # como ruedas, que era el problema de dibujarlas enteras por delante ---
+    for cx in (58, 142):
+        # Trapecio que se abre hacia abajo. Redondas se leian como ruedas,
+        # y entonces la mochila parecia un carrito.
+        d.polygon([((cx - 22) * s, 244 * s), ((cx + 22) * s, 244 * s),
+                   ((cx + 30) * s, 290 * s), ((cx - 30) * s, 290 * s)],
+                  fill=(142, 156, 178, 255))
+        d.polygon([((cx - 26) * s, 276 * s), ((cx + 26) * s, 276 * s),
+                   ((cx + 30) * s, 291 * s), ((cx - 30) * s, 291 * s)],
+                  fill=(96, 110, 134, 255))
+        d.ellipse([(cx - 27) * s, 283 * s, (cx + 27) * s, 299 * s], fill=trim + (255,))
+        d.ellipse([(cx - 17) * s, 286 * s, (cx + 17) * s, 296 * s], fill=(214, 240, 255, 235))
+
+    # --- carcasa blanca con degrade ---
+    caja_shell = (12, 22, 188, 268)
+    shell = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    grad = _degrade_vertical(im.size, BLANCO_CARCASA, GRIS_CARCASA).convert("RGBA")
+    shell.paste(grad, (0, 0), _mascara_rr(im.size, [c * s for c in caja_shell], 30 * s))
+    im.alpha_composite(shell)
+    rr(caja_shell, 30, borde=trim + (255,), grosor=7)
+
+    # --- tapa: el freezer real tiene la tapa separada por una moldura ---
+    rr((12, 22, 188, 76), 30, borde=trim + (255,), grosor=6)
+
+    # --- marco interior ---
+    rr((32, 94, 168, 216), 22, borde=trim + (255,), grosor=6)
+
+    # --- panel de hielo hundido ---
+    caja_panel = (40, 102, 160, 208)
+    hielo = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    grad = _degrade_vertical(im.size, panel_a, panel_b).convert("RGBA")
+    hielo.paste(grad, (0, 0), _mascara_rr(im.size, [c * s for c in caja_panel], 16 * s))
+    im.alpha_composite(hielo)
+
+    # molduras concentricas, como las del freezer de verdad
+    for inset, alpha in ((9, 150), (18, 90)):
+        rr((caja_panel[0] + inset, caja_panel[1] + inset,
+            caja_panel[2] - inset, caja_panel[3] - inset),
+           max(4, 16 - inset), borde=(255, 255, 255, alpha), grosor=2)
+
+    # --- la sonrisa Grido sobre el panel ---
+    d.arc([64 * s, 140 * s, 136 * s, 192 * s], start=12, end=168,
+          fill=trim + (255,), width=7 * s)
+
+    # --- manija ---
+    rr((74, 232, 126, 254), 11, relleno=BLANCO_CARCASA + (255,), borde=trim + (255,), grosor=4)
+
+    # --- brillo diagonal sobre la carcasa ---
+    brillo = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(brillo).polygon(
+        [(30 * s, 268 * s), (96 * s, 22 * s), (130 * s, 22 * s), (64 * s, 268 * s)],
+        fill=(255, 255, 255, 46),
+    )
+    brillo.putalpha(Image.composite(
+        brillo.getchannel("A"),
+        Image.new("L", im.size, 0),
+        _mascara_rr(im.size, [c * s for c in caja_shell], 30 * s),
+    ))
+    im.alpha_composite(brillo)
 
     im = im.resize((W, H), Image.LANCZOS)
     guardar(im, f"mochila-{nombre}.webp", calidad=95)
+
+
+def sucursal() -> None:
+    """El buzon Grido: el objetivo de las entregas.
+
+    Sale de "PN CON BUZON.png", recortando solo la caja (el personaje se
+    apoya en la guirnalda de arriba, asi que esa parte no se puede usar sin
+    que aparezca un brazo suelto).
+
+    Dos cosas lo hacen bueno como objetivo de juego y por eso se eligio
+    esta pieza y no un local dibujado: la ranura esta centrada en X, que es
+    justo donde cae la zona de entrega perfecta, y la silueta azul con la
+    sonrisa blanca se reconoce a 60 km/h de scroll.
+    """
+    print("")
+    print("Sucursal")
+    im = abrir(SRC_BUZON)
+    caja = im.crop((2235, 2415, 3515, 4000))
+    caja = recortar_alpha(caja)
+    # 2x del tamano logico (190x235): el canvas se renderiza hasta con DPR 2.
+    guardar(ancho_a(caja, 380), "sucursal.webp", calidad=90)
 
 
 def copo() -> None:
@@ -346,6 +464,7 @@ def main() -> int:
     decorados()
     productos()
     mochilas()
+    sucursal()
     copo()
     og()
     fuentes()

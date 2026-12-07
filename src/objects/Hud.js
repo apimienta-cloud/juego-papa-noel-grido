@@ -127,8 +127,14 @@ export default class Hud {
       const grupo = [icono, fondo, barra];
       grupo.forEach((o) => o.setVisible(false));
 
-      this.indicadores[tipo] = { grupo, barra, anchoBarra };
+      this.indicadores[tipo] = { grupo, barra, anchoBarra, x, y };
     });
+  }
+
+  /** Dónde está la fila de un power-up, para animarle la llegada. */
+  posicionIndicador(tipo) {
+    const ind = this.indicadores[tipo];
+    return ind ? { x: ind.x, y: ind.y } : null;
   }
 
   /**

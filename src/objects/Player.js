@@ -36,6 +36,11 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
       .setDisplaySize(42, 63)
       .setDepth(this.depth - 1);
 
+    // Guardamos la escala que deja `setDisplaySize` para poder multiplicarla
+    // en el pulso de empuje sin perder el tamaño correcto.
+    this.escalaMochilaBase = this.mochila.scaleX;
+    this.escalaEmpuje = 1;
+
     // Hitbox bastante más chica que el sprite: el render tiene brazos y
     // piernas abiertas y si cobráramos por ellos el juego se sentiría injusto.
     const bw = this.displayWidth * HITBOX.jugador;
@@ -61,8 +66,46 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     /** @type {boolean} con el escudo de frío puesto, un choque no mata. */
     this.escudado = false;
 
+    /**
+     * Qué tan derretido está, de 0 a 1. Lo setea la escena cada frame con
+     * la barra de calor.
+     */
+    this.calor = 0;
+
     this.crearEstela(scene);
     this.crearAura(scene);
+    this.crearSudor(scene);
+  }
+
+  /**
+   * Transpiración.
+   *
+   * El personaje es el render oficial de Grido y no se tiñe ni se deforma:
+   * el manual de marca no lo permite y además quedaría feo. Así que el
+   * aviso de "te estás derritiendo" se cuenta con lo que sí es nuestro —
+   * las gotas, el chorro de frío que se apaga y la mochila que se calienta.
+   */
+  crearSudor(scene) {
+    if (getEfectosReducidos()) return;
+
+    this.sudor = scene.add.particles(0, 0, 'tex-gota', {
+      speedY: { min: 120, max: 260 },
+      speedX: { min: -140, max: -40 },
+      scale: { start: 0.9, end: 0.5 },
+      alpha: { start: 0.95, end: 0 },
+      lifespan: { min: 320, max: 560 },
+      frequency: 200,
+      quantity: 1,
+      emitting: false,
+    });
+    this.sudor.setDepth(21);
+  }
+
+  /**
+   * @param {number} fraccion 0 = freezer lleno de hielo, 1 = derretido
+   */
+  setCalor(fraccion) {
+    this.calor = Phaser.Math.Clamp(fraccion, 0, 1);
   }
 
   /**
@@ -162,15 +205,50 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.setAngle(Phaser.Math.Linear(this.angle, t * VUELO.inclinacionMax, 0.18));
 
     this.sincronizarMochila();
+    this.actualizarEmpuje();
+    this.actualizarCalor();
 
     if (this.estela) {
-      this.estela.emitting = this.empujando;
+      // Cuanto más caliente está el freezer, menos frío le sale. Es el
+      // mismo dato que la barra, contado con el chorro.
+      this.estela.emitting = this.empujando && this.calor < 0.98;
       const rad = Phaser.Math.DegToRad(this.angle);
       this.estela.setPosition(
         this.mochila.x - Math.cos(rad) * 4,
         this.mochila.y + Math.cos(rad) * 32,
       );
     }
+  }
+
+  /**
+   * La mochila se hincha un toque mientras empuja.
+   *
+   * Es poco, 6%, y justamente por eso funciona: da respuesta táctil al
+   * toque sin que el sprite "salte" cada vez que apretás.
+   */
+  actualizarEmpuje() {
+    const objetivo = this.empujando ? 1.06 : 1;
+    this.escalaEmpuje = Phaser.Math.Linear(this.escalaEmpuje ?? 1, objetivo, 0.22);
+    this.mochila.setScale(this.escalaMochilaBase * this.escalaEmpuje);
+  }
+
+  /** Gotas y mochila caliente según la barra de calor. */
+  actualizarCalor() {
+    const caliente = this.calor > 0.72;
+
+    if (this.sudor) {
+      this.sudor.emitting = caliente;
+      this.sudor.frequency = Phaser.Math.Linear(220, 70, this.calor);
+      this.sudor.setPosition(this.x + 10, this.y - 52);
+    }
+
+    // La mochila es pieza nuestra, así que esta sí se puede teñir: pasa de
+    // blanca a un rojo apagado a medida que pierde la pelea contra el calor.
+    const t = Phaser.Math.Clamp((this.calor - 0.55) / 0.45, 0, 1);
+    const r = 255;
+    const g = Math.round(255 - 110 * t);
+    const b = Math.round(255 - 130 * t);
+    this.mochila.setTint(Phaser.Display.Color.GetColor(r, g, b));
   }
 
   sincronizarMochila() {
@@ -208,6 +286,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     body.setVelocity(-60, -260); // rebote hacia atrás y arriba
     body.setGravityY(VUELO.gravedad * 1.4);
     if (this.estela) this.estela.emitting = false;
+    if (this.sudor) this.sudor.emitting = false;
     this.setEscudo(false);
     this.scene.tweens.add({ targets: this, angle: -140, duration: 900 });
   }
@@ -217,6 +296,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.mochila?.destroy();
     this.aura?.destroy();
     this.estela?.destroy();
+    this.sudor?.destroy();
     super.destroy(fromScene);
   }
 }

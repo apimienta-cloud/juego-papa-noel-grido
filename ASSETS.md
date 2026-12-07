@@ -20,9 +20,11 @@ Los genera `scripts/build_assets.py` (`npm run assets`). Si cambian los original
 | `pn-vuelo.webp` | 219×320 | `PN - SALTANDO.png` | Papá Noel volando (sprite del jugador) |
 | `pn-choque.webp` | 193×320 | `PN - CONFUNDIDO.png` | Pose de choque |
 | `pn-festejo.webp` | 255×420 | `PN - CELEBRANDO.png` | Menú y fin de partida |
+| `pn-hot.webp` | 265×420 | `PN - HOT CON ANTEOJOS.png` | Pose de “se te derritió todo” |
 | `cono.webp` | 112×128 | recorte de `PN - SALTANDO.png` | El conito que se reparte, y el ícono del botón |
 | `arbol.webp` | 169×260 | `ARBOL DE NAVIDAD.png` | Decoración del suelo |
 | `guirnalda.webp` | 760×138 | `Guirnalda de luces…png` | Borde superior del menú |
+| `sucursal.webp` | 380×492 | recorte de `PN CON BUZÓN.png` | El buzón Grido: es la sucursal donde se entrega |
 | `titulo-fiestas.webp` | 680×145 | `Estas Fiestas Brillantes.png` | Título del menú |
 | `logo-grido.png` | 160×160 | `Logo_200x200.png` | Favicon y pantalla de carga |
 | `og.jpg` | 1200×630 | composición de varios | Preview del link en WhatsApp, Instagram y Facebook |
@@ -69,7 +71,6 @@ Para reemplazar cualquiera por arte final: cargá una imagen con la misma clave 
 
 | Clave | Tamaño | Qué es | Nota para diseño |
 |---|---|---|---|
-| `tex-sucursal` | 210×170 | Local Grido de frente | La **puerta tiene que estar centrada en X**: es la zona de entrega perfecta. Origen abajo-centro. |
 | `tex-suelo` | 720×180 | Franja de suelo | Tileable en horizontal |
 | `tex-skyline` | 720×260 | Silueta de ciudad | Tileable en horizontal |
 | `tex-antena` | 78×330 | Obstáculo de suelo | Origen abajo-centro |
@@ -78,6 +79,7 @@ Para reemplazar cualquiera por arte final: cargá una imagen con la misma clave 
 | `tex-gaviota` | 96×52 | Obstáculo aéreo, viene más rápido | De frente, silueta clara |
 | `tex-nube` | 230×120 | Obstáculo aéreo, viene más lento | |
 | `tex-conito-dorado` | 52×66 | Moneda del juego | |
+| `tex-gota` | 18×26 | Gota de sudor del freezer | Sale cuando la barra de calor pasa el 72% |
 | `tex-caja-conos` | 84×72 | Recarga de stock | |
 | `tex-estrella` | 8×8 | Estrella de fondo | |
 | `tex-brillo` | 128×128 | Destello de entrega perfecta y aura del escudo | Radial, blanco, se tiñe en runtime |

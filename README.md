@@ -8,7 +8,7 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 
 ---
 
-## Estado: fase 4 (compartir y medición)
+## Estado: fase 5 (arte final y jugo visual)
 
 **Listo**
 
@@ -47,13 +47,21 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 - Cartel de consentimiento: no se carga **ni un script** de medición hasta que la persona conteste, y rechazar es tan fácil como aceptar
 - Interruptor de medición en Opciones, para cambiar de opinión después
 - Open Graph completo con imagen de preview 1200×630, para que el link no se vea pelado en WhatsApp
+- Mochila-freezer definitiva en cinco skins, dibujada con el lenguaje de diseño del freezer real de Grido (colores muestreados de los materiales)
+- El buzón Grido real como sucursal: la ranura queda centrada en X, que es justo la zona de entrega perfecta
+- Reacción al calor: la mochila se va tiñendo, le salen gotas y el chorro de frío se corta cuando está por reventar
+- La mochila se hincha un 6% mientras apretás, para que el toque tenga respuesta
+- El local rebota al recibir el cono y la ranura larga un destello dorado en la entrega perfecta
+- Salpicón de helado cuando el cono erra el tiro
+- Las chapitas de power-up vuelan hasta su casillero del HUD
+- Pose de fin de partida según cómo perdiste: choque, derretido o amanecer
+- La mochila equipada flota al lado de Papá Noel en el menú
 
 **Pendiente**
 
 | Fase | Qué falta |
 |---|---|
-| 5 | Arte final (mochila-freezer definitiva, animaciones) |
-| 6 | QA en dispositivos reales y balance de dificultad |
+| 6 | QA en dispositivos reales (Chrome Android, Safari iOS, webview de Instagram), performance y balance de dificultad |
 
 ---
 
@@ -131,7 +139,7 @@ Pisá `src/data/sucursales.json` con la lista real y rebuildeá. El formato es:
 { "id": "mvd-pocitos", "nombre": "Pocitos", "departamento": "Montevideo", "direccion": "…", "lat": 0, "lng": 0 }
 ```
 
-El juego sólo usa `nombre` (lo que se lee en el cartel del local) y `departamento`. `direccion`, `lat` y `lng` quedan reservados para el buscador de locales de la fase 4.
+El juego sólo usa `nombre` (lo que se lee en el cartel del local) y `departamento`. `direccion`, `lat` y `lng` quedan reservados por si más adelante se suma un buscador de locales.
 
 ### Ajustar power-ups y misiones
 
@@ -172,7 +180,7 @@ El juego se va a abrir sobre todo desde un link de IG/FB, que no es Chrome ni Sa
 
 - `localStorage` tira excepción en el incógnito de iOS → todo pasa por `src/services/storage.js`, con fallback en memoria.
 - El audio está bloqueado hasta el primer gesto del usuario.
-- `navigator.share({files})` no existe ahí → la fase 4 necesita fallback de descargar imagen + copiar link.
+- `navigator.share({files})` no existe ahí → `compartir()` baja sola a descargar la imagen y, si eso tampoco va, a abrirla en una pestaña.
 - Nada de `OffscreenCanvas` ni `screen.orientation.lock`.
 - `overscroll-behavior: none` y `touch-action: none`, porque el "pull to refresh" cancela los gestos del juego.
 - Pausa automática al perder el foco, escuchando `visibilitychange` además de `blur` (en estos webviews `blur` no siempre llega).

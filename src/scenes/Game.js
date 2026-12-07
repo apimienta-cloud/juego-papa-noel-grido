@@ -351,6 +351,7 @@ export default class Game extends Phaser.Scene {
     );
     this.calor = Math.min(CALOR.max, this.calor + subida * dt);
     this.hud.setCalor(this.calor);
+    this.jugador.setCalor(this.calor / CALOR.max);
 
     if (this.calor >= CALOR.max) this.terminar('derretido');
   }
@@ -648,11 +649,16 @@ export default class Game extends Phaser.Scene {
 
       if (!objetivo) {
         this.registrarErrada(cono.x, yImpacto);
+        this.salpicon(cono.x, yImpacto, 0xffe9c9);
       } else {
         const resultado = objetivo.evaluarImpacto(cono.x);
         objetivo.marcar(resultado);
-        if (resultado === 'errada') this.registrarErrada(cono.x, yImpacto);
-        else this.registrarAcierto(resultado, objetivo);
+        if (resultado === 'errada') {
+          this.registrarErrada(cono.x, yImpacto);
+          this.salpicon(cono.x, yImpacto, 0xffe9c9);
+        } else {
+          this.registrarAcierto(resultado, objetivo);
+        }
       }
 
       cono.guardar();
@@ -686,9 +692,11 @@ export default class Game extends Phaser.Scene {
 
     this.hud.setPuntaje(this.puntaje);
     this.hud.setCalor(this.calor);
+    this.jugador.setCalor(this.calor / CALOR.max);
     this.hud.setCombo(this.combo);
 
-    const y = sucursal.y - 190;
+    // Arriba del buzón, cerca del cartel: adentro no se lee.
+    const y = sucursal.y - 272;
     this.hud.flotante(
       sucursal.x,
       y,
@@ -713,6 +721,48 @@ export default class Game extends Phaser.Scene {
   sacudir(duracion, intensidad) {
     if (this.efectosReducidos) return;
     this.cameras.main.shake(duracion, intensidad);
+  }
+
+  /**
+   * El manchón que queda cuando un cono se estrella contra el piso.
+   *
+   * Es media docena de píxeles y dura un cuarto de segundo, pero sin esto
+   * el cono simplemente desaparece y el error no se siente como error.
+   *
+   * @param {number} x
+   * @param {number} y
+   * @param {number} color
+   */
+  salpicon(x, y, color) {
+    if (this.efectosReducidos) return;
+
+    const mancha = this.add
+      .ellipse(x, y, 44, 16, color, 0.9)
+      .setDepth(13);
+
+    this.tweens.add({
+      targets: mancha,
+      scaleX: 2.1,
+      scaleY: 0.5,
+      alpha: 0,
+      duration: 380,
+      ease: 'Quad.easeOut',
+      onComplete: () => mancha.destroy(),
+    });
+
+    // Tres gotitas que saltan, para que el golpe tenga dirección.
+    for (let i = 0; i < 3; i++) {
+      const g = this.add.circle(x, y - 4, Phaser.Math.Between(3, 6), color, 0.95).setDepth(13);
+      this.tweens.add({
+        targets: g,
+        x: x + Phaser.Math.Between(-46, 30),
+        y: y - Phaser.Math.Between(18, 42),
+        alpha: 0,
+        duration: Phaser.Math.Between(260, 420),
+        ease: 'Quad.easeOut',
+        onComplete: () => g.destroy(),
+      });
+    }
   }
 
   destelloPerfecta(x, y) {
@@ -777,8 +827,42 @@ export default class Game extends Phaser.Scene {
       escudo: T.puEscudo,
     };
     this.hud.flotante(pu.x, pu.y - 40, etiquetas[tipo], COLOR.dorado);
+    this.volarAlIndicador(tipo, pu.x, pu.y);
     audio.sfx('powerup');
     vibrar([18, 40, 18]);
+  }
+
+  /**
+   * La chapita del power-up vuela hasta su fila del HUD.
+   *
+   * Es la respuesta a "¿y esto dónde se ve?": el primer power-up que
+   * agarrás te enseña dónde mirar el tiempo que te queda, sin un tutorial.
+   *
+   * @param {string} tipo
+   * @param {number} x
+   * @param {number} y
+   */
+  volarAlIndicador(tipo, x, y) {
+    if (this.efectosReducidos) return;
+
+    const destino = this.hud.posicionIndicador(tipo);
+    if (!destino) return;
+
+    const chapa = this.add
+      .image(x, y, `tex-pu-${tipo}`)
+      .setDisplaySize(64, 64)
+      .setDepth(120);
+
+    this.tweens.add({
+      targets: chapa,
+      x: destino.x,
+      y: destino.y,
+      displayWidth: 38,
+      displayHeight: 38,
+      duration: 420,
+      ease: 'Cubic.easeIn',
+      onComplete: () => chapa.destroy(),
+    });
   }
 
   /** @param {string} tipo */

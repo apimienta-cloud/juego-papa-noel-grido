@@ -21,7 +21,6 @@ export default class Boot extends Phaser.Scene {
     this.texSuelo();
     this.texSkyline();
     this.texEstrella();
-    this.texSucursal();
     this.texAntena();
     this.texChimenea();
     this.texGlobo();
@@ -33,6 +32,7 @@ export default class Boot extends Phaser.Scene {
     this.texAviso();
     this.texCohete();
     this.texBrillo();
+    this.texGota();
     this.texPixel();
 
     this.scene.start('Preload');
@@ -114,56 +114,21 @@ export default class Boot extends Phaser.Scene {
     g.destroy();
   }
 
-  // ------------------------------------------------------------------
-  // Sucursal
-  // ------------------------------------------------------------------
-
   /**
-   * Local Grido visto de frente.
-   *
-   * El origen del sprite es (0.5, 1): se apoya en el suelo. La puerta queda
-   * centrada en x, que es justo la "zona perfecta" de entrega — así el
-   * jugador apunta a lo que ve.
+   * Gota de transpiración. Se usa cuando la barra de calor está alta:
+   * el personaje no se puede teñir (es el render de marca), así que el
+   * aviso visual tiene que venir por afuera del sprite.
    */
-  texSucursal() {
-    const W = 210;
-    const H = 170;
+  texGota() {
+    const W = 18;
+    const H = 26;
     const g = this.g();
-
-    // Cuerpo
-    g.fillStyle(0xf6f3ea, 1);
-    g.fillRoundedRect(6, 40, W - 12, H - 40, { tl: 8, tr: 8, bl: 0, br: 0 });
-
-    // Toldo azul Grido con franja roja
-    g.fillStyle(HEX.azul, 1);
-    g.fillRoundedRect(0, 18, W, 34, 10);
-    g.fillStyle(HEX.rojoSonrisa, 1);
-    g.fillRect(0, 44, W, 8);
-
-    // Cartel del toldo
-    g.fillStyle(0xffffff, 0.92);
-    g.fillRoundedRect(W / 2 - 46, 0, 92, 24, 8);
-
-    // Vidriera
-    g.fillStyle(0x9fd8f7, 1);
-    g.fillRoundedRect(18, 64, 52, 58, 6);
-    g.fillRoundedRect(W - 70, 64, 52, 58, 6);
-    g.fillStyle(0xffffff, 0.45);
-    g.fillRect(22, 68, 18, 50);
-    g.fillRect(W - 66, 68, 18, 50);
-
-    // Puerta = zona perfecta. Va en azul fuerte para que se lea de lejos.
-    const puertaW = 64;
-    g.fillStyle(HEX.azul, 1);
-    g.fillRoundedRect(W / 2 - puertaW / 2, 70, puertaW, H - 70, { tl: 26, tr: 26, bl: 0, br: 0 });
-    g.fillStyle(HEX.dorado, 1);
-    g.fillCircle(W / 2 + 20, 124, 4);
-
-    // Felpudo: refuerza visualmente dónde hay que embocar.
-    g.fillStyle(HEX.rojoSonrisa, 1);
-    g.fillRoundedRect(W / 2 - 40, H - 10, 80, 10, 4);
-
-    g.generateTexture('tex-sucursal', W, H);
+    g.fillStyle(0xbfe6ff, 0.95);
+    g.fillCircle(W / 2, H - 8, 8);
+    g.fillTriangle(W / 2 - 6, H - 11, W / 2 + 6, H - 11, W / 2, 0);
+    g.fillStyle(0xffffff, 0.8);
+    g.fillCircle(W / 2 - 2, H - 11, 3);
+    g.generateTexture('tex-gota', W, H);
     g.destroy();
   }
 

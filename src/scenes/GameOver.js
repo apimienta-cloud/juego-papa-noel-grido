@@ -28,6 +28,20 @@ const MOTIVOS = {
   amanecer: T.finAmanecer,
 };
 
+/**
+ * Una pose del personaje por cada final.
+ *
+ * Es el mismo dato que el título, contado otra vez sin texto: chocaste y
+ * está mareado, te derretiste y está con anteojos de sol como diciendo
+ * "ya fue", llegaste al amanecer y festeja. Son los renders oficiales de
+ * Grido, sin retocar.
+ */
+const POSES = {
+  choque: 'pnChoque',
+  derretido: 'pnHot',
+  amanecer: 'pnFestejo',
+};
+
 export default class GameOver extends Phaser.Scene {
   constructor() {
     super('GameOver');
@@ -84,6 +98,7 @@ export default class GameOver extends Phaser.Scene {
     new MapaUruguay(this, w / 2, h * 0.49, anchoMapa, todosLosDeptos, d.departamentos)
       .setDepth(9);
 
+    this.personaje(w, h, d.motivo);
     this.recompensas(w, h, d, misiones);
     this.bloqueCupon(w, h, d);
 
@@ -266,6 +281,35 @@ export default class GameOver extends Phaser.Scene {
   habilitarCupon() {
     this.botonCupon?.setActivo(true);
     this.notaCupon?.setText('');
+  }
+
+  /**
+   * El personaje, al costado del mapa.
+   *
+   * Va chico y a la derecha: la información de la partida manda, esto es
+   * el remate. En pantallas angostas el mapa ya ocupa el 42% del ancho,
+   * así que la pose entra justa — por eso el alto está atado al ancho y no
+   * es un número fijo.
+   */
+  personaje(w, h, motivo) {
+    const alto = Math.min(200, w * 0.27);
+    const pn = this.add
+      .image(w * 0.845, h * 0.47, POSES[motivo] ?? 'pnChoque')
+      .setOrigin(0.5)
+      .setDisplaySize(alto * 0.63, alto)
+      .setDepth(8)
+      .setAlpha(0);
+
+    // Entra flotando, con un respiro después del contador del puntaje.
+    this.tweens.add({ targets: pn, alpha: 1, duration: 380, delay: 420 });
+    this.tweens.add({
+      targets: pn,
+      y: pn.y - 10,
+      duration: 2100,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
   }
 
   encabezado(w, h, d, esRecord) {
