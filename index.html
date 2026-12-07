@@ -16,16 +16,40 @@
       content="Ayudá a Papá Noel a repartir conitos Grido en los 19 departamentos antes de que se derrita todo. ¿Me ganás?"
     />
 
-    <!-- Open Graph / compartir. La URL absoluta se completa en la fase 4,
-         cuando sepamos el dominio final. -->
+    <!-- Open Graph: lo que se ve cuando alguien pega el link en WhatsApp,
+         Instagram o Facebook. Es la primera impresión de la campaña, no un
+         detalle técnico.
+
+         OJO: `og:url` y `og:image` tienen que ser URLs absolutas. Las redes
+         no resuelven rutas relativas y, si no las entienden, muestran el
+         link pelado. Esto es HTML estático: no puede leer `src/config`, así
+         que **si cambia el dominio hay que tocar estas líneas a mano** (y de
+         paso `SITIO.url` en `src/config/config.js`). -->
+    <link rel="canonical" href="https://apimienta-cloud.github.io/juego-papa-noel-grido/" />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://apimienta-cloud.github.io/juego-papa-noel-grido/" />
+    <meta property="og:site_name" content="Grido Uruguay" />
     <meta property="og:title" content="Papá Noel Grido — Repartí helado por todo Uruguay" />
     <meta
       property="og:description"
       content="Volá con la mochila-freezer y repartí conitos Grido antes de que se derrita todo. ¿Me ganás?"
     />
+    <meta
+      property="og:image"
+      content="https://apimienta-cloud.github.io/juego-papa-noel-grido/assets/og.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Papá Noel de Grido festejando, con el título Estas Fiestas"
+    />
     <meta property="og:locale" content="es_UY" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:image"
+      content="https://apimienta-cloud.github.io/juego-papa-noel-grido/assets/og.jpg"
+    />
 
     <link rel="icon" type="image/png" href="./assets/logo-grido.png" />
     <link rel="preload" as="font" type="font/woff2" href="./fonts/gotham-rounded-bold.woff2" crossorigin />
@@ -145,6 +169,112 @@
         border-radius: 999px;
         background: linear-gradient(90deg, #ffd12e, #e62a29);
         transition: width 0.25s ease;
+      }
+
+      /* Cartel de consentimiento de medicion.
+         Vive fuera del canvas, pegado abajo, por encima de todo. El
+         `touch-action: auto` es necesario: el body tiene `none` para que el
+         webview de Instagram no cancele los gestos del juego, y sin esto no
+         se puede ni scrollear el detalle dentro del cartel. */
+      #consentimiento {
+        position: fixed;
+        z-index: 40;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+        background: #120a52;
+        border-top: 2px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.45);
+        color: #fff;
+        font-size: 14px;
+        line-height: 1.45;
+        touch-action: auto;
+        animation: consent-entra 0.3s ease both;
+      }
+
+      #consentimiento.saliendo {
+        animation: consent-sale 0.25s ease both;
+      }
+
+      @keyframes consent-entra {
+        from {
+          transform: translateY(100%);
+        }
+      }
+
+      @keyframes consent-sale {
+        to {
+          transform: translateY(100%);
+          opacity: 0;
+        }
+      }
+
+      /* Quien pidio menos animacion no deberia ver el cartel deslizarse. */
+      @media (prefers-reduced-motion: reduce) {
+        #consentimiento,
+        #consentimiento.saliendo {
+          animation: none;
+        }
+      }
+
+      #consentimiento p {
+        margin: 0 0 10px;
+      }
+
+      #consentimiento .consent-detalle {
+        font-size: 13px;
+        opacity: 0.78;
+        max-height: 34vh;
+        overflow-y: auto;
+      }
+
+      #consentimiento .consent-links {
+        display: flex;
+        gap: 18px;
+        margin-bottom: 14px;
+      }
+
+      #consentimiento .consent-link {
+        background: none;
+        border: 0;
+        padding: 6px 0;
+        color: #ffd12e;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+
+      #consentimiento .consent-botones {
+        display: flex;
+        gap: 12px;
+      }
+
+      /* 52 px de alto: los dos botones son del mismo tamano a proposito.
+         Hacer "Rechazar" mas chico o mas gris es un patron oscuro y, con
+         este cliente y esta ley, no vale la pena ni discutirlo. */
+      #consentimiento .consent-btn {
+        flex: 1;
+        min-height: 52px;
+        border-radius: 14px;
+        border: 2px solid transparent;
+        font: inherit;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      #consentimiento .consent-no {
+        background: transparent;
+        border-color: rgba(255, 255, 255, 0.45);
+        color: #fff;
+      }
+
+      #consentimiento .consent-si {
+        background: #ffd12e;
+        color: #0b0540;
       }
 
       /* Aviso de navegador sin WebGL ni canvas (muy raro, pero el webview

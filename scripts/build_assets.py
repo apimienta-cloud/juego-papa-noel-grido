@@ -29,7 +29,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "materiales"
@@ -234,6 +234,71 @@ CARACTERES = (
 )
 
 
+def og() -> None:
+    """Imagen de preview del link (Open Graph), 1200x630.
+
+    Es lo unico que ve alguien antes de decidir si entra, asi que es parte
+    de la campana y no un detalle tecnico. WhatsApp, Instagram, Facebook y
+    Twitter la recortan distinto, asi que todo lo importante vive dentro
+    del 80% central.
+
+    Sale en JPG: los recortadores de las redes reconvierten igual, y un
+    PNG de 1200x630 con degrade pesa cuatro veces mas sin verse mejor.
+    """
+    print("\nOpen Graph")
+
+    ANCHO, ALTO = 1200, 630
+    im = Image.new("RGB", (ANCHO, ALTO), (6, 2, 42))
+
+    # Degrade vertical, de noche profunda a azul de marca.
+    arriba = (6, 2, 42)
+    abajo = AZUL
+    d = ImageDraw.Draw(im)
+    for y in range(ALTO):
+        t = y / (ALTO - 1)
+        d.line(
+            [(0, y), (ANCHO, y)],
+            fill=tuple(round(arriba[i] + (abajo[i] - arriba[i]) * t) for i in range(3)),
+        )
+
+    # Guirnalda cruzando arriba, dos veces para cubrir el ancho.
+    guirnalda = recortar_alpha(abrir(SRC / "Guirnalda de luces navideñas coloridas.png"))
+    g = ancho_a(guirnalda, 700)
+    im.paste(g, (-60, -20), g)
+    im.paste(g, (560, -20), g)
+
+    # Papa Noel a la derecha, apoyado contra el borde inferior.
+    pn = alto_a(recortar_alpha(abrir(DRIVE / "PN - CELEBRANDO.png")), 500)
+    im.paste(pn, (ANCHO - pn.width - 70, ALTO - pn.height - 10), pn)
+
+    # Titulo de campana a la izquierda.
+    titulo = ancho_a(recortar_alpha(abrir(SRC / "Estas Fiestas Brillantes.png")), 520)
+    im.paste(titulo, (70, 130), titulo)
+
+    bajada = SRC / "Gotham Rounded" / "GothamRnd-Bold.otf"
+    libro = SRC / "Gotham Rounded" / "GothamRnd-Book.otf"
+    try:
+        f_grande = ImageFont.truetype(str(bajada), 40)
+        f_chica = ImageFont.truetype(str(libro), 28)
+    except OSError:
+        f_grande = f_chica = ImageFont.load_default()
+        print("  (sin Gotham: uso la tipografia por defecto)")
+
+    d = ImageDraw.Draw(im)
+    d.text((70, 330), "Repartí conitos Grido", font=f_grande, fill=BLANCO)
+    d.text((70, 382), "en los 19 departamentos", font=f_grande, fill=BLANCO)
+    d.text((70, 448), "Antes de que se derrita todo. ¿Me ganás?", font=f_chica, fill=(210, 205, 255))
+
+    # Logo abajo a la izquierda.
+    logo = abrir(SRC / "Logo_200x200.png").resize((96, 96), Image.LANCZOS)
+    im.paste(logo, (70, 500), logo)
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    destino = OUT / "og.jpg"
+    im.save(destino, "JPEG", quality=86, optimize=True, progressive=True)
+    print(f"  {'og.jpg':28} {ANCHO}x{ALTO}  {destino.stat().st_size / 1024:6.1f} KB")
+
+
 def fuentes() -> None:
     """Subsetea Gotham Rounded a WOFF2 con solo lo que usamos.
 
@@ -282,6 +347,7 @@ def main() -> int:
     productos()
     mochilas()
     copo()
+    og()
     fuentes()
 
     total = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())

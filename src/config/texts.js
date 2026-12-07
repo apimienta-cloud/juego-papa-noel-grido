@@ -108,6 +108,32 @@ export const T = {
   finCompartir: 'Compartir',
   finMenu: 'Menú',
 
+  // --- compartir ---
+  compartirTitulo: 'Mirá lo que hice',
+  compartirTexto: (puntaje, deptos) =>
+    `Hice ${puntaje} puntos repartiendo conitos Grido en ${deptos} de 19 departamentos. ¿Me ganás?`,
+  compartirGuardada: 'Imagen guardada. Subila a tu historia 😉',
+  compartirAbierta: 'Mantené apretada la imagen para guardarla',
+  compartirError: 'No pudimos armar la imagen. Probá de nuevo.',
+  compartirPreparando: 'Armando la imagen…',
+  compartirLinkCopiado: 'Link copiado',
+
+  // --- consentimiento de medición ---
+  consentTitulo: 'Medición',
+  consentTexto:
+    'Usamos Meta Pixel y Google Analytics para saber cuánta gente juega y mejorar la campaña. Vos elegís.',
+  consentDetalle:
+    'Si aceptás, estas herramientas guardan cookies en tu celular y registran qué pantallas viste y si pediste el cupón. No guardan tu nombre ni tu contacto en esa medición. Si rechazás, el juego funciona exactamente igual y no se carga ninguna de las dos.',
+  consentVerMas: 'Qué se mide',
+  consentVerMenos: 'Ocultar',
+  consentAceptar: 'Aceptar',
+  consentRechazar: 'Rechazar',
+  consentPrivacidad: 'Privacidad',
+  consentCambiar: 'Medición',
+  consentOpcAyuda: 'Meta Pixel y Google Analytics',
+  consentEstadoSi: 'Aceptada',
+  consentEstadoNo: 'Rechazada',
+
   // --- ranking ---
   rankingTitulo: 'Ranking de la semana',
   rankingBajada: 'Se reinicia los lunes a las 00:00',

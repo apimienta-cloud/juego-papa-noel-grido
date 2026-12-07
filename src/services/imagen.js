@@ -18,18 +18,18 @@ const ANCHO = 1080;
 const ALTO = 1350;
 
 /** @param {CanvasRenderingContext2D} ctx */
-function fondo(ctx) {
-  const grad = ctx.createLinearGradient(0, 0, 0, ALTO);
+function fondo(ctx, ancho = ANCHO, alto = ALTO, estrellas = 70) {
+  const grad = ctx.createLinearGradient(0, 0, 0, alto);
   grad.addColorStop(0, COLOR.nocheProfunda);
   grad.addColorStop(1, COLOR.azul);
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, ANCHO, ALTO);
+  ctx.fillRect(0, 0, ancho, alto);
 
   // Unas estrellas, para que no sea un rectángulo plano.
   ctx.fillStyle = 'rgba(255,255,255,0.5)';
-  for (let i = 0; i < 70; i++) {
-    const x = Math.random() * ANCHO;
-    const y = Math.random() * ALTO * 0.8;
+  for (let i = 0; i < estrellas; i++) {
+    const x = Math.random() * ancho;
+    const y = Math.random() * alto * 0.8;
     const r = Math.random() * 2.2 + 0.6;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -226,4 +226,175 @@ export async function copiar(texto) {
       return false;
     }
   }
+}
+
+// ===========================================================================
+// Imagen para Stories (9:16)
+// ===========================================================================
+
+const STORY_ANCHO = 1080;
+const STORY_ALTO = 1920;
+
+/**
+ * Dibuja una imagen `src` escalada a un alto, centrada en `x`.
+ * Devuelve el alto real usado, o 0 si la imagen no vino.
+ */
+function pegarPorAlto(ctx, src, x, y, alto) {
+  if (!src || !src.width) return 0;
+  const ancho = (src.width / src.height) * alto;
+  ctx.drawImage(src, x - ancho / 2, y, ancho, alto);
+  return alto;
+}
+
+/** Dibuja una imagen `src` escalada a un ancho, centrada en `x`. */
+function pegarPorAncho(ctx, src, x, y, ancho) {
+  if (!src || !src.width) return 0;
+  const alto = (src.height / src.width) * ancho;
+  ctx.drawImage(src, x - ancho / 2, y, ancho, alto);
+  return alto;
+}
+
+/**
+ * Imagen de resultado para compartir en una historia.
+ *
+ * 1080×1920 (9:16) porque es el lienzo de Stories de Instagram y de
+ * Facebook. No es la misma imagen que el cupón: el cupón es para mostrar
+ * en el mostrador y lo importante es el código; esto es para que alguien
+ * lo vea en una historia a dos metros de distancia, así que lo importante
+ * es el puntaje y el link.
+ *
+ * Las imágenes del personaje y del título se pasan desde la escena (salen
+ * del gestor de texturas de Phaser, que ya las tiene cargadas) para no
+ * bajarlas de nuevo.
+ *
+ * @param {{puntaje:number, departamentos:number, entregas:number,
+ *          url:string, titulo?:CanvasImageSource, personaje?:CanvasImageSource,
+ *          guirnalda?:CanvasImageSource}} datos
+ * @returns {Promise<Blob|null>}
+ */
+export async function dibujarStory(datos) {
+  const canvas = document.createElement('canvas');
+  canvas.width = STORY_ANCHO;
+  canvas.height = STORY_ALTO;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  try {
+    await document.fonts?.ready;
+  } catch {
+    /* navegador sin Font Loading API */
+  }
+
+  const cx = STORY_ANCHO / 2;
+  fondo(ctx, STORY_ANCHO, STORY_ALTO, 120);
+  ctx.textAlign = 'center';
+
+  // Guirnalda cruzando arriba, repetida para cubrir todo el ancho.
+  if (datos.guirnalda?.width) {
+    const altoG = (datos.guirnalda.height / datos.guirnalda.width) * STORY_ANCHO * 0.62;
+    ctx.drawImage(datos.guirnalda, -40, 0, STORY_ANCHO * 0.62, altoG);
+    ctx.drawImage(datos.guirnalda, STORY_ANCHO * 0.58, 0, STORY_ANCHO * 0.62, altoG);
+  }
+
+  // Título de campaña, o su equivalente en texto si no vino la imagen.
+  if (datos.titulo?.width) {
+    pegarPorAncho(ctx, datos.titulo, cx, 215, 840);
+  } else {
+    ctx.fillStyle = COLOR.blanco;
+    ctx.font = `700 72px ${FUENTE.familia}`;
+    ctx.fillText('Estas Fiestas', cx, 280);
+  }
+
+  // --- puntaje ---
+  ctx.fillStyle = COLOR.blanco;
+  ctx.font = `400 42px ${FUENTE.familia}`;
+  ctx.globalAlpha = 0.85;
+  ctx.fillText('Repartí conitos Grido y saqué', cx, 450);
+  ctx.globalAlpha = 1;
+
+  ctx.fillStyle = COLOR.dorado;
+  ctx.font = `700 190px ${FUENTE.familia}`;
+  ctx.fillText(String(datos.puntaje), cx, 620);
+
+  ctx.fillStyle = COLOR.blanco;
+  ctx.font = `700 40px ${FUENTE.familia}`;
+  ctx.globalAlpha = 0.9;
+  ctx.fillText('PUNTOS', cx, 678);
+  ctx.globalAlpha = 1;
+
+  ctx.font = `400 38px ${FUENTE.familia}`;
+  ctx.fillStyle = COLOR.celeste;
+  ctx.fillText(
+    `${datos.departamentos} de 19 departamentos · ${datos.entregas} entregas`,
+    cx,
+    748,
+  );
+
+  // --- personaje ---
+  pegarPorAlto(ctx, datos.personaje, cx, 800, 620);
+
+  // --- llamada a la acción ---
+  const cajaY = 1500;
+  const cajaH = 300;
+  ctx.fillStyle = COLOR.blanco;
+  cajaRedonda(ctx, 70, cajaY, STORY_ANCHO - 140, cajaH, 32);
+  ctx.fill();
+
+  const qrLado = 200;
+  const qrX = STORY_ANCHO - 70 - 44 - qrLado;
+  const qrReal = dibujarQR(ctx, datos.url, qrX, cajaY + (cajaH - qrLado) / 2, qrLado);
+
+  // El texto va a la izquierda del QR, así que su centro no es el de la
+  // imagen sino el del hueco que queda.
+  const textoCx = (70 + (qrX - 24)) / 2;
+
+  ctx.fillStyle = COLOR.noche;
+  ctx.textAlign = 'center';
+  ctx.font = `700 52px ${FUENTE.familia}`;
+  ctx.fillText('¿Me ganás?', textoCx, cajaY + 108);
+
+  ctx.font = `400 30px ${FUENTE.familia}`;
+  ctx.fillStyle = COLOR.azul;
+  ctx.fillText('Escaneá y jugá', textoCx, cajaY + 160);
+
+  // La dirección se achica si no entra. Hoy es la de GitHub Pages, que es
+  // larga; el día que sea `grido.com.uy/navidad` va a sobrar lugar, pero
+  // el que no sobre no puede romper la imagen.
+  const direccion = urlCorta(datos.url);
+  const anchoTexto = qrX - 24 - 70 - 32;
+  let tamUrl = 28;
+  ctx.font = `700 ${tamUrl}px ${FUENTE.familia}`;
+  while (ctx.measureText(direccion).width > anchoTexto && tamUrl > 14) {
+    tamUrl -= 1;
+    ctx.font = `700 ${tamUrl}px ${FUENTE.familia}`;
+  }
+  ctx.fillStyle = COLOR.rojo;
+  ctx.fillText(direccion, textoCx, cajaY + 208);
+
+  // Marca abajo de todo, fuera de la tarjeta.
+  ctx.fillStyle = COLOR.blanco;
+  ctx.globalAlpha = 0.7;
+  ctx.font = `400 26px ${FUENTE.familia}`;
+  ctx.fillText('Juego de Grido Uruguay', cx, cajaY + cajaH + 58);
+  ctx.globalAlpha = 1;
+
+  // `qrReal` puede ser un par de píxeles menor que `qrLado` (el QR se
+  // dibuja en módulos enteros); no afecta el layout, pero si algún día
+  // alguien lo centra de nuevo, acá está el número de verdad.
+  void qrReal;
+
+  return new Promise((resolver) => {
+    try {
+      canvas.toBlob((blob) => resolver(blob), 'image/png');
+    } catch {
+      resolver(null);
+    }
+  });
+}
+
+/** `https://grido.com.uy/juego/` → `grido.com.uy/juego` */
+function urlCorta(url) {
+  return String(url || '')
+    .replace(/^https?:\/\//, '')
+    .replace(/\/$/, '');
 }

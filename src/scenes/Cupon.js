@@ -6,6 +6,7 @@ import { getCupon, setCupon, getDepartamentoPropio } from '../services/storage.j
 import { pedirCupon } from '../services/api.js';
 import { dibujarCupon, guardarOCompartir, copiar } from '../services/imagen.js';
 import { audio } from '../services/audio.js';
+import { evento, EVENTOS } from '../services/analitica.js';
 import { texturaQR } from '../objects/qr.js';
 import Boton, { botonTexto } from '../objects/Boton.js';
 import { fondoNocturno } from '../objects/fondo.js';
@@ -243,6 +244,17 @@ export default class Cupon extends Phaser.Scene {
     if (r.ok && r.codigo) {
       const cupon = { codigo: r.codigo, vence: r.vence || CUPON.vence, nombre };
       setCupon(cupon);
+
+      // El evento estándar de Meta, el que se usa para optimizar la
+      // campaña. No lleva nombre ni contacto: lo que la plataforma
+      // necesita es que hubo un lead, no quién. `yaTenias` distingue el
+      // lead nuevo del que vuelve a pedir el mismo cupón, para que no se
+      // cuenten dos veces en el embudo.
+      evento(EVENTOS.lead, {
+        departamento,
+        comercial: Boolean(aceptaComercial),
+        nuevo: !r.yaTenias,
+      });
       this.formulario.destroy();
       this.scene.restart({ volverA: this.volverA });
       return;
@@ -302,6 +314,11 @@ export default class Cupon extends Phaser.Scene {
     this.cupon = cupon;
 
     audio.sfx('logro');
+
+    // Sin el código: es lo único del juego que vale plata y no tiene por
+    // qué viajar a Meta ni a Google. Alcanza con saber que la pantalla
+    // del cupón se mostró.
+    evento(EVENTOS.cuponMostrado);
 
     this.add
       .text(w / 2, h * 0.1, T.cuponTitulo, estilo(32, COLOR.dorado, { align: 'center' }))

@@ -21,9 +21,10 @@ export default class Legales extends Phaser.Scene {
     super('Legales');
   }
 
-  /** @param {{volverA?:string}} datos */
+  /** @param {{volverA?:string, ir?:'privacidad'}} datos */
   init(datos) {
     this.volverA = datos?.volverA ?? 'Menu';
+    this.ir = datos?.ir ?? '';
   }
 
   create() {
@@ -41,6 +42,14 @@ export default class Legales extends Phaser.Scene {
       .dom(w / 2, h * 0.5)
       .createFromHTML(this.html(Math.round(w - 60), Math.round(h * 0.72)))
       .setDepth(20);
+
+    // Si vinimos del cartel de medición, arrancamos en privacidad: la
+    // persona hizo clic para leer eso, no las bases enteras.
+    if (this.ir === 'privacidad') {
+      const caja = this.panel.node.querySelector('.grido-legales');
+      const titulo = caja?.querySelector('#privacidad');
+      if (caja && titulo) caja.scrollTop = titulo.offsetTop - 16;
+    }
 
     new Boton(this, w / 2, h * 0.935, T.opcVolver, () => this.volver(), {
       ancho: 220,
@@ -98,7 +107,7 @@ export default class Legales extends Phaser.Scene {
 </style>
 <div class="grido-legales">
   ${resaltar(LEGALES.bases)}
-  ${resaltar(LEGALES.privacidad)}
+  ${resaltar(LEGALES.privacidad).replace('<h2', '<h2 id="privacidad"')}
   <p class="pie">Última actualización: ${LEGALES.actualizado}</p>
 </div>`;
   }

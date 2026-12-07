@@ -16,7 +16,8 @@ import { COLOR, HEX, estilo } from '../config/brand.js';
 import { T } from '../config/texts.js';
 import { armarRecorrido } from '../services/sucursales.js';
 import { audio } from '../services/audio.js';
-import { getEfectosReducidos, vibrar } from '../services/storage.js';
+import { evento, EVENTOS } from '../services/analitica.js';
+import { getEfectosReducidos, vibrar, contarPartida } from '../services/storage.js';
 import { getSkinElegida } from '../services/skins.js';
 import { iniciarPartida } from '../services/api.js';
 
@@ -105,6 +106,8 @@ export default class Game extends Phaser.Scene {
     audio.musica(true);
 
     this.pedirToken();
+
+    evento(EVENTOS.inicioPartida, { partida: contarPartida() });
 
     this.events.once('shutdown', () => this.limpiar());
   }

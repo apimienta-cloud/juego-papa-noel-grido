@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { VISTA, altoDeVista } from './config/config.js';
 import { COLOR } from './config/brand.js';
 import { audio } from './services/audio.js';
+import { arrancarMedicion } from './services/analitica.js';
 
 import Boot from './scenes/Boot.js';
 import Preload from './scenes/Preload.js';
@@ -17,6 +18,11 @@ import Cupon from './scenes/Cupon.js';
 import Ranking from './scenes/Ranking.js';
 import Alias from './scenes/Alias.js';
 import Legales from './scenes/Legales.js';
+
+// Medición: sólo arranca si Grido configuró los IDs **y** esta persona ya
+// había aceptado en una visita anterior. La primera vez no carga nada: el
+// menú muestra el cartel y recién si acepta se cargan los scripts.
+arrancarMedicion();
 
 const alto = altoDeVista(window.innerWidth, window.innerHeight);
 

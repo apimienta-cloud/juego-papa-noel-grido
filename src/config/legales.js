@@ -115,7 +115,9 @@ Uruguay. [COMPLETAR: validar con legal el tratamiento transfronterizo].</p>
 resolver reclamos. Si diste consentimiento comercial, hasta que lo retires.</p>
 
 <p><strong>Con quién se comparten.</strong> Con las sucursales Grido, únicamente
-para validar el cupón que presentes. No se venden ni se ceden a terceros con
+para validar el cupón que presentes, y —si aceptaste la medición— con Meta y
+Google en los términos del punto <em>Cookies y medición</em>. Los datos del
+formulario (tu nombre y tu contacto) no se venden ni se ceden a terceros con
 fines publicitarios.</p>
 
 <p><strong>Tus derechos.</strong> Podés pedir acceder a tus datos, rectificarlos,
@@ -127,9 +129,26 @@ la Unidad Reguladora y de Control de Datos Personales (URCDP).</p>
 <p><strong>Menores de edad.</strong> La promoción es para mayores de 18 años. Si
 detectamos datos de una persona menor, los eliminamos.</p>
 
-<p><strong>Cookies y medición.</strong> [COMPLETAR cuando se activen Meta Pixel y
-Google Analytics en la fase 4: qué herramientas se usan, para qué y cómo se
-rechazan]. Hoy el juego no carga ninguna herramienta de medición hasta que la
-persona lo acepte.</p>
+<p><strong>Cookies y medición.</strong> Al entrar aparece un cartel que te
+pregunta si aceptás que midamos. <strong>Hasta que contestes no se carga
+ninguna herramienta de medición</strong>, ni se guarda ninguna cookie de
+terceros.</p>
+
+<p>Si aceptás, el juego carga <strong>Meta Pixel</strong> (de Meta Platforms) y
+<strong>Google Analytics 4</strong> (de Google). Esas herramientas guardan
+cookies en tu navegador y registran qué pantallas viste, cuántas partidas
+jugaste, qué puntaje hiciste y si pediste el cupón. Sirven para saber cuánta
+gente jugó y para medir la publicidad de la campaña en Instagram y Facebook.
+<strong>No les mandamos tu nombre, tu correo, tu celular ni el código de tu
+cupón.</strong></p>
+
+<p>Si rechazás, el juego funciona exactamente igual: podés jugar, pedir el
+cupón y entrar al ranking. Podés cambiar de opinión cuando quieras, en
+<em>Opciones → Medición</em>, y rechazar es tan fácil como aceptar.</p>
+
+<p>Meta y Google tratan esos datos también por cuenta propia y pueden
+almacenarlos fuera de Uruguay. [COMPLETAR: enlaces a las políticas de
+privacidad de Meta y de Google, y validación del tratamiento transfronterizo
+con legal].</p>
 `,
 };

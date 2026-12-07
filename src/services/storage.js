@@ -91,6 +91,8 @@ export const CLAVES = {
   departamento: 'departamento',
   cupon: 'cupon',
   dispositivo: 'dispositivo',
+  consentimiento: 'consentimiento',
+  partidas: 'partidas',
 };
 
 /** @returns {number} */
@@ -234,6 +236,49 @@ export function getCupon() {
 
 export function setCupon(cupon) {
   guardar(CLAVES.cupon, cupon);
+}
+
+/**
+ * Cuántas partidas jugó esta persona en este dispositivo.
+ *
+ * No es puntaje ni progreso: sirve para la medición, para poder mirar
+ * cuánta gente vuelve a jugar una segunda y una tercera vez, que es el
+ * número que dice si el juego funcionó como campaña.
+ */
+export function getPartidas() {
+  const v = leer(CLAVES.partidas, 0);
+  return typeof v === 'number' && Number.isFinite(v) ? v : 0;
+}
+
+/** Suma una y devuelve el total. */
+export function contarPartida() {
+  const n = getPartidas() + 1;
+  guardar(CLAVES.partidas, n);
+  return n;
+}
+
+/**
+ * Consentimiento de medición (Meta Pixel y GA4).
+ *
+ * Tres estados y los tres importan:
+ *   - `null`  → todavía no contestó, hay que mostrarle el cartel;
+ *   - `'si'`  → se pueden cargar los píxeles;
+ *   - `'no'`  → no se carga nada, y no se le vuelve a preguntar.
+ *
+ * Mientras sea `null` no se carga ni un script de medición. El orden no es
+ * un detalle: cargar el píxel y después preguntar es exactamente lo que la
+ * Ley 18.331 y el criterio de la URCDP no quieren.
+ *
+ * @returns {'si'|'no'|null}
+ */
+export function getConsentimiento() {
+  const v = leer(CLAVES.consentimiento, null);
+  return v === 'si' || v === 'no' ? v : null;
+}
+
+/** @param {'si'|'no'} valor */
+export function setConsentimiento(valor) {
+  guardar(CLAVES.consentimiento, valor === 'si' ? 'si' : 'no');
 }
 
 /**

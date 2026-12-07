@@ -13,6 +13,7 @@ import { cuantasCompletas } from '../services/misiones.js';
 import { audio } from '../services/audio.js';
 import Boton, { botonTexto } from '../objects/Boton.js';
 import { fondoNocturno } from '../objects/fondo.js';
+import { mostrarCartel, ocultarCartel } from '../services/consentimiento.js';
 
 export default class Menu extends Phaser.Scene {
   constructor() {
@@ -67,6 +68,15 @@ export default class Menu extends Phaser.Scene {
 
     this.marcadores(w, h);
     this.botoneraSecundaria(w, h);
+
+    // Consentimiento de medición. Se pregunta en la primera pantalla donde
+    // la persona puede leer y decidir, y se saca al salir del menú para que
+    // no quede flotando arriba de la partida. Si no contestó, vuelve a
+    // aparecer la próxima vez que pase por acá.
+    mostrarCartel({
+      alVerPrivacidad: () => this.scene.start('Legales', { volverA: 'Menu', ir: 'privacidad' }),
+    });
+    this.events.once('shutdown', ocultarCartel);
   }
 
   /**

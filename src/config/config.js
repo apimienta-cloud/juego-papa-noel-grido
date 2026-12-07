@@ -231,6 +231,22 @@ export const RANKING = {
 };
 
 /**
+ * Dirección pública del juego, la que se comparte.
+ *
+ * Vacía, se arma sola con la del navegador, que es lo correcto mientras
+ * viva en GitHub Pages. Cuando Grido le ponga dominio propio
+ * (`navidad.grido.com.uy`) conviene fijarla acá, porque la imagen de
+ * historia y el texto de compartir pueden armarse en una pestaña abierta
+ * desde un link viejo.
+ *
+ * **Si se toca esto, hay que tocar también `og:url` en `index.html`**:
+ * esa etiqueta es HTML estático y no puede leer este archivo.
+ */
+export const SITIO = {
+  url: '',
+};
+
+/**
  * Base del sitio, que Vite resuelve según dónde se publique.
  *
  * Se normaliza con barra final porque todo el código la concatena
@@ -241,3 +257,10 @@ export const RANKING = {
 export const BASE = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
+
+/** La dirección para compartir: la configurada, o la de esta pestaña. */
+export function urlDelJuego() {
+  if (SITIO.url) return SITIO.url;
+  if (typeof window === 'undefined') return '';
+  return `${window.location.origin}${BASE}`;
+}

@@ -8,7 +8,7 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 
 ---
 
-## Estado: fase 3 (cupón, leads y ranking)
+## Estado: fase 4 (compartir y medición)
 
 **Listo**
 
@@ -41,12 +41,17 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 - Página de validación en sucursal (`/validar.html`) protegida por PIN, con canje de un solo uso
 - Bases y condiciones y política de privacidad, con los huecos marcados para legales de Grido
 - El juego anda igual sin backend configurado: el cupón y el ranking avisan que todavía no están activos
+- Imagen de resultado 9:16 para Stories, armada en el navegador con el puntaje, los departamentos y un QR al juego
+- Compartir con Web Share API y la cadena de respaldo compartir → descargar → abrir, para los webviews de Instagram y Facebook
+- Meta Pixel y GA4 con los siete eventos del brief, con los IDs vacíos en el repo
+- Cartel de consentimiento: no se carga **ni un script** de medición hasta que la persona conteste, y rechazar es tan fácil como aceptar
+- Interruptor de medición en Opciones, para cambiar de opinión después
+- Open Graph completo con imagen de preview 1200×630, para que el link no se vea pelado en WhatsApp
 
 **Pendiente**
 
 | Fase | Qué falta |
 |---|---|
-| 4 | Imagen para Stories, Web Share API, Meta Pixel, GA4, Open Graph, banner de consentimiento |
 | 5 | Arte final (mochila-freezer definitiva, animaciones) |
 | 6 | QA en dispositivos reales y balance de dificultad |
 
@@ -159,7 +164,7 @@ Ver [ASSETS.md](ASSETS.md). Resumen: los derivados de marca se regeneran con `np
 
 **Las texturas de obstáculos y del local se dibujan por código.** Cero peso de descarga y se iteran sin pasar por diseño. Cuando llegue el arte final se reemplazan por imagen sin tocar la lógica.
 
-**Peso actual:** ~361 KB de JS comprimido (Phaser y el generador de QR incluidos) + 245 KB de assets + 21 KB de fuentes ≈ **627 KB** en la primera carga. El presupuesto era 3 MB.
+**Peso actual:** ~364 KB de JS comprimido (Phaser y el generador de QR incluidos) + 245 KB de assets + 21 KB de fuentes ≈ **630 KB** en la primera carga. El presupuesto era 3 MB. (`og.jpg` pesa 96 KB más, pero no lo baja nadie que entre a jugar: lo piden WhatsApp y las redes cuando alguien pega el link.)
 
 ### Compatibilidad con los webviews de Instagram y Facebook
 
@@ -225,6 +230,84 @@ El `.gs` se puede correr en Node con los servicios de Google emulados, que es la
 
 ---
 
+## Compartir y medición
+
+### La imagen para Stories
+
+Al terminar una partida, **Compartir** arma una imagen 1080×1920 con el
+puntaje, los departamentos y un QR al juego, y la pasa por esta cadena:
+
+1. `navigator.share({files})`, si el navegador lo soporta → se abre el menú
+   de compartir del sistema y la persona la manda a su historia.
+2. Si no, `<a download>` → la imagen queda en la galería.
+3. Si tampoco (algunos webviews de iOS bloquean el click programático),
+   se abre en una pestaña para guardarla con una pulsación larga.
+
+El camino 2 es el que más gente va a ver: en los webviews de Instagram y
+Facebook `navigator.share` con archivos no existe. Por eso el aviso dice
+qué pasó en cada caso en vez de dar por hecho que se compartió.
+
+La imagen se dibuja con el título, el personaje y la guirnalda que el juego
+ya tiene en memoria, así que armarla no descarga nada.
+
+### Preview del link
+
+`public/assets/og.jpg` (1200×630) es lo que se ve cuando alguien pega el
+link en WhatsApp o lo postea. Se genera con `npm run assets`.
+
+Las etiquetas Open Graph están en `index.html` con **URLs absolutas**,
+porque las redes no resuelven rutas relativas. Es HTML estático y no puede
+leer `src/config`: si cambia el dominio hay que tocar `og:url`, `og:image`,
+`canonical` y `SITIO.url` en `src/config/config.js`.
+
+### Medición
+
+Los IDs viven en `ANALYTICS`, en `src/config/config.js`, y **vienen vacíos**.
+Con los IDs vacíos no se carga nada, no aparece el cartel de consentimiento
+y el interruptor de Opciones no se muestra: un cartel de cookies cuando no
+hay cookies es ruido y encima entrena a la gente a aceptar sin leer.
+
+Eventos que manda el juego:
+
+| Evento | Cuándo | Qué lleva |
+|---|---|---|
+| `game_start` | al empezar cada partida | el número de partida de esa persona |
+| `game_over` | al terminar | puntaje, duración, entregas, perfectas, departamentos, motivo |
+| `coupon_unlocked` | al pasar el umbral | puntaje |
+| `coupon_shown` | al ver el cupón | nada |
+| `Lead` | al emitirse el cupón | departamento, si aceptó comercial, si es nuevo |
+| `share` | al compartir | cómo terminó (compartido / descargado / abierto) |
+| `mission_completed` | por cada misión cumplida | cuál |
+
+`Lead` va en mayúscula a propósito: es el evento **estándar** de Meta y
+tiene que llamarse así para poder optimizar una campaña por él. Los otros
+seis son custom. En GA4 todos van como `event`.
+
+Lo que **no** se manda: ni el nombre, ni el contacto, ni el código del
+cupón. El código es lo único del proyecto que se convierte en plata y no
+tiene por qué viajar a Meta ni a Google.
+
+### El orden del consentimiento
+
+Primero se pregunta, después se carga. Es la parte que no se puede
+negociar: cargar el píxel y después mostrar un cartel es exactamente lo
+que la Ley 18.331 y el criterio de la URCDP no quieren.
+
+- El cartel aparece en el menú, que es la primera pantalla donde se puede
+  leer y decidir.
+- Los dos botones son del mismo tamaño y el mismo peso visual. Hacer
+  "Rechazar" más chico o más gris es un patrón oscuro.
+- "Privacidad" abre la política directamente en la sección de medición, sin
+  dar por contestado el cartel.
+- Quien rechaza no vuelve a ver el cartel, y puede cambiar de opinión en
+  *Opciones → Medición*.
+
+Un detalle honesto: al apagar la medición, los scripts que ya se cargaron
+siguen en memoria hasta que se cierre la pestaña. Lo que sí se hace es
+dejar de mandarles eventos en el acto, y no cargarlos la próxima vez.
+
+---
+
 ## Lo que falta definir con Grido
 
 Nada de esto bloquea el desarrollo, pero sí el lanzamiento:
@@ -237,6 +320,8 @@ Nada de esto bloquea el desarrollo, pero sí el lanzamiento:
 | Revisión legal de bases y privacidad | `src/config/legales.js` | Los huecos están marcados con `[COMPLETAR POR GRIDO / LEGAL]` y se resaltan en amarillo en pantalla, para que no se escape ninguno. |
 | Lista real de sucursales | `src/data/sucursales.json` | Hoy hay datos de ejemplo. |
 | PIN de validación para las sucursales | Se genera solo al instalar el script | Hay que repartirlo a los locales por un canal interno, no por el repo. |
+| ID del Meta Pixel y del GA4 | `ANALYTICS` en `src/config/config.js` | Sin ellos no se mide nada. Conviene que sean los de la cuenta con la que se va a pautar. |
+| Dominio final | `index.html` (`og:url`, `og:image`, `canonical`) y `SITIO.url` | Si el juego se muda de GitHub Pages, el preview del link y el QR de la imagen de historia apuntan al lugar viejo. |
 
 ---
 

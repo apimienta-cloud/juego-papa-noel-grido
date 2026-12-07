@@ -25,6 +25,7 @@ Los genera `scripts/build_assets.py` (`npm run assets`). Si cambian los original
 | `guirnalda.webp` | 760×138 | `Guirnalda de luces…png` | Borde superior del menú |
 | `titulo-fiestas.webp` | 680×145 | `Estas Fiestas Brillantes.png` | Título del menú |
 | `logo-grido.png` | 160×160 | `Logo_200x200.png` | Favicon y pantalla de carga |
+| `og.jpg` | 1200×630 | composición de varios | Preview del link en WhatsApp, Instagram y Facebook |
 | `prod-palito-frutilla.webp` | 184×120 | packshot | Reservado (pickups premium, fase 2) |
 | `prod-palito-naranja.webp` | 142×120 | packshot | Reservado |
 | `prod-bombon.webp` | 124×120 | packshot | Reservado |
@@ -41,6 +42,22 @@ Ninguno es spritesheet todavía: el personaje se anima por rotación e inercia, 
 `public/fonts/gotham-rounded-{bold,book}.woff2` — subset de Gotham Rounded con sólo los caracteres que usa el juego (~10 KB cada uno). Se generan en el mismo script.
 
 > **Licencia:** Gotham Rounded es una tipografía comercial. Embeberla en una web requiere licencia *webfont* específica, distinta de la de escritorio. El proyecto asume que Grido la tiene. Los `.otf` crudos nunca se publican: sólo salen los WOFF2 subseteados.
+
+---
+
+## 1.b Imágenes que se arman en el navegador
+
+Dos piezas no son archivos y no se pueden reemplazar desde `materiales/`:
+se dibujan en un canvas en el momento, porque llevan datos de cada persona.
+
+| Qué | Tamaño | Dónde se dibuja |
+|---|---|---|
+| Cupón para guardar | 1080×1350 (4:5) | `dibujarCupon()` en `src/services/imagen.js` |
+| Resultado para Stories | 1080×1920 (9:16) | `dibujarStory()` en el mismo archivo |
+
+La de Stories reutiliza el título, el personaje y la guirnalda que el juego
+ya tiene cargados: se los pasa la escena desde el gestor de texturas de
+Phaser, así que armarla no baja un byte.
 
 ---
 

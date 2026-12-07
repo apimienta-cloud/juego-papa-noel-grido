@@ -9,7 +9,9 @@ import {
   setVibracion,
   vibrar,
 } from '../services/storage.js';
+import { getConsentimiento, setConsentimiento } from '../services/storage.js';
 import { audio } from '../services/audio.js';
+import { hayMedicion, arrancarMedicion, pararMedicion } from '../services/analitica.js';
 import Boton, { botonTexto } from '../objects/Boton.js';
 import { fondoNocturno } from '../objects/fondo.js';
 
@@ -66,7 +68,25 @@ export default class Opciones extends Phaser.Scene {
       },
     ];
 
-    filas.forEach((fila, i) => this.interruptor(w, h * 0.25 + i * 140, fila));
+    // Cuarta fila sólo si hay algo que medir. Si Grido todavía no puso los
+    // IDs, un interruptor de medición que no mide nada confunde.
+    if (hayMedicion()) {
+      filas.push({
+        titulo: T.consentCambiar,
+        ayuda: T.consentOpcAyuda,
+        valor: () => getConsentimiento() === 'si',
+        set: (v) => {
+          setConsentimiento(v ? 'si' : 'no');
+          if (v) arrancarMedicion();
+          else pararMedicion();
+        },
+      });
+    }
+
+    // Con cuatro filas el paso se achica para que no se coman los enlaces
+    // de abajo en las pantallas más cortas (alto lógico 1150).
+    const paso = filas.length > 3 ? 126 : 140;
+    filas.forEach((fila, i) => this.interruptor(w, h * 0.25 + i * paso, fila));
 
     // Dos atajos que no son interruptores pero tampoco merecen pantalla
     // propia en el menú: el tutorial, que ya se mostró solo la primera vez,

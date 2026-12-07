@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { COLOR, HEX, estilo } from '../config/brand.js';
-import { CUPON } from '../config/config.js';
+import { CUPON, urlDelJuego } from '../config/config.js';
 import { T } from '../config/texts.js';
 import {
   guardarRecord,
@@ -15,9 +15,12 @@ import { terminarPartida, hayBackend } from '../services/api.js';
 import { registrarPartida } from '../services/misiones.js';
 import { estaDesbloqueada } from '../services/skins.js';
 import { audio } from '../services/audio.js';
+import { evento, EVENTOS } from '../services/analitica.js';
 import Boton, { botonTexto } from '../objects/Boton.js';
 import MapaUruguay from '../objects/MapaUruguay.js';
 import { fondoNocturno } from '../objects/fondo.js';
+import { toast } from '../objects/toast.js';
+import { dibujarStory, guardarOCompartir, copiar } from '../services/imagen.js';
 
 const MOTIVOS = {
   choque: T.finChoque,
@@ -67,6 +70,8 @@ export default class GameOver extends Phaser.Scene {
 
     const logroNuevo = !antesLos19 && estaDesbloqueada('celeste');
 
+    this.medir(d, misiones, esRecord);
+
     fondoNocturno(this, { estrellas: 40, piso: false });
 
     this.encabezado(w, h, d, esRecord);
@@ -89,8 +94,12 @@ export default class GameOver extends Phaser.Scene {
       tamano: 30,
     }).setDepth(10);
 
-    botonTexto(this, w * 0.3, h * 0.937, T.finMenu, () => this.scene.start('Menu'), 20).setDepth(10);
-    botonTexto(this, w * 0.7, h * 0.937, T.menuRanking, () => this.scene.start('Ranking', { volverA: 'GameOver' }), 20)
+    botonTexto(this, w * 0.2, h * 0.937, T.finMenu, () => this.scene.start('Menu'), 20).setDepth(10);
+
+    this.botonCompartir = botonTexto(this, w * 0.5, h * 0.937, T.finCompartir, () => this.compartir(), 20)
+      .setDepth(10);
+
+    botonTexto(this, w * 0.8, h * 0.937, T.menuRanking, () => this.scene.start('Ranking', { volverA: 'GameOver' }), 20)
       .setDepth(10);
 
     // Línea del ranking: se llena cuando conteste el servidor.
@@ -103,6 +112,40 @@ export default class GameOver extends Phaser.Scene {
 
     if (logroNuevo) this.celebrarLogro(w, h);
     else if (misiones.completadas.length > 0) audio.sfx('logro');
+  }
+
+  /**
+   * Eventos de medición del fin de partida.
+   *
+   * `game_over` lleva lo que de verdad sirve para leer la campaña: puntaje,
+   * cuánto duró, cuántos departamentos y por qué terminó. Con el motivo se
+   * puede ver si la gente muere por choque (dificultad) o por derretido
+   * (no entiende la mecánica), que es la diferencia entre bajar obstáculos
+   * y arreglar el tutorial.
+   *
+   * `coupon_unlocked` se dispara con el puntaje, no con el vale del
+   * servidor: lo que queremos medir es cuánta gente **llega** al umbral.
+   * Si el backend se cae, el embudo tiene que seguir mostrando que la
+   * persona lo había alcanzado.
+   */
+  medir(d, misiones, esRecord) {
+    evento(EVENTOS.finPartida, {
+      puntaje: d.puntaje,
+      duracion: d.duracion,
+      entregas: d.entregas,
+      perfectas: d.perfectas,
+      departamentos: d.departamentos.length,
+      motivo: d.motivo,
+      record: esRecord,
+    });
+
+    misiones.completadas.forEach((m) => {
+      evento(EVENTOS.misionCumplida, { mision: m.id ?? m.texto });
+    });
+
+    if (d.puntaje >= CUPON.umbral && !getCupon()) {
+      evento(EVENTOS.cuponDesbloqueado, { puntaje: d.puntaje });
+    }
   }
 
   /**
@@ -142,6 +185,81 @@ export default class GameOver extends Phaser.Scene {
       this.vale = r.vale;
       this.habilitarCupon();
     }
+  }
+
+  /**
+   * Compartir el resultado.
+   *
+   * Arma una imagen 9:16 y la pasa por la cadena compartir → descargar →
+   * abrir, según lo que soporte el navegador. En los webviews de Instagram
+   * y Facebook `navigator.share` con archivos no existe, así que el camino
+   * real para mucha gente va a ser la descarga: por eso el aviso dice qué
+   * pasó en cada caso en vez de dar por hecho que se compartió.
+   *
+   * Las imágenes salen del gestor de texturas de Phaser, que ya las tiene
+   * cargadas: armar la historia no baja un byte de red.
+   */
+  async compartir() {
+    if (this.compartiendo) return;
+    this.compartiendo = true;
+
+    const d = this.datos;
+    const url = urlDelJuego();
+    const texto = T.compartirTexto(d.puntaje, d.departamentos.length);
+
+    toast(this, T.compartirPreparando, { ms: 1400 });
+
+    const imagen = (clave) => {
+      try {
+        return this.textures.exists(clave) ? this.textures.get(clave).getSourceImage() : null;
+      } catch {
+        return null;
+      }
+    };
+
+    let blob = null;
+    try {
+      blob = await dibujarStory({
+        puntaje: d.puntaje,
+        departamentos: d.departamentos.length,
+        entregas: d.entregas,
+        url,
+        titulo: imagen('tituloFiestas'),
+        personaje: imagen('pnFestejo'),
+        guirnalda: imagen('guirnalda'),
+      });
+    } catch {
+      blob = null;
+    }
+
+    if (!this.scene.isActive()) return;
+
+    // Sin imagen todavía se puede compartir: el link y el texto solos son
+    // mejor que un error.
+    if (!blob) {
+      const copiado = await copiar(`${texto} ${url}`);
+      if (this.scene.isActive()) {
+        toast(this, copiado ? T.compartirLinkCopiado : T.compartirError);
+      }
+      this.compartiendo = false;
+      return;
+    }
+
+    const resultado = await guardarOCompartir(
+      blob,
+      `grido-navidad-${d.puntaje}.png`,
+      `${texto} ${url}`,
+    );
+
+    evento(EVENTOS.compartir, { como: resultado, puntaje: d.puntaje });
+
+    if (this.scene.isActive()) {
+      if (resultado === 'descargado') toast(this, T.compartirGuardada);
+      else if (resultado === 'abierto') toast(this, T.compartirAbierta);
+      else if (resultado === 'fallo') toast(this, T.compartirError);
+    }
+
+    this.compartiendo = false;
   }
 
   /** Cambia el cartel dorado por un botón que lleva al formulario. */
