@@ -1,5 +1,7 @@
 # Papá Noel Grido — juego de Navidad
 
+**En línea:** https://apimienta-cloud.github.io/juego-papa-noel-grido/
+
 Endless runner vertical para la campaña de Navidad de **Grido Uruguay**. Papá Noel vuela con una mochila-freezer repartiendo conitos en sucursales de los 19 departamentos, antes de que el calor le derrita todo el stock.
 
 Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Facebook.
