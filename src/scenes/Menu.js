@@ -146,13 +146,12 @@ export default class Menu extends Phaser.Scene {
       19,
     ).setDepth(10);
 
-    botonTexto(
-      this,
-      w * 0.79,
-      y,
-      T.menuComoSeJuega,
-      () => this.scene.start('Tutorial', { volverA: 'Menu' }),
-      19,
-    ).setDepth(10);
+    // El ranking va al medio, que es el lugar donde cae el pulgar: es lo
+    // que trae gente de vuelta, más que las mochilas o las misiones.
+    botonTexto(this, w * 0.79, y, T.menuRanking, () => this.scene.start('Ranking'), 19)
+      .setDepth(10);
+
+    // El tutorial dejó de estar acá: ahora vive en Opciones. Lo ve solo
+    // quien lo busca, porque la primera partida ya lo muestra sola.
   }
 }

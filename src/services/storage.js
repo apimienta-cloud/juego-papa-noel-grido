@@ -87,6 +87,10 @@ export const CLAVES = {
   conitos: 'conitos',
   efectosReducidos: 'efectos-reducidos',
   vibracion: 'vibracion',
+  alias: 'alias',
+  departamento: 'departamento',
+  cupon: 'cupon',
+  dispositivo: 'dispositivo',
 };
 
 /** @returns {number} */
@@ -183,6 +187,53 @@ export function getVibracion() {
 
 export function setVibracion(activo) {
   guardar(CLAVES.vibracion, !!activo);
+}
+
+// --------------------------------------------------------------------------
+// Ranking y cupón
+// --------------------------------------------------------------------------
+
+/** Alias con el que el jugador entra al ranking. '' = todavía no eligió. */
+export function getAlias() {
+  const v = leer(CLAVES.alias, '');
+  return typeof v === 'string' ? v : '';
+}
+
+export function setAlias(alias) {
+  guardar(CLAVES.alias, String(alias || '').slice(0, 14));
+}
+
+/**
+ * Departamento del jugador, el que se muestra al lado del apodo en el
+ * ranking. Lo elige la persona junto con el apodo: deducirlo de los
+ * departamentos que recorrió en la partida no sirve, porque el recorrido
+ * siempre arranca en Montevideo y quedarían todos de Montevideo.
+ */
+export function getDepartamentoPropio() {
+  const v = leer(CLAVES.departamento, '');
+  return typeof v === 'string' ? v : '';
+}
+
+export function setDepartamentoPropio(d) {
+  guardar(CLAVES.departamento, String(d || ''));
+}
+
+/**
+ * El cupón que ya se emitió para este navegador.
+ *
+ * Lo guardamos para que la persona pueda volver a verlo sin llenar el
+ * formulario de nuevo. No es la fuente de verdad: el que manda es el
+ * backend, que además es el único que puede emitirlo.
+ *
+ * @returns {{codigo:string, vence:string, nombre:string} | null}
+ */
+export function getCupon() {
+  const v = leer(CLAVES.cupon, null);
+  return v && typeof v === 'object' && v.codigo ? v : null;
+}
+
+export function setCupon(cupon) {
+  guardar(CLAVES.cupon, cupon);
 }
 
 /**

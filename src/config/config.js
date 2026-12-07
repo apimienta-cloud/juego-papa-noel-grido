@@ -185,6 +185,17 @@ export const FUEGOS = {
 export const CUPON = {
   /** Puntaje mínimo para desbloquearlo. Alcanzable en 1 a 3 partidas. */
   umbral: 3000,
+
+  /**
+   * Hasta cuándo vale, en ISO. **Tiene que coincidir con `CONFIG.venceEl`
+   * de `apps-script/Codigo.gs`**: el que manda es el backend, esto es lo que
+   * se le muestra al jugador.
+   */
+  vence: '2027-01-31',
+  venceTexto: 'Válido hasta el 31/01/2027',
+
+  /** Lo que dice el cupón. Si Grido cambia el porcentaje, se toca acá. */
+  descuento: '10%',
 };
 
 /** Analytics. Vacíos por defecto: sin IDs no se carga nada y no rompe. */
@@ -193,10 +204,30 @@ export const ANALYTICS = {
   ga4Id: '',
 };
 
-/** Backend (fase 3). Vacío = el juego anda igual, sin cupón ni ranking. */
+/**
+ * Backend.
+ *
+ * `url` es la URL del Web App de Apps Script, la que termina en `/exec`.
+ * **Vacía, el juego anda igual**: se puede jugar, juntar conitos y
+ * desbloquear mochilas; lo único que no funciona es el cupón y el ranking,
+ * y esas pantallas lo dicen en vez de romperse.
+ *
+ * Ver `apps-script/README.md` para sacar esta URL.
+ */
 export const API = {
   url: '',
   timeoutMs: 8000,
+};
+
+/**
+ * Ranking semanal.
+ *
+ * Se reinicia los lunes a las 00:00 de Uruguay. El corte real lo hace el
+ * backend; acá sólo está cuánto mostramos.
+ */
+export const RANKING = {
+  top: 10,
+  aliasMaximo: 14,
 };
 
 /**

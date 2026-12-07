@@ -13,6 +13,10 @@ import GameOver from './scenes/GameOver.js';
 import Skins from './scenes/Skins.js';
 import Misiones from './scenes/Misiones.js';
 import Opciones from './scenes/Opciones.js';
+import Cupon from './scenes/Cupon.js';
+import Ranking from './scenes/Ranking.js';
+import Alias from './scenes/Alias.js';
+import Legales from './scenes/Legales.js';
 
 const alto = altoDeVista(window.innerWidth, window.innerHeight);
 
@@ -27,6 +31,14 @@ const config = {
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
+
+  // Capa HTML encima del canvas, escalada junto con él. La usan el
+  // formulario del cupón, el campo del apodo y el panel de legales: son los
+  // únicos lugares donde conviene HTML de verdad (teclado correcto,
+  // autocompletado, scroll nativo, lectores de pantalla).
+  dom: {
+    createContainer: true,
   },
 
   physics: {
@@ -50,7 +62,21 @@ const config = {
   autoFocus: true,
   disableContextMenu: true,
 
-  scene: [Boot, Preload, Menu, Tutorial, Game, GameOver, Skins, Misiones, Opciones],
+  scene: [
+    Boot,
+    Preload,
+    Menu,
+    Tutorial,
+    Game,
+    GameOver,
+    Skins,
+    Misiones,
+    Opciones,
+    Cupon,
+    Ranking,
+    Alias,
+    Legales,
+  ],
 };
 
 const game = new Phaser.Game(config);

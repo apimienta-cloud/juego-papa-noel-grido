@@ -74,12 +74,17 @@
         user-select: none;
       }
 
+      /* Ojo: nada de `display: flex` acá.
+         Phaser ya centra el canvas solo (Scale.CENTER_BOTH le pone
+         margin-left/margin-top), y además mete adentro de este div la capa
+         HTML del juego (formulario del cupon, apodo, legales) posicionada en
+         absoluto. Dentro de un contenedor flex, un absoluto sin `left`/`top`
+         toma como posicion estatica la que le daria el centrado del flex, asi
+         que la capa HTML queda corrida medio canvas a la izquierda y arriba.
+         Costo media hora encontrarlo: dejarlo en bloque. */
       #game {
         position: fixed;
         inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
       }
 
       #game canvas {

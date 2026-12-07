@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es-UY">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Validar cupón · Grido</title>
+<!--
+  Página de validación en sucursal.
+
+  La abre el empleado escaneando el QR del cupón, o tipeando el código a
+  mano. Pide un PIN que es el mismo para todas las sucursales y que no está
+  en este archivo: lo valida el backend contra la propiedad PIN_VALIDAR del
+  Apps Script.
+
+  Es HTML plano, sin Phaser y sin build: pesa menos de 10 kB y abre en el
+  celular viejo que hay atrás del mostrador. No comparte nada con el juego a
+  propósito, para que un cambio en el juego no pueda romper la validación un
+  sábado a la tarde.
+
+  CONFIGURACIÓN: pegar la URL del Web App en API_URL, acá abajo. Es la misma
+  que va en src/config/config.js.
+-->
+<style>
+  :root {
+    --azul: #10069F;
+    --noche: #0B0540;
+    --noche2: #06022A;
+    --rojo: #E62A29;
+    --dorado: #FFC72C;
+    --verde: #2FA84F;
+    --blanco: #FFFFFF;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 24px 18px calc(24px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, var(--noche2), var(--azul));
+    color: var(--blanco);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  main { max-width: 440px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { opacity: .7; font-size: 14px; margin: 0 0 24px; }
+  label { display: block; font-size: 14px; opacity: .8; margin: 16px 0 6px; }
+  input {
+    width: 100%;
+    height: 56px;
+    font-size: 20px;
+    font-family: inherit;
+    font-weight: 700;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 2px solid rgba(255,255,255,.25);
+    background: rgba(0,0,0,.4);
+    color: var(--blanco);
+    outline: none;
+  }
+  input:focus { border-color: var(--dorado); }
+  button {
+    width: 100%;
+    height: 62px;
+    margin-top: 18px;
+    font-size: 19px;
+    font-weight: 700;
+    font-family: inherit;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+    background: var(--dorado);
+    color: var(--noche);
+  }
+  button.secundario { background: rgba(255,255,255,.14); color: var(--blanco); }
+  button:disabled { opacity: .5; cursor: default; }
+  .tarjeta {
+    margin-top: 24px;
+    padding: 20px;
+    border-radius: 14px;
+    background: rgba(0,0,0,.45);
+    border: 1px solid rgba(255,255,255,.18);
+  }
+  .tarjeta.ok { border-color: var(--verde); }
+  .tarjeta.mal { border-color: var(--rojo); }
+  .estado { font-size: 26px; font-weight: 700; margin: 0 0 10px; }
+  .estado.ok { color: var(--verde); }
+  .estado.mal { color: var(--rojo); }
+  .dato { font-size: 16px; margin: 4px 0; opacity: .9; }
+  .dato b { font-weight: 700; }
+  .oculto { display: none; }
+  footer { margin-top: 32px; font-size: 12px; opacity: .45; line-height: 1.5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Validar cupón Grido</h1>
+  <p class="sub">Uso interno de sucursales</p>
+
+  <label for="codigo">Código del cupón</label>
+  <input id="codigo" type="text" autocapitalize="characters" autocomplete="off"
+         spellcheck="false" placeholder="GRIDO-XMAS-XXXXX">
+
+  <label for="pin">PIN</label>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="current-password"
+         placeholder="••••••">
+
+  <label for="sucursal">Sucursal (opcional)</label>
+  <input id="sucursal" type="text" autocomplete="off" placeholder="Pocitos">
+
+  <button id="consultar">Consultar</button>
+
+  <div id="tarjeta" class="tarjeta oculto">
+    <p id="estado" class="estado"></p>
+    <div id="detalle"></div>
+    <button id="canjear" class="oculto">Marcar como canjeado</button>
+  </div>
+
+  <footer>
+    El PIN y la sucursal quedan guardados en este dispositivo para no tener
+    que escribirlos cada vez. Si el celular es compartido, borrá los datos
+    del sitio al terminar el turno.
+  </footer>
+</main>
+
+<script>
+// ---------------------------------------------------------------------------
+// CONFIGURACIÓN: pegar acá la URL del Web App de Apps Script (termina en /exec)
+// ---------------------------------------------------------------------------
+const API_URL = '';
+
+const $ = (id) => document.getElementById(id);
+
+// El PIN y la sucursal se recuerdan: el empleado valida decenas de cupones
+// por turno y escribir el PIN cada vez sería motivo suficiente para dejar de
+// usar la herramienta y anotar los canjes en un papel.
+try {
+  $('pin').value = localStorage.getItem('grido:pin') || '';
+  $('sucursal').value = localStorage.getItem('grido:sucursal') || '';
+} catch (e) { /* navegador sin localStorage */ }
+
+// El QR trae el código en la query, así que escaneando ya queda cargado.
+const params = new URLSearchParams(location.search);
+if (params.get('c')) $('codigo').value = params.get('c').toUpperCase();
+
+async function llamar(accion, extra) {
+  if (!API_URL) return { ok: false, error: 'sinBackend' };
+
+  const cuerpo = Object.assign({
+    accion: accion,
+    codigo: $('codigo').value.trim().toUpperCase(),
+    pin: $('pin').value.trim(),
+    sucursal: $('sucursal').value.trim(),
+  }, extra || {});
+
+  try {
+    // text/plain y no application/json: Apps Script no responde el
+    // preflight CORS. Ver el comentario en apps-script/Codigo.gs.
+    const r = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(cuerpo),
+      redirect: 'follow',
+    });
+    return await r.json();
+  } catch (e) {
+    return { ok: false, error: 'red' };
+  }
+}
+
+function pintar(clase, titulo, lineas, puedeCanjear) {
+  $('tarjeta').className = 'tarjeta ' + clase;
+  $('estado').className = 'estado ' + clase;
+  $('estado').textContent = titulo;
+  $('detalle').innerHTML = (lineas || [])
+    .map(function (l) { return '<p class="dato">' + l + '</p>'; })
+    .join('');
+  $('canjear').className = puedeCanjear ? '' : 'oculto';
+}
+
+const MENSAJES = {
+  pin: 'PIN incorrecto',
+  red: 'Sin conexión. Fijate el wifi o los datos.',
+  sinBackend: 'Falta configurar API_URL en esta página.',
+  codigo: 'Escribí el código',
+};
+
+$('consultar').addEventListener('click', async function () {
+  const codigo = $('codigo').value.trim();
+  if (!codigo) { pintar('mal', 'Falta el código', [], false); return; }
+
+  try {
+    localStorage.setItem('grido:pin', $('pin').value.trim());
+    localStorage.setItem('grido:sucursal', $('sucursal').value.trim());
+  } catch (e) { /* ignorar */ }
+
+  $('consultar').disabled = true;
+  $('tarjeta').className = 'tarjeta';
+  $('estado').textContent = 'Consultando…';
+  $('detalle').innerHTML = '';
+  $('canjear').className = 'oculto';
+  $('tarjeta').classList.remove('oculto');
+
+  const r = await llamar('validar');
+  $('consultar').disabled = false;
+
+  if (!r.ok) { pintar('mal', 'No se pudo', [MENSAJES[r.error] || 'Error'], false); return; }
+  if (!r.existe) { pintar('mal', 'No existe', ['Ese código no está en el sistema.'], false); return; }
+
+  const detalle = [
+    '<b>' + r.codigo + '</b>',
+    r.nombre ? 'A nombre de ' + r.nombre : '',
+    'Vence el ' + r.vence,
+  ].filter(Boolean);
+
+  if (r.estado === 'canjeado') pintar('mal', 'Ya se usó', detalle, false);
+  else if (r.estado === 'vencido') pintar('mal', 'Vencido', detalle, false);
+  else pintar('ok', 'Válido', detalle, true);
+});
+
+$('canjear').addEventListener('click', async function () {
+  $('canjear').disabled = true;
+  const r = await llamar('canjear');
+  $('canjear').disabled = false;
+
+  if (r.ok) {
+    pintar('ok', 'Canjeado', ['<b>' + r.codigo + '</b>', 'Listo, aplicá el descuento.'], false);
+    return;
+  }
+
+  const porQue = {
+    yaCanjeado: 'Este cupón ya se había usado.',
+    vencido: 'Este cupón está vencido.',
+    noExiste: 'Ese código no está en el sistema.',
+  };
+  pintar('mal', 'No se pudo', [porQue[r.error] || MENSAJES[r.error] || 'Error'], false);
+});
+
+// Enter en cualquiera de los campos consulta.
+['codigo', 'pin', 'sucursal'].forEach(function (id) {
+  $(id).addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') $('consultar').click();
+  });
+});
+</script>
+</body>
+</html>

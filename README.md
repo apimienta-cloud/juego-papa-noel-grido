@@ -8,7 +8,7 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 
 ---
 
-## Estado: fase 2 (juego completo)
+## Estado: fase 3 (cupón, leads y ranking)
 
 **Listo**
 
@@ -28,16 +28,25 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 - Música y efectos sintetizados con WebAudio (cero kB de descarga)
 - Tutorial de cuatro pasos, salteable, que se muestra una sola vez
 - Opciones de accesibilidad: sonido, efectos reducidos y vibración
-- Pantallas de carga, menú, tutorial, juego, pausa, fin de partida, mochilas, misiones y opciones
+- Pantallas de carga, menú, tutorial, juego, pausa, fin de partida, mochilas, misiones, opciones, cupón, ranking y legales
 - Progreso en localStorage con fallback en memoria
 - Arte de marca real (no placeholders): personaje oficial, logo, guirnalda, árbol y tipografía Gotham Rounded
+- Backend completo en Apps Script: partidas, leads, cupones, canjes y ranking en una Google Sheet
+- Cupón con código único emitido **por el servidor** (nunca por el navegador), con QR, copiar y guardar como imagen
+- Formulario de lead con los dos consentimientos separados y sin tildar
+- Un cupón por persona: el mismo celular en dos formatos distintos devuelve el mismo código
+- Antitrampa: token de partida firmado (HMAC), de un solo uso, y chequeo de puntaje plausible contra el tiempo real
+- Ranking semanal con top 10, tu puesto aunque estés afuera, y reinicio los lunes a las 00:00 de Uruguay
+- Filtro de alias con lista de palabras y des-sustitución de leet (`P3L0TUDO` no pasa)
+- Página de validación en sucursal (`/validar.html`) protegida por PIN, con canje de un solo uso
+- Bases y condiciones y política de privacidad, con los huecos marcados para legales de Grido
+- El juego anda igual sin backend configurado: el cupón y el ranking avisan que todavía no están activos
 
 **Pendiente**
 
 | Fase | Qué falta |
 |---|---|
-| 3 | Backend en Apps Script, cupón único, formulario, antitrampa, ranking semanal |
-| 4 | Imagen para Stories, Web Share API, Meta Pixel, GA4, Open Graph, consentimiento, legales |
+| 4 | Imagen para Stories, Web Share API, Meta Pixel, GA4, Open Graph, banner de consentimiento |
 | 5 | Arte final (mochila-freezer definitiva, animaciones) |
 | 6 | QA en dispositivos reales y balance de dificultad |
 
@@ -97,6 +106,8 @@ Todo lo configurable vive en tres archivos y nadie debería tener que entrar a l
 | `src/services/misiones.js` | Catálogo de misiones diarias y cuántos conitos paga cada una |
 | `src/services/skins.js` | Mochilas desbloqueables y su precio en conitos |
 | `src/data/departamentos.js` | Posiciones de los 19 departamentos en el mapa esquemático |
+| `src/config/legales.js` | Bases y condiciones y política de privacidad (con `[COMPLETAR]` para legales) |
+| `apps-script/Codigo.gs` | `CONFIG`: umbral del cupón, vencimiento, tope de duración, tamaño del top |
 
 ### Ajustar la duración de la partida
 
@@ -144,9 +155,11 @@ Ver [ASSETS.md](ASSETS.md). Resumen: los derivados de marca se regeneran con `np
 
 **Arcade Physics, no Matter.** Para jetpack + cajas alineadas alcanza, y es mucho más barato en gama media.
 
+**El QR se genera en el navegador**, con `qrcode-generator` (MIT, 4 kB), y no con un servicio de imágenes tipo `api.qrserver.com`. Dos razones: en la sucursal el celular del cliente puede no tener señal, y el código del cupón de una persona no tiene por qué pasar por el servidor de un tercero.
+
 **Las texturas de obstáculos y del local se dibujan por código.** Cero peso de descarga y se iteran sin pasar por diseño. Cuando llegue el arte final se reemplazan por imagen sin tocar la lógica.
 
-**Peso actual:** ~334 KB de JS comprimido (Phaser incluido) + 221 KB de assets + 21 KB de fuentes ≈ **580 KB** en la primera carga. El presupuesto era 3 MB.
+**Peso actual:** ~361 KB de JS comprimido (Phaser y el generador de QR incluidos) + 245 KB de assets + 21 KB de fuentes ≈ **627 KB** en la primera carga. El presupuesto era 3 MB.
 
 ### Compatibilidad con los webviews de Instagram y Facebook
 
@@ -161,11 +174,69 @@ El juego se va a abrir sobre todo desde un link de IG/FB, que no es Chrome ni Sa
 
 ---
 
-## Backend (fase 3)
+## Backend
 
-Va a ser un **Google Apps Script publicado como Web App** que escribe en una Google Sheet. El código y las instrucciones de publicación van en [`apps-script/`](apps-script/).
+Es un **Google Apps Script publicado como Web App** que escribe en una Google Sheet. Todo el código está en [`apps-script/Codigo.gs`](apps-script/Codigo.gs) y el paso a paso para publicarlo, en [`apps-script/README.md`](apps-script/README.md).
 
-El código del cupón **nunca** se genera en el frontend: lo emite el servidor, con token de sesión firmado, validación de puntaje plausible contra el tiempo real de partida, rate limit por IP y un cupón por email o celular.
+La planilla tiene cinco pestañas: `Partidas`, `Leads`, `Cupones`, `Canjes` y `Ranking`.
+
+**Para activarlo hay un solo lugar que tocar.** Una vez publicada la Web App, pegá su URL en:
+
+| Archivo | Línea |
+|---|---|
+| `src/config/config.js` | `API.url` |
+| `public/validar.html` | `const API_URL` |
+
+Hasta que esa URL esté, el juego funciona completo: lo único que cambia es que la pantalla del cupón y el ranking avisan que todavía no están activos, en lugar de tirar error.
+
+### Por qué el código del cupón se emite en el servidor
+
+Es la única pieza del proyecto que se convierte en plata. Si el navegador pudiera armar el código, cualquiera lo genera sin jugar y Grido regala descuentos. Así que el frontend manda el resultado de la partida y recibe un código ya emitido; no hay forma de fabricarlo del lado del cliente.
+
+### Antitrampa: qué hace y qué no
+
+Lo que sí:
+
+- **Token de partida firmado** con HMAC-SHA256 al arrancar, de un solo uso (nonce en `CacheService`). Sin token no se puede cerrar una partida.
+- **Chequeo de plausibilidad**: se compara el puntaje declarado contra la duración declarada *y* contra el tiempo real transcurrido entre el token y el cierre. Puntajes imposibles se rechazan.
+- **Un cupón por contacto**: el email se normaliza en minúsculas y el celular uruguayo a `598#########`, así que `099 123 456` y `+598 99 123 456` son la misma persona.
+- **Canje de un solo uso**, con lock para que dos sucursales no canjeen el mismo código a la vez.
+
+Lo que no, y conviene saberlo antes de que aparezca en una reunión:
+
+- **No hay rate limit por IP.** Apps Script no le da al script la IP de quien llama. El límite real es un cupón por contacto normalizado.
+- Alguien decidido puede pedir un token, esperar 70 segundos y reportar un puntaje falso pero plausible. Validar la partida de verdad (replay del input, simulación en el servidor) cuesta muchísimo más de lo que vale un 10% de descuento.
+
+### Validar el cupón en la sucursal
+
+[`public/validar.html`](public/validar.html) es una página suelta, sin build, de menos de 10 kB. Se abre escaneando el QR del cupón (que ya trae el código en la URL) o escribiendo el código a mano. Pide un PIN la primera vez y lo recuerda, igual que el nombre de la sucursal.
+
+El PIN lo genera el script al instalarse y queda en las propiedades del proyecto; no está en el repo ni viaja al navegador más que para compararse.
+
+### Ranking semanal
+
+La semana arranca el lunes a las 00:00 de **Montevideo**, no UTC: con UTC, de domingo 21:00 a medianoche los puntajes caerían en la semana siguiente. La función que calcula el lunes está testeada incluyendo el borde de año (la semana del 2026-12-28 al 2027-01-03 se guarda como `2026-12-28`).
+
+`cerrarSemana()` congela el top en la pestaña `Ranking` para que quede el historial.
+
+### Probar el backend sin publicarlo
+
+El `.gs` se puede correr en Node con los servicios de Google emulados, que es la forma de iterar sin esperar un deploy de 40 segundos por cambio. Se validaron así, antes de publicar: el cálculo de la semana (incluido el borde de año), la normalización de contactos, el filtro de alias, los rechazos por implausibilidad, el round-trip y el tamper del token, el nonce de un solo uso, y el flujo completo partida → cupón → lead → ranking → validar → canjear.
+
+---
+
+## Lo que falta definir con Grido
+
+Nada de esto bloquea el desarrollo, pero sí el lanzamiento:
+
+| Qué | Dónde se configura | Por qué importa |
+|---|---|---|
+| Cuenta de Google que publica la Web App | — | Define quién es dueño de la planilla con los leads. Conviene que sea una cuenta de Grido, no una personal. |
+| Fecha de vencimiento del cupón | `CONFIG.venceEl` **y** `CUPON.vence` | Tienen que coincidir: una se imprime en el cupón, la otra la chequea el servidor al canjear. |
+| Alcance del descuento | `src/config/texts.js` y legales | 10% sobre qué: el total, sólo helados, excluye promos. Hoy dice "10% de descuento" sin letra chica. |
+| Revisión legal de bases y privacidad | `src/config/legales.js` | Los huecos están marcados con `[COMPLETAR POR GRIDO / LEGAL]` y se resaltan en amarillo en pantalla, para que no se escape ninguno. |
+| Lista real de sucursales | `src/data/sucursales.json` | Hoy hay datos de ejemplo. |
+| PIN de validación para las sucursales | Se genera solo al instalar el script | Hay que repartirlo a los locales por un canal interno, no por el repo. |
 
 ---
 

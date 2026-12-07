@@ -7,7 +7,11 @@ import {
   getRecord,
   sumarDepartamentos,
   sumarConitos,
+  getAlias,
+  getDepartamentoPropio,
+  getCupon,
 } from '../services/storage.js';
+import { terminarPartida, hayBackend } from '../services/api.js';
 import { registrarPartida } from '../services/misiones.js';
 import { estaDesbloqueada } from '../services/skins.js';
 import { audio } from '../services/audio.js';
@@ -79,17 +83,71 @@ export default class GameOver extends Phaser.Scene {
     this.bloqueCupon(w, h, d);
 
     // --- botones ---
-    new Boton(this, w / 2, h * 0.862, T.finDeNuevo, () => this.scene.start('Game'), {
+    new Boton(this, w / 2, h * 0.872, T.finDeNuevo, () => this.scene.start('Game'), {
       ancho: 300,
       alto: 80,
       tamano: 30,
     }).setDepth(10);
 
-    botonTexto(this, w * 0.32, h * 0.928, T.finMenu, () => this.scene.start('Menu'), 20).setDepth(10);
-    botonTexto(this, w * 0.68, h * 0.928, T.menuSkins, () => this.scene.start('Skins'), 20).setDepth(10);
+    botonTexto(this, w * 0.3, h * 0.937, T.finMenu, () => this.scene.start('Menu'), 20).setDepth(10);
+    botonTexto(this, w * 0.7, h * 0.937, T.menuRanking, () => this.scene.start('Ranking', { volverA: 'GameOver' }), 20)
+      .setDepth(10);
+
+    // Línea del ranking: se llena cuando conteste el servidor.
+    this.lineaRanking = this.add
+      .text(w / 2, h * 0.747, '', estilo(16, COLOR.celeste, { align: 'center' }))
+      .setOrigin(0.5)
+      .setDepth(10);
+
+    this.enviarPartida(d);
 
     if (logroNuevo) this.celebrarLogro(w, h);
     else if (misiones.completadas.length > 0) audio.sfx('logro');
+  }
+
+  /**
+   * Cierra la partida contra el backend.
+   *
+   * Es lo último que hace la escena y no bloquea nada: la pantalla ya está
+   * dibujada y completa antes de que esto conteste. Si el servidor no está
+   * o tarda, lo único que no aparece es el puesto en el ranking y el botón
+   * del cupón; el resultado de la partida se ve igual.
+   *
+   * El `vale` que devuelve es lo que después habilita el cupón. Viene
+   * firmado por el servidor con el puntaje adentro, así que el formulario
+   * no puede inventar que sacó más puntos de los que sacó.
+   */
+  async enviarPartida(d) {
+    if (!hayBackend() || !d.token) return;
+
+    const r = await terminarPartida({
+      token: d.token,
+      puntaje: d.puntaje,
+      duracion: d.duracion,
+      entregas: d.entregas,
+      perfectas: d.perfectas,
+      departamentos: d.departamentos.length,
+      alias: getAlias(),
+      departamento: getDepartamentoPropio(),
+    });
+
+    // La escena pudo haber cambiado mientras esperábamos.
+    if (!this.scene.isActive()) return;
+
+    if (r.ok && r.puesto) {
+      this.lineaRanking.setText(T.rankingTuPuesto(r.puesto));
+    }
+
+    if (r.ok && r.vale) {
+      this.vale = r.vale;
+      this.habilitarCupon();
+    }
+  }
+
+  /** Cambia el cartel dorado por un botón que lleva al formulario. */
+  habilitarCupon() {
+    this.botonCupon?.setActivo(true);
+    this.notaCupon?.setText('');
   }
 
   encabezado(w, h, d, esRecord) {
@@ -165,7 +223,7 @@ export default class GameOver extends Phaser.Scene {
    * contador que el propio mapa dibuja justo arriba.
    */
   recompensas(w, h, d, misiones) {
-    const y = h * 0.7;
+    const y = h * 0.695;
 
     const total = d.conitos + misiones.conitosGanados;
     this.add
@@ -181,7 +239,7 @@ export default class GameOver extends Phaser.Scene {
         : `${misiones.completadas.length} misiones cumplidas`;
 
     this.add
-      .text(w / 2, y + 28, linea, estilo(16, COLOR.verde, {
+      .text(w / 2, y + 27, linea, estilo(15, COLOR.verde, {
         fontStyle: '400',
         align: 'center',
         wordWrap: { width: w - 100 },
@@ -237,32 +295,30 @@ export default class GameOver extends Phaser.Scene {
   /**
    * Bloque del cupón.
    *
-   * En esta fase sólo muestra si se alcanzó el puntaje; el formulario, el
-   * código único y el backend llegan en la fase 3. El código del cupón
-   * nunca se va a generar acá: siempre lo emite el servidor.
+   * Tres estados posibles:
+   *   - ya tiene cupón   → botón para volver a verlo, sin pedir nada;
+   *   - llegó al puntaje → cartel dorado y botón, que se habilita recién
+   *                        cuando el servidor devuelve el vale firmado;
+   *   - no llegó         → cuánto le falta.
+   *
+   * El botón arranca apagado a propósito. Mostrarlo habilitado antes de
+   * tener el vale sería prometer algo que todavía no sabemos si el servidor
+   * va a dar, y el cupón es lo único de este juego que vale plata.
    */
   bloqueCupon(w, h, d) {
-    const y = h * 0.78;
-    const alcanzado = d.puntaje >= CUPON.umbral;
+    const y = h * 0.793;
+    const miCupon = getCupon();
 
-    if (alcanzado) {
-      const caja = this.add.rectangle(w / 2, y, w - 70, 92, HEX.dorado).setDepth(9);
-      this.tweens.add({ targets: caja, scaleY: 1.04, duration: 900, yoyo: true, repeat: -1 });
+    if (miCupon) {
+      new Boton(this, w / 2, y, T.cuponVerMio, () => this.irAlCupon(), {
+        ancho: w - 140,
+        alto: 76,
+        tamano: 26,
+      }).setDepth(10);
+      return;
+    }
 
-      this.add
-        .text(w / 2, y - 14, T.cuponGanaste, estilo(25, COLOR.noche, { align: 'center' }))
-        .setOrigin(0.5)
-        .setDepth(10);
-
-      this.add
-        .text(w / 2, y + 20, 'El formulario del cupón llega en la próxima entrega', estilo(13, COLOR.noche, {
-          fontStyle: '400',
-          align: 'center',
-        }))
-        .setOrigin(0.5)
-        .setAlpha(0.75)
-        .setDepth(10);
-    } else {
+    if (d.puntaje < CUPON.umbral) {
       this.add
         .text(w / 2, y, T.cuponFalta(CUPON.umbral - d.puntaje), estilo(18, COLOR.blanco, {
           fontStyle: '400',
@@ -272,6 +328,37 @@ export default class GameOver extends Phaser.Scene {
         .setOrigin(0.5)
         .setAlpha(0.8)
         .setDepth(10);
+      return;
     }
+
+    this.add
+      .text(w / 2, y - 48, T.cuponGanaste, estilo(24, COLOR.dorado, { align: 'center' }))
+      .setOrigin(0.5)
+      .setDepth(10);
+
+    this.botonCupon = new Boton(this, w / 2, y + 4, T.cuponQuiero, () => this.irAlCupon(), {
+      ancho: w - 140,
+      alto: 76,
+      tamano: 27,
+    });
+    this.botonCupon.setDepth(10).setActivo(false);
+
+    this.notaCupon = this.add
+      .text(w / 2, y + 54, hayBackend() ? T.formEnviando : T.formErrSinBackend, estilo(13, COLOR.blanco, {
+        fontStyle: '400',
+        align: 'center',
+        wordWrap: { width: w - 120 },
+      }))
+      .setOrigin(0.5)
+      .setAlpha(0.6)
+      .setDepth(10);
+  }
+
+  irAlCupon() {
+    this.scene.start('Cupon', {
+      vale: this.vale ?? '',
+      puntaje: this.datos.puntaje,
+      volverA: 'Menu',
+    });
   }
 }

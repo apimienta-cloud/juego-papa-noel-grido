@@ -10,7 +10,7 @@ import {
   vibrar,
 } from '../services/storage.js';
 import { audio } from '../services/audio.js';
-import Boton from '../objects/Boton.js';
+import Boton, { botonTexto } from '../objects/Boton.js';
 import { fondoNocturno } from '../objects/fondo.js';
 
 /**
@@ -66,9 +66,30 @@ export default class Opciones extends Phaser.Scene {
       },
     ];
 
-    filas.forEach((fila, i) => this.interruptor(w, h * 0.27 + i * 150, fila));
+    filas.forEach((fila, i) => this.interruptor(w, h * 0.25 + i * 140, fila));
 
-    new Boton(this, w / 2, h * 0.84, T.opcVolver, () => this.scene.start('Menu'), {
+    // Dos atajos que no son interruptores pero tampoco merecen pantalla
+    // propia en el menú: el tutorial, que ya se mostró solo la primera vez,
+    // y los legales, que casi nadie abre pero tienen que estar a un toque.
+    botonTexto(
+      this,
+      w / 2,
+      h * 0.705,
+      T.menuComoSeJuega,
+      () => this.scene.start('Tutorial', { volverA: 'Opciones' }),
+      20,
+    ).setDepth(12);
+
+    botonTexto(
+      this,
+      w / 2,
+      h * 0.765,
+      T.menuLegales,
+      () => this.scene.start('Legales', { volverA: 'Opciones' }),
+      20,
+    ).setDepth(12);
+
+    new Boton(this, w / 2, h * 0.87, T.opcVolver, () => this.scene.start('Menu'), {
       ancho: 220,
       alto: 68,
       tamano: 26,

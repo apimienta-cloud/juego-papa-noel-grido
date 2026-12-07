@@ -18,6 +18,7 @@ import { armarRecorrido } from '../services/sucursales.js';
 import { audio } from '../services/audio.js';
 import { getEfectosReducidos, vibrar } from '../services/storage.js';
 import { getSkinElegida } from '../services/skins.js';
+import { iniciarPartida } from '../services/api.js';
 
 import Player from '../objects/Player.js';
 import Cone from '../objects/Cone.js';
@@ -103,7 +104,33 @@ export default class Game extends Phaser.Scene {
     audio.desbloquear();
     audio.musica(true);
 
+    this.pedirToken();
+
     this.events.once('shutdown', () => this.limpiar());
+  }
+
+  /**
+   * Pide el token de sesión al backend, sin bloquear el arranque.
+   *
+   * Es a propósito que no se espere la respuesta: la partida tiene que
+   * empezar en el momento en que el jugador tocó JUGAR, no cuando conteste
+   * un servidor. Si el token llega tarde o no llega, la partida se juega
+   * igual y lo único que se pierde es el cupón de **esa** partida.
+   *
+   * El token es la mitad del antitrampa: lleva la hora del servidor firmada,
+   * así el backend puede comparar el puntaje contra el tiempo real que pasó
+   * y descartar una partida de 9.000 puntos reportada dos segundos después
+   * de empezar.
+   */
+  pedirToken() {
+    this.token = '';
+    iniciarPartida()
+      .then((t) => {
+        this.token = t;
+      })
+      .catch(() => {
+        this.token = '';
+      });
   }
 
   // ======================================================================
@@ -934,6 +961,7 @@ export default class Game extends Phaser.Scene {
         duracion: Math.round(this.tiempo),
         comboMax: this.comboMax,
         powerups: this.powerupsAgarrados,
+        token: this.token,
       });
     });
   }
