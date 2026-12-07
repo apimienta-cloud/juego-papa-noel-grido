@@ -171,6 +171,62 @@
         transition: width 0.25s ease;
       }
 
+      /* Capa para guardar la imagen a mano.
+         Es el ultimo recurso de compartir: en iOS, y sobre todo dentro del
+         webview de Instagram, no hay descarga ni portapapeles de imagenes,
+         pero si funciona "mantener apretado -> Guardar en Fotos". La capa
+         necesita `touch-action: auto` por la misma razon que el cartel de
+         consentimiento: el body tiene `none`, y sin esto el navegador no
+         registra la pulsacion larga sobre la imagen. */
+      .guardar-imagen {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 20px;
+        box-sizing: border-box;
+        background: rgba(5, 6, 26, 0.94);
+        touch-action: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .guardar-imagen__aviso {
+        margin: 0;
+        max-width: 420px;
+        color: #fff;
+        font-size: 15px;
+        font-weight: 600;
+        text-align: center;
+        line-height: 1.4;
+      }
+
+      .guardar-imagen__foto {
+        max-width: 100%;
+        max-height: 68%;
+        border-radius: 12px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+        /* Que el navegador ofrezca el menu de guardar al mantener apretado. */
+        -webkit-touch-callout: default;
+        -webkit-user-select: auto;
+        user-select: auto;
+      }
+
+      .guardar-imagen__cerrar {
+        min-height: 52px;
+        min-width: 160px;
+        padding: 0 24px;
+        border: 0;
+        border-radius: 26px;
+        background: #ffd12e;
+        color: #11123a;
+        font: 700 16px/1 inherit;
+        cursor: pointer;
+      }
+
       /* Cartel de consentimiento de medicion.
          Vive fuera del canvas, pegado abajo, por encima de todo. El
          `touch-action: auto` es necesario: el body tiene `none` para que el

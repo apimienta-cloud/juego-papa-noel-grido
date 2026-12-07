@@ -62,14 +62,22 @@ export const SCROLL = {
 export const CALOR = {
   max: 100,
   inicial: 12,
-  /** Cuánto sube por segundo al principio… */
-  subidaInicial: 3.2,
+  /**
+   * Cuánto sube por segundo al principio…
+   *
+   * Calibrado con `npm run balance` (fase 6). Con 3.2 el que recién
+   * agarra el juego se derretía a los 32 s, que es antes de entender
+   * cómo se tira el cono; con 2.4 llega a los 45 s y alcanza a encadenar
+   * un par de entregas. Al que ya sabe jugar casi no lo afecta, porque
+   * para el segundo 40 la rampa ya alcanzó al valor viejo.
+   */
+  subidaInicial: 2.4,
   /** …y cuánto al final de la rampa. Subirlo acorta las partidas. */
   subidaFinal: 6.0,
   rampaSegundos: 90,
   /** Cuánto baja cada entrega. Subirlo alarga las partidas. */
   bajaPerfecta: 16,
-  bajaBuena: 10,
+  bajaBuena: 12,
   /** A partir de acá la barra parpadea y avisa. */
   umbralAviso: 75,
 };
@@ -254,9 +262,8 @@ export const SITIO = {
  * el cinturón además de los tiradores, para que un `base` mal configurado
  * no vuelva a dejar el juego sin assets en producción.
  */
-export const BASE = import.meta.env.BASE_URL.endsWith('/')
-  ? import.meta.env.BASE_URL
-  : `${import.meta.env.BASE_URL}/`;
+const BASE_CRUDA = import.meta.env?.BASE_URL ?? '/';
+export const BASE = BASE_CRUDA.endsWith('/') ? BASE_CRUDA : `${BASE_CRUDA}/`;
 
 /** La dirección para compartir: la configurada, o la de esta pestaña. */
 export function urlDelJuego() {

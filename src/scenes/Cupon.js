@@ -431,7 +431,15 @@ export default class Cupon extends Phaser.Scene {
     );
 
     this.botonGuardar.setActivo(true);
-    this.aviso.setText(resultado === 'fallo' ? T.errorGenerico : T.cuponGuardado);
+    // Si la imagen se mostró para guardar a mano, la capa ya le dice qué
+    // hacer: mandarla a "tus descargas" sería mandarla a un lugar vacío.
+    this.aviso.setText(
+      resultado === 'fallo'
+        ? T.errorGenerico
+        : resultado === 'mostrado'
+          ? ''
+          : T.cuponGuardado,
+    );
     if (resultado !== 'fallo') audio.sfx('logro');
   }
 

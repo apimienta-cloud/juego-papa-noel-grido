@@ -4,6 +4,7 @@ import { VISTA, altoDeVista } from './config/config.js';
 import { COLOR } from './config/brand.js';
 import { audio } from './services/audio.js';
 import { arrancarMedicion } from './services/analitica.js';
+import { arrancarDiagnostico } from './services/diagnostico.js';
 
 import Boot from './scenes/Boot.js';
 import Preload from './scenes/Preload.js';
@@ -120,6 +121,53 @@ game.events.once('ready', () => {
     setTimeout(() => boot.remove(), 400);
   }
 });
+
+// --------------------------------------------------------------------------
+// Alto lógico y webviews
+// --------------------------------------------------------------------------
+// El alto lógico se calcula una sola vez, al arrancar, a partir de la
+// proporción de la pantalla. En un navegador normal eso alcanza. En el
+// webview de Instagram no: la barra de abajo todavía se está acomodando
+// cuando el juego arranca, así que `window.innerHeight` miente por unos
+// cientos de píxeles. Con `Scale.FIT` eso no rompe nada, pero deja dos
+// franjas negras arriba y abajo durante toda la sesión.
+//
+// La corrección es recalcular cuando la ventana cambia de tamaño, y
+// aplicarla **sólo** si quien está en pantalla es la carga o el menú.
+// Rearmar la escena en medio de una partida sería peor que la franja.
+
+/** Diferencia mínima para molestarse en rearmar, en píxeles lógicos. */
+const TOLERANCIA_ALTO = 24;
+
+/** Escenas que se pueden rearmar sin que el jugador pierda nada. */
+const REARMABLES = new Set(['Preload', 'Menu']);
+
+let pendienteAjuste = 0;
+
+function ajustarAltoLogico() {
+  const nuevo = altoDeVista(window.innerWidth, window.innerHeight);
+  if (Math.abs(nuevo - game.scale.height) < TOLERANCIA_ALTO) return;
+
+  const activas = game.scene.getScenes(true);
+  if (!activas.length || !activas.every((e) => REARMABLES.has(e.scene.key))) return;
+
+  game.scale.resize(VISTA.ancho, nuevo);
+  for (const escena of activas) escena.scene.restart();
+}
+
+function programarAjuste() {
+  clearTimeout(pendienteAjuste);
+  // El webview tarda en asentarse; medir en el primer evento da el valor
+  // de transición, no el final.
+  pendienteAjuste = window.setTimeout(ajustarAltoLogico, 300);
+}
+
+window.addEventListener('resize', programarAjuste);
+window.addEventListener('orientationchange', programarAjuste);
+
+// Medidor de FPS para el QA en celulares. Viaja en el build pero no se
+// enciende solo: hay que pedirlo con `?qa=1` en la dirección.
+arrancarDiagnostico(game);
 
 // Gancho de QA: sólo en `npm run dev`, nunca en el build de producción.
 // Sirve para probar a mano desde la consola del navegador, por ejemplo

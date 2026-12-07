@@ -244,11 +244,19 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
 
     // La mochila es pieza nuestra, así que esta sí se puede teñir: pasa de
     // blanca a un rojo apagado a medida que pierde la pelea contra el calor.
+    //
+    // Redondeado a 32 pasos: esto corre a 60 fps y `setTint` marca el
+    // sprite como sucio aunque el color haya cambiado en un valor que no
+    // se ve. Con 32 pasos la transición sigue siendo pareja a ojo.
     const t = Phaser.Math.Clamp((this.calor - 0.55) / 0.45, 0, 1);
-    const r = 255;
-    const g = Math.round(255 - 110 * t);
-    const b = Math.round(255 - 130 * t);
-    this.mochila.setTint(Phaser.Display.Color.GetColor(r, g, b));
+    const paso = Math.round(t * 31);
+    if (paso !== this.pasoTinte) {
+      this.pasoTinte = paso;
+      const u = paso / 31;
+      this.mochila.setTint(
+        Phaser.Display.Color.GetColor(255, Math.round(255 - 110 * u), Math.round(255 - 130 * u)),
+      );
+    }
   }
 
   sincronizarMochila() {

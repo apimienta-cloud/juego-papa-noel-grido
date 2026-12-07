@@ -1,0 +1,170 @@
+# QA en celulares reales
+
+Esto es lo único de todo el proyecto que no se puede hacer desde una compu.
+El juego ya está medido, balanceado y revisado en escritorio; lo que falta
+es que alguien lo abra en un celular de verdad, y sobre todo **dentro del
+webview de Instagram**, que es por donde va a entrar la mayoría de la gente.
+
+Lleva unos 40 minutos por dispositivo. Se puede repartir entre varias
+personas: cada una hace una columna.
+
+---
+
+## Medidor de FPS
+
+El juego trae un medidor que no se ve nunca, salvo que se lo pida:
+
+```
+https://apimienta-cloud.github.io/juego-papa-noel-grido/?qa=1
+```
+
+Arriba a la izquierda aparece un recuadro con:
+
+- **FPS promedio** del último medio segundo
+- **peor 3s**: el peor frame de los últimos tres segundos, convertido a FPS.
+  Este es el número que importa: un tirón de 100 ms se ve, aunque el
+  promedio diga 60.
+- **peor total**: el peor frame de toda la sesión
+- la escena activa y la resolución lógica
+- el heap de JavaScript (sólo en Android/Chrome)
+
+Se pone **verde** arriba de 50, **amarillo** entre 30 y 50 y **rojo** cuando
+bajó de 30, que es el piso que pide el brief.
+
+Para pasarlo dentro de Instagram: poné el link con `?qa=1` en la bio o en
+una story de prueba y entrá desde ahí. Escribirlo a mano en el navegador de
+Instagram no se puede.
+
+---
+
+## Dispositivos mínimos
+
+| # | Equipo | Navegador | Por qué |
+|---|---|---|---|
+| 1 | Android gama media (tipo Moto G, Samsung A2x) | Chrome | Es el equipo más común en Uruguay. Si acá anda a 60, anda en todos lados. |
+| 2 | El mismo Android | **Webview de Instagram** | Es el camino real de la campaña. Tiene menos memoria y a veces no tiene WebGL acelerado. |
+| 3 | iPhone (cualquiera de los últimos 4 años) | Safari | El audio, el `localStorage` en incógnito y el guardado de imágenes se comportan distinto. |
+| 4 | El mismo iPhone | **Webview de Instagram** | Acá es donde `navigator.share` y la descarga de imágenes fallan. |
+| 5 | Android o iPhone viejo (5+ años) | el que tenga | Para ver el piso. Si acá anda a 30 está bien. |
+
+---
+
+## Checklist
+
+Marcá ✅ / ❌ y anotá el equipo al lado de cada ❌.
+
+### Arranque
+
+- [ ] El juego carga en menos de 5 segundos con datos móviles (no wifi)
+- [ ] La pantalla de carga no se queda trabada
+- [ ] **No hay franjas negras** arriba y abajo: el juego ocupa toda la pantalla
+- [ ] El menú se lee entero sin scrollear
+- [ ] El título, el personaje y el botón JUGAR no se pisan entre sí
+
+### Partida
+
+- [ ] Mantener apretada la mitad izquierda hace volar, y se siente inmediato
+- [ ] Tocar la mitad derecha tira un cono
+- [ ] Se puede **volar y tirar al mismo tiempo** con dos dedos
+- [ ] El FPS promedio no baja de 50 en una partida completa
+- [ ] El **peor 3s** no baja de 30 en ningún momento
+- [ ] Los fuegos artificiales no hacen tirón cuando explotan
+- [ ] El imán con muchos conitos en pantalla no hace tirón
+- [ ] La partida dura entre 60 y 90 segundos jugando normal
+- [ ] Cuando la barra de calor pasa el 75% se nota el aviso sin tener que mirarla
+
+### Audio
+
+- [ ] No suena nada hasta el primer toque (así lo exigen iOS y Android)
+- [ ] Después del primer toque sí suena
+- [ ] El botón de mute funciona y se acuerda la próxima vez que entrás
+- [ ] Al minimizar la app, la música se corta
+- [ ] Al volver, el juego está **en pausa** y no perdiste la partida
+
+### Interrupciones (esto rompe muchos juegos web)
+
+- [ ] Entra una llamada → al volver, el juego está en pausa
+- [ ] Llega una notificación y se baja la cortina → al volver, en pausa
+- [ ] Se bloquea la pantalla y se desbloquea → en pausa, nada roto
+- [ ] Girar el celular a horizontal y volver a vertical no rompe nada
+
+### Cupón
+
+- [ ] Al pasar el puntaje, el botón del cupón se habilita
+- [ ] El formulario abre el **teclado correcto** (mail con @, teléfono numérico)
+- [ ] Cuando el teclado se abre, **el campo que estás escribiendo se ve**
+- [ ] El desplegable de departamento se puede usar con una mano
+- [ ] No se puede enviar sin tildar los dos consentimientos
+- [ ] El código llega y se ve grande
+- [ ] El QR se escanea con la cámara de otro celular
+- [ ] El botón de copiar copia de verdad (pegalo en WhatsApp para comprobar)
+- [ ] El botón de guardar deja la imagen en la galería **o** muestra la imagen
+      con el cartel "mantené apretada" (en iOS va a ser siempre esto último)
+
+### Compartir
+
+- [ ] "Compartir" abre el menú nativo del sistema, o
+- [ ] descarga la imagen, o
+- [ ] muestra la imagen a pantalla completa para guardarla a mano
+- [ ] La imagen es 9:16 y entra en una story sin recortarse
+- [ ] El QR de la imagen lleva al juego
+- [ ] El link pegado en WhatsApp muestra la imagen de preview y el título
+
+### Ranking
+
+- [ ] Se puede poner un apodo
+- [ ] Un apodo con insulto es rechazado
+- [ ] Aparece tu puesto aunque estés afuera del top 10
+
+### Accesibilidad
+
+- [ ] Todos los botones se tocan cómodos con el pulgar, sin errarle
+- [ ] Con "efectos reducidos" prendido el juego sigue siendo jugable
+- [ ] Con la vibración prendida, vibra al chocar (Android; en iPhone no vibra
+      y está bien: la API no existe)
+- [ ] El texto se lee con el sol de frente (probalo afuera, en serio)
+
+### Consentimiento y legales
+
+- [ ] El cartel de cookies aparece **antes** de que se cargue ningún script
+      de medición
+- [ ] "Rechazar" se ve igual de fácil de apretar que "Aceptar"
+- [ ] Rechazar no rompe nada y no vuelve a preguntar
+- [ ] Los links a bases y condiciones y a privacidad abren y se leen
+
+### Sin conexión / conexión mala
+
+- [ ] Con el modo avión prendido, el juego avisa que el cupón y el ranking
+      no están disponibles, y **se puede seguir jugando**
+- [ ] Con 3G lento el juego carga igual (tarda, pero carga)
+
+---
+
+## Qué hacer con cada ❌
+
+Anotá: **qué equipo, qué navegador, qué pasó y qué estabas haciendo**. Con
+eso alcanza. Si es un problema de FPS, sacale captura al medidor en el
+momento del tirón: el número de "peor 3s" dice cuánto duró.
+
+---
+
+## Lo que ya está medido y no hace falta volver a chequear
+
+- **Peso de la primera carga**: 783 KB (375 KB de código y fuentes
+  comprimidos + 408 KB de imágenes). El límite del brief son 3 MB.
+- **Duración de la partida**, simulada con `npm run balance`:
+
+  | Nivel | Dura | Cómo termina |
+  |---|---|---|
+  | Primera vez | 45 s | se derrite |
+  | Ya le agarró la mano | 68 s | se derrite |
+  | Promedio | 74 s | se derrite |
+  | Bueno | 82 s | se derrite |
+  | Experto | 90 s | amanece |
+
+  La simulación no cuenta los choques, así que en la cancha los números dan
+  un poco más cortos. El objetivo del brief (60–90 s) se cumple de "ya le
+  agarró la mano" para arriba.
+- **Errores de consola**: las 10 pantallas se arman sin un solo error.
+- **Sintaxis**: el build sale en ES2020, sin nada que un webview viejo no
+  entienda.

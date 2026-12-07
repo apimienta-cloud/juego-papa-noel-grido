@@ -16,6 +16,12 @@ import { T } from '../config/texts.js';
  * pero además toda la mitad derecha de la pantalla dispara: el botón es
  * sobre todo una señal de dónde tocar.
  */
+// Extremos de la barra de calor. Se arman una sola vez: `ValueToColor`
+// devuelve un objeto nuevo cada llamada y esto se usó a 60 fps.
+const COLOR_FRESCO = Phaser.Display.Color.ValueToColor(HEX.celeste);
+const COLOR_TIBIO = Phaser.Display.Color.ValueToColor(HEX.dorado);
+const COLOR_CALIENTE = Phaser.Display.Color.ValueToColor(HEX.rojo);
+
 export default class Hud {
   /** @param {Phaser.Scene} scene */
   constructor(scene) {
@@ -129,6 +135,8 @@ export default class Hud {
 
       this.indicadores[tipo] = { grupo, barra, anchoBarra, x, y };
     });
+
+    this.tiposIndicador = Object.keys(this.indicadores);
   }
 
   /** Dónde está la fila de un power-up, para animarle la llegada. */
@@ -141,7 +149,11 @@ export default class Hud {
    * @param {Record<string, {restante:number, duracion:number}>} activos
    */
   setPowerUps(activos) {
-    for (const [tipo, ind] of Object.entries(this.indicadores)) {
+    // `Object.entries` arma un array por clave, y esto se llama en cada
+    // frame mientras hay un power-up activo. La lista de tipos no cambia
+    // nunca, así que se recorre la cacheada.
+    for (const tipo of this.tiposIndicador) {
+      const ind = this.indicadores[tipo];
       const a = activos[tipo];
       const visible = !!a && a.restante > 0;
       ind.grupo.forEach((o) => o.setVisible(visible));
@@ -251,24 +263,33 @@ export default class Hud {
     this.barraCalor.width = Math.max(1, this.barraW * t);
 
     // El color es el canal principal: de celeste (fresco) a rojo (al horno).
-    const color =
-      t < 0.5
-        ? Phaser.Display.Color.Interpolate.ColorWithColor(
-            Phaser.Display.Color.ValueToColor(HEX.celeste),
-            Phaser.Display.Color.ValueToColor(HEX.dorado),
-            100,
-            t * 200,
-          )
-        : Phaser.Display.Color.Interpolate.ColorWithColor(
-            Phaser.Display.Color.ValueToColor(HEX.dorado),
-            Phaser.Display.Color.ValueToColor(HEX.rojo),
-            100,
-            (t - 0.5) * 200,
-          );
-
-    this.barraCalor.setFillStyle(
-      Phaser.Display.Color.GetColor(color.r, color.g, color.b),
-    );
+    //
+    // Esto corre 60 veces por segundo, así que no se arma un Color nuevo
+    // cada vez: los extremos están precalculados y el tinte se redondea a
+    // 64 pasos. Entre dos frames el cambio no se ve, pero sin redondear
+    // `setFillStyle` ensucia el rectángulo en cada frame.
+    const paso = Math.round(t * 63);
+    if (paso !== this.pasoColorCalor) {
+      this.pasoColorCalor = paso;
+      const u = paso / 63;
+      const color =
+        u < 0.5
+          ? Phaser.Display.Color.Interpolate.ColorWithColor(
+              COLOR_FRESCO,
+              COLOR_TIBIO,
+              100,
+              u * 200,
+            )
+          : Phaser.Display.Color.Interpolate.ColorWithColor(
+              COLOR_TIBIO,
+              COLOR_CALIENTE,
+              100,
+              (u - 0.5) * 200,
+            );
+      this.barraCalor.setFillStyle(
+        Phaser.Display.Color.GetColor(color.r, color.g, color.b),
+      );
+    }
 
     const enAviso = valor >= CALOR.umbralAviso;
     if (enAviso && !this.parpadeando) {

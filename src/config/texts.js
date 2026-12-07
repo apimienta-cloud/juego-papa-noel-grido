@@ -113,7 +113,7 @@ export const T = {
   compartirTexto: (puntaje, deptos) =>
     `Hice ${puntaje} puntos repartiendo conitos Grido en ${deptos} de 19 departamentos. ¿Me ganás?`,
   compartirGuardada: 'Imagen guardada. Subila a tu historia 😉',
-  compartirAbierta: 'Mantené apretada la imagen para guardarla',
+  compartirMostrada: 'Mantené apretada la imagen para guardarla en el celu',
   compartirError: 'No pudimos armar la imagen. Probá de nuevo.',
   compartirPreparando: 'Armando la imagen…',
   compartirLinkCopiado: 'Link copiado',

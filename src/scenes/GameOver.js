@@ -269,8 +269,9 @@ export default class GameOver extends Phaser.Scene {
     evento(EVENTOS.compartir, { como: resultado, puntaje: d.puntaje });
 
     if (this.scene.isActive()) {
+      // Para 'mostrado' no va aviso: la capa con la imagen ya trae el suyo
+      // y dos carteles encimados es peor que ninguno.
       if (resultado === 'descargado') toast(this, T.compartirGuardada);
-      else if (resultado === 'abierto') toast(this, T.compartirAbierta);
       else if (resultado === 'fallo') toast(this, T.compartirError);
     }
 

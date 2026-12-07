@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --host",
-    "assets": "python scripts/build_assets.py"
+    "assets": "python scripts/build_assets.py",
+    "balance": "node scripts/balance.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0",

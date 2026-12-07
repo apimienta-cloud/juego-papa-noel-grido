@@ -876,7 +876,12 @@ export default class Game extends Phaser.Scene {
   actualizarPowerUps(dt) {
     let cambio = false;
 
-    for (const [tipo, estado] of Object.entries(this.activos)) {
+    // Igual que en el HUD: esto corre a 60 fps y `Object.entries` dejaba
+    // basura para el recolector en cada frame. Los tipos son fijos.
+    this.tiposPowerUp ??= Object.keys(this.activos);
+
+    for (const tipo of this.tiposPowerUp) {
+      const estado = this.activos[tipo];
       if (estado.restante <= 0) continue;
       estado.restante -= dt;
       cambio = true;

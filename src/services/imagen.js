@@ -1,6 +1,7 @@
 import qrcode from 'qrcode-generator';
 import { COLOR, FUENTE } from '../config/brand.js';
 import { CUPON } from '../config/config.js';
+import { T } from '../config/texts.js';
 
 /**
  * Imagen del cupón para guardar o compartir.
@@ -162,15 +163,67 @@ function formatearFecha(iso) {
 }
 
 /**
- * Comparte la imagen, y si no se puede la descarga.
+ * ¿Esto es un iPhone o un iPad?
  *
- * En los webviews de Instagram y Facebook `navigator.share` con archivos no
- * existe, así que el camino real en la mayoría de las sesiones va a ser la
- * descarga. Si tampoco se puede descargar (algunos webviews de iOS bloquean
- * el click programático en un `<a download>`), abrimos la imagen en una
- * pestaña para que la persona la guarde con una pulsación larga.
+ * Importa porque en iOS el atributo `download` de un `<a>` **no tira
+ * error**: simplemente no pasa nada. El código cree que descargó, le
+ * avisa a la persona que ya tiene la imagen, y la imagen no existe. Como
+ * no hay forma de detectar la falla después, hay que detectar el equipo
+ * antes.
  *
- * @returns {Promise<'compartido'|'descargado'|'abierto'|'fallo'>}
+ * iPadOS se hace pasar por Mac desde la versión 13, de ahí la segunda
+ * condición: una Mac de verdad no tiene pantalla táctil.
+ */
+function esIOS() {
+  const ua = navigator.userAgent || '';
+  if (/iPad|iPhone|iPod/.test(ua)) return true;
+  return /Mac/.test(ua) && navigator.maxTouchPoints > 1;
+}
+
+/**
+ * Último recurso: mostrar la imagen a pantalla completa para que la
+ * persona la guarde con una pulsación larga.
+ *
+ * No es elegante, pero es el único camino que funciona siempre. En iOS
+ * dentro del webview de Instagram no hay descarga, no hay portapapeles de
+ * imágenes y `navigator.share` con archivos muchas veces tampoco está:
+ * lo que sí hay es "mantener apretado → Guardar en Fotos".
+ *
+ * @param {string} url object URL de la imagen
+ * @param {string} aviso qué decirle a la persona
+ */
+function mostrarParaGuardar(url, aviso) {
+  const capa = document.createElement('div');
+  capa.className = 'guardar-imagen';
+  capa.innerHTML = `
+    <p class="guardar-imagen__aviso"></p>
+    <img class="guardar-imagen__foto" alt="" />
+    <button type="button" class="guardar-imagen__cerrar">Cerrar</button>
+  `;
+  capa.querySelector('.guardar-imagen__aviso').textContent = aviso;
+  capa.querySelector('.guardar-imagen__foto').src = url;
+
+  const cerrar = () => {
+    capa.remove();
+    URL.revokeObjectURL(url);
+  };
+  capa.querySelector('.guardar-imagen__cerrar').addEventListener('click', cerrar);
+  capa.addEventListener('click', (e) => {
+    if (e.target === capa) cerrar();
+  });
+
+  document.body.appendChild(capa);
+}
+
+/**
+ * Comparte la imagen, y si no se puede la ofrece para guardar.
+ *
+ * El orden es: menú nativo de compartir → descarga → mostrarla para
+ * guardar a mano. En los webviews de Instagram y Facebook el primer paso
+ * casi nunca está, así que los otros dos no son adornos: son el camino
+ * real de la mayoría de las sesiones.
+ *
+ * @returns {Promise<'compartido'|'descargado'|'mostrado'|'fallo'>}
  */
 export async function guardarOCompartir(blob, nombreArchivo, texto) {
   if (!blob) return 'fallo';
@@ -190,20 +243,24 @@ export async function guardarOCompartir(blob, nombreArchivo, texto) {
 
   const url = URL.createObjectURL(blob);
 
-  try {
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = nombreArchivo;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-    return 'descargado';
-  } catch {
-    window.open(url, '_blank');
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-    return 'abierto';
+  // En iOS la descarga no avisa cuando falla, así que ni la intentamos.
+  if (!esIOS()) {
+    try {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nombreArchivo;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      return 'descargado';
+    } catch {
+      /* sigue abajo */
+    }
   }
+
+  mostrarParaGuardar(url, T.compartirMostrada);
+  return 'mostrado';
 }
 
 /** Copia texto al portapapeles, con plan B para webviews viejos. */

@@ -8,7 +8,7 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 
 ---
 
-## Estado: fase 5 (arte final y jugo visual)
+## Estado: fase 6 (QA, performance y balance)
 
 **Listo**
 
@@ -56,12 +56,29 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 - Las chapitas de power-up vuelan hasta su casillero del HUD
 - Pose de fin de partida según cómo perdiste: choque, derretido o amanecer
 - La mochila equipada flota al lado de Papá Noel en el menú
+- Partida calibrada a 60-90 s con un simulador del reloj de calor (`npm run balance`)
+- Medidor de FPS para probar en celulares reales, apagado salvo que se pida con `?qa=1`
+- El loop de 60 fps dejó de generar basura para el recolector (barra de calor, tinte y power-ups)
+- En iOS la imagen se muestra a pantalla completa para guardarla a mano, que es el único camino que funciona ahí
+- El alto lógico se recalcula si el webview miente al arrancar, así no quedan franjas negras toda la sesión
+- Checklist de QA en dispositivos reales en [`QA.md`](QA.md)
 
 **Pendiente**
 
-| Fase | Qué falta |
+Lo único que queda es lo que no se puede hacer desde una compu: pasar la
+checklist de [`QA.md`](QA.md) en celulares de verdad, sobre todo dentro del
+webview de Instagram.
+
+Y lo que depende de Grido:
+
+| Qué | Dónde se toca |
 |---|---|
-| 6 | QA en dispositivos reales (Chrome Android, Safari iOS, webview de Instagram), performance y balance de dificultad |
+| Cuenta de Google para publicar el Web App | [`apps-script/README.md`](apps-script/README.md) |
+| Fecha de vencimiento del cupón | `CUPON.vence` y `CONFIG.venceEl` |
+| Alcance del descuento | `CUPON.descuento` y las bases |
+| Revisión legal | [`src/config/legales.js`](src/config/legales.js) |
+| IDs de Meta Pixel y GA4 | `ANALYTICS` en [`src/config/config.js`](src/config/config.js) |
+| Dominio final | `SITIO.url` y las etiquetas Open Graph de `index.html` |
 
 ---
 
