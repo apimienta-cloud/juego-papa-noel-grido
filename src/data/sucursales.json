@@ -1,0 +1,69 @@
+{
+  "_nota": "DATOS DE EJEMPLO. Los nombres de barrio y ciudad son reales para que el cartel del local se reconozca, pero las direcciones y las coordenadas son placeholder. Reemplazar por la lista real de sucursales Grido Uruguay. El juego sólo usa 'nombre' (lo que se lee en el cartel) y 'departamento' (para el recorrido y la colección); 'direccion', 'lat' y 'lng' quedan reservados para el buscador de locales de la fase 4.",
+  "sucursales": [
+    { "id": "mvd-pocitos", "nombre": "Pocitos", "departamento": "Montevideo", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "mvd-cordon", "nombre": "Cordón", "departamento": "Montevideo", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "mvd-centro", "nombre": "Centro", "departamento": "Montevideo", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "mvd-carrasco", "nombre": "Carrasco", "departamento": "Montevideo", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "mvd-cerro", "nombre": "Cerro", "departamento": "Montevideo", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "mvd-union", "nombre": "Unión", "departamento": "Montevideo", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "can-ciudad-de-la-costa", "nombre": "Ciudad de la Costa", "departamento": "Canelones", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "can-las-piedras", "nombre": "Las Piedras", "departamento": "Canelones", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "can-pando", "nombre": "Pando", "departamento": "Canelones", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "can-atlantida", "nombre": "Atlántida", "departamento": "Canelones", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "mal-punta-del-este", "nombre": "Punta del Este", "departamento": "Maldonado", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "mal-maldonado", "nombre": "Maldonado", "departamento": "Maldonado", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "mal-piriapolis", "nombre": "Piriápolis", "departamento": "Maldonado", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "roc-rocha", "nombre": "Rocha", "departamento": "Rocha", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "roc-chuy", "nombre": "Chuy", "departamento": "Rocha", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "roc-la-paloma", "nombre": "La Paloma", "departamento": "Rocha", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "tyt-treinta-y-tres", "nombre": "Treinta y Tres", "departamento": "Treinta y Tres", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "tyt-vergara", "nombre": "Vergara", "departamento": "Treinta y Tres", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "cel-melo", "nombre": "Melo", "departamento": "Cerro Largo", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "cel-rio-branco", "nombre": "Río Branco", "departamento": "Cerro Largo", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "riv-rivera", "nombre": "Rivera", "departamento": "Rivera", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "riv-tranqueras", "nombre": "Tranqueras", "departamento": "Rivera", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "art-artigas", "nombre": "Artigas", "departamento": "Artigas", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "art-bella-union", "nombre": "Bella Unión", "departamento": "Artigas", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "sal-salto", "nombre": "Salto", "departamento": "Salto", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "sal-termas", "nombre": "Termas del Daymán", "departamento": "Salto", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "pay-paysandu", "nombre": "Paysandú", "departamento": "Paysandú", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "pay-guichon", "nombre": "Guichón", "departamento": "Paysandú", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "rng-fray-bentos", "nombre": "Fray Bentos", "departamento": "Río Negro", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "rng-young", "nombre": "Young", "departamento": "Río Negro", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "sor-mercedes", "nombre": "Mercedes", "departamento": "Soriano", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "sor-dolores", "nombre": "Dolores", "departamento": "Soriano", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "col-colonia", "nombre": "Colonia del Sacramento", "departamento": "Colonia", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "col-carmelo", "nombre": "Carmelo", "departamento": "Colonia", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "col-nueva-helvecia", "nombre": "Nueva Helvecia", "departamento": "Colonia", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "sjo-san-jose", "nombre": "San José de Mayo", "departamento": "San José", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "sjo-libertad", "nombre": "Libertad", "departamento": "San José", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "flo-trinidad", "nombre": "Trinidad", "departamento": "Flores", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "fda-florida", "nombre": "Florida", "departamento": "Florida", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "fda-sarandi-grande", "nombre": "Sarandí Grande", "departamento": "Florida", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "dur-durazno", "nombre": "Durazno", "departamento": "Durazno", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "dur-sarandi-del-yi", "nombre": "Sarandí del Yí", "departamento": "Durazno", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "tac-tacuarembo", "nombre": "Tacuarembó", "departamento": "Tacuarembó", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "tac-paso-de-los-toros", "nombre": "Paso de los Toros", "departamento": "Tacuarembó", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+
+    { "id": "lav-minas", "nombre": "Minas", "departamento": "Lavalleja", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
+    { "id": "lav-jose-pedro-varela", "nombre": "José Pedro Varela", "departamento": "Lavalleja", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 }
+  ]
+}

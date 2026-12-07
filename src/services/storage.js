@@ -1,0 +1,149 @@
+/**
+ * localStorage a prueba de webviews.
+ *
+ * En el modo incógnito de iOS y en algunos webviews de Instagram/Facebook,
+ * `localStorage.setItem` no sólo falla: tira una excepción (QuotaExceededError
+ * o SecurityError) que si no se captura te voltea el juego entero. Por eso
+ * todo pasa por acá y hay un fallback en memoria: el jugador pierde el
+ * progreso al cerrar, pero el juego nunca se rompe.
+ */
+
+const PREFIJO = 'grido-navidad:';
+
+/** Fallback cuando no hay localStorage utilizable. */
+const memoria = new Map();
+
+/** @type {boolean | null} */
+let disponible = null;
+
+function hayLocalStorage() {
+  if (disponible !== null) return disponible;
+  try {
+    const prueba = `${PREFIJO}__test__`;
+    window.localStorage.setItem(prueba, '1');
+    window.localStorage.removeItem(prueba);
+    disponible = true;
+  } catch {
+    disponible = false;
+  }
+  return disponible;
+}
+
+/**
+ * @param {string} clave
+ * @param {*} porDefecto
+ */
+export function leer(clave, porDefecto = null) {
+  const k = PREFIJO + clave;
+  try {
+    const crudo = hayLocalStorage() ? window.localStorage.getItem(k) : memoria.get(k);
+    if (crudo === null || crudo === undefined) return porDefecto;
+    return JSON.parse(crudo);
+  } catch {
+    // Dato corrupto de una versión vieja: lo tratamos como si no existiera.
+    return porDefecto;
+  }
+}
+
+/**
+ * @param {string} clave
+ * @param {*} valor
+ * @returns {boolean} si se pudo persistir de verdad
+ */
+export function guardar(clave, valor) {
+  const k = PREFIJO + clave;
+  const crudo = JSON.stringify(valor);
+  memoria.set(k, crudo);
+  if (!hayLocalStorage()) return false;
+  try {
+    window.localStorage.setItem(k, crudo);
+    return true;
+  } catch {
+    disponible = false; // se llenó la cuota a mitad de partida
+    return false;
+  }
+}
+
+export function borrar(clave) {
+  const k = PREFIJO + clave;
+  memoria.delete(k);
+  if (!hayLocalStorage()) return;
+  try {
+    window.localStorage.removeItem(k);
+  } catch {
+    /* no pasa nada */
+  }
+}
+
+// --------------------------------------------------------------------------
+// Atajos para el estado del jugador
+// --------------------------------------------------------------------------
+
+export const CLAVES = {
+  record: 'record',
+  departamentos: 'departamentos',
+  sonido: 'sonido',
+  tutorialVisto: 'tutorial-visto',
+  conitos: 'conitos',
+};
+
+/** @returns {number} */
+export function getRecord() {
+  const v = leer(CLAVES.record, 0);
+  return typeof v === 'number' && Number.isFinite(v) ? v : 0;
+}
+
+/**
+ * Guarda el puntaje si es récord.
+ * @returns {boolean} si fue récord nuevo
+ */
+export function guardarRecord(puntaje) {
+  if (puntaje <= getRecord()) return false;
+  guardar(CLAVES.record, puntaje);
+  return true;
+}
+
+/** @returns {string[]} departamentos ya visitados alguna vez */
+export function getDepartamentos() {
+  const v = leer(CLAVES.departamentos, []);
+  return Array.isArray(v) ? v.filter((d) => typeof d === 'string') : [];
+}
+
+/** @param {string[]} nuevos */
+export function sumarDepartamentos(nuevos) {
+  const todos = new Set(getDepartamentos());
+  nuevos.forEach((d) => todos.add(d));
+  const lista = [...todos];
+  guardar(CLAVES.departamentos, lista);
+  return lista;
+}
+
+/** @returns {boolean} */
+export function getSonido() {
+  const v = leer(CLAVES.sonido, true);
+  return v !== false;
+}
+
+export function setSonido(activo) {
+  guardar(CLAVES.sonido, !!activo);
+}
+
+export function getTutorialVisto() {
+  return leer(CLAVES.tutorialVisto, false) === true;
+}
+
+export function setTutorialVisto() {
+  guardar(CLAVES.tutorialVisto, true);
+}
+
+/** Conitos dorados acumulados (moneda del juego). */
+export function getConitos() {
+  const v = leer(CLAVES.conitos, 0);
+  return typeof v === 'number' && Number.isFinite(v) ? v : 0;
+}
+
+export function sumarConitos(n) {
+  const total = getConitos() + n;
+  guardar(CLAVES.conitos, total);
+  return total;
+}

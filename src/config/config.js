@@ -1,0 +1,165 @@
+/**
+ * Todos los números que hacen al balance del juego.
+ *
+ * La partida está calibrada para durar entre 60 y 90 segundos:
+ *   - a los 90 s amanece y la partida termina sola (el máximo);
+ *   - la barra de calor sube sola y te obliga a entregar para bajarla;
+ *   - un choque te mata (salvo escudo), así que la mayoría de las partidas
+ *     terminan entre los 50 y los 80 s.
+ *
+ * Si hay que ablandar o endurecer el juego, se toca acá y en ningún otro
+ * lado. Cada bloque dice qué efecto tiene subir o bajar el número.
+ */
+
+/**
+ * Resolución lógica. Todo el juego piensa en estos píxeles.
+ *
+ * El ancho es fijo (720) y el alto se calcula según la proporción real del
+ * celular, entre `altoMin` y `altoMax`. Si fijáramos 720x1280 a secas, en un
+ * iPhone 19.5:9 te quedan dos franjas negras arriba y abajo; así en cambio el
+ * juego ocupa toda la pantalla y lo único que cambia es cuánto cielo se ve.
+ */
+export const VISTA = {
+  ancho: 720,
+  altoBase: 1280,
+  altoMin: 1150, // pantallas anchas tipo tablet / desktop
+  altoMax: 1700, // celulares muy alargados
+  /** Distancia del borde inferior a la línea donde se apoyan las sucursales. */
+  margenSuelo: 130,
+  /**
+   * Techo invisible: el jugador no puede subir más que esto.
+   * Coincide con el alto del HUD, así el personaje nunca se mete debajo
+   * del puntaje ni de la barra de calor.
+   */
+  techo: 160,
+};
+
+/** Alto lógico para la proporción de pantalla actual. */
+export function altoDeVista(anchoPantalla, altoPantalla) {
+  const proporcion = altoPantalla / Math.max(1, anchoPantalla);
+  const alto = Math.round(VISTA.ancho * proporcion);
+  return Math.min(VISTA.altoMax, Math.max(VISTA.altoMin, alto));
+}
+
+/** Vuelo tipo jetpack: gravedad fuerte, empuje fuerte, mucha inercia. */
+export const VUELO = {
+  gravedad: 1500, // px/s² — más alto = cae más rápido
+  empuje: 2900, // px/s² hacia arriba mientras mantenés apretado
+  velMaxSubida: 560, // px/s — tope de subida, da la sensación de peso
+  velMaxBajada: 820, // px/s — tope de caída
+  /** Inclinación del personaje según su velocidad vertical, en grados. */
+  inclinacionMax: 18,
+};
+
+/** Velocidad de scroll: arranca tranquila y se acelera con el tiempo. */
+export const SCROLL = {
+  inicial: 320, // px/s al segundo 0
+  final: 560, // px/s al segundo `rampaSegundos`
+  rampaSegundos: 90,
+};
+
+/** Barra de calor / derretido. Es el reloj real de la partida. */
+export const CALOR = {
+  max: 100,
+  inicial: 12,
+  /** Cuánto sube por segundo al principio… */
+  subidaInicial: 3.2,
+  /** …y cuánto al final de la rampa. Subirlo acorta las partidas. */
+  subidaFinal: 6.0,
+  rampaSegundos: 90,
+  /** Cuánto baja cada entrega. Subirlo alarga las partidas. */
+  bajaPerfecta: 16,
+  bajaBuena: 10,
+  /** A partir de acá la barra parpadea y avisa. */
+  umbralAviso: 75,
+};
+
+/** Stock de conos. */
+export const CONOS = {
+  inicial: 12,
+  maximo: 18,
+  porPickup: 4,
+};
+
+/** Física del cono lanzado.
+ *
+ * El cono conserva la inercia de Papá Noel, así que en pantalla cae casi
+ * vertical mientras el suelo se desplaza. Eso obliga a anticipar: hay que
+ * soltarlo cuando la sucursal todavía viene llegando. Es la curva de
+ * aprendizaje principal del juego.
+ */
+export const LANZAMIENTO = {
+  gravedad: 1700,
+  /** Empujón hacia adelante, en px/s de pantalla. */
+  impulsoX: 140,
+  /** Empujón inicial hacia abajo, para que no flote. */
+  impulsoY: 120,
+  /** Giro del cono mientras cae, en grados por segundo. */
+  giro: 220,
+  /** Tiempo mínimo entre lanzamientos, en ms. Evita el "machaque". */
+  cadencia: 180,
+};
+
+/** Zona de entrega de cada sucursal, medida desde su centro. */
+export const ENTREGA = {
+  /** Mitad del ancho de la zona perfecta (centro de la puerta). */
+  radioPerfecta: 34,
+  /** Mitad del ancho de la zona buena (el resto del local). */
+  radioBuena: 95,
+};
+
+/** Puntaje. */
+export const PUNTOS = {
+  perfecta: 150,
+  buena: 70,
+  conitoDorado: 10,
+  /** El multiplicador sube de a uno por entrega acertada seguida. */
+  comboMaximo: 8,
+};
+
+/** Aparición de cosas en el mundo. Los valores son segundos entre spawns. */
+export const SPAWN = {
+  sucursalInicial: 3.2,
+  sucursalFinal: 4.6, // se espacian: cuesta más llegar a ellas
+  obstaculoInicial: 2.6,
+  obstaculoFinal: 1.1, // se amontonan
+  pickupConos: 7.5,
+  conitoDorado: 1.8,
+  rampaSegundos: 90,
+};
+
+/** Duración máxima de la partida: a los 90 s amanece. */
+export const PARTIDA = {
+  duracionMaxima: 90, // segundos
+  /** Desde este segundo el cielo empieza a aclarar. */
+  amanecerDesde: 78,
+};
+
+/** Hitboxes: siempre más chicas que el sprite, para que se sienta justo. */
+export const HITBOX = {
+  /** Factor sobre el tamaño del sprite del jugador. */
+  jugador: 0.62,
+  obstaculo: 0.78,
+  pickup: 1.25, // al revés: los pickups perdonan y se agarran fácil
+};
+
+/** Cupón de 10%. El código lo genera el backend, nunca el frontend. */
+export const CUPON = {
+  /** Puntaje mínimo para desbloquearlo. Alcanzable en 1 a 3 partidas. */
+  umbral: 3000,
+};
+
+/** Analytics. Vacíos por defecto: sin IDs no se carga nada y no rompe. */
+export const ANALYTICS = {
+  metaPixelId: '',
+  ga4Id: '',
+};
+
+/** Backend (fase 3). Vacío = el juego anda igual, sin cupón ni ranking. */
+export const API = {
+  url: '',
+  timeoutMs: 8000,
+};
+
+/** Base del sitio, que Vite resuelve según dónde se publique. */
+export const BASE = import.meta.env.BASE_URL;

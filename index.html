@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es-UY">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0B0540" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <title>Papá Noel Grido — Repartí helado por todo Uruguay</title>
+    <meta
+      name="description"
+      content="Ayudá a Papá Noel a repartir conitos Grido en los 19 departamentos antes de que se derrita todo. ¿Me ganás?"
+    />
+
+    <!-- Open Graph / compartir. La URL absoluta se completa en la fase 4,
+         cuando sepamos el dominio final. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Papá Noel Grido — Repartí helado por todo Uruguay" />
+    <meta
+      property="og:description"
+      content="Volá con la mochila-freezer y repartí conitos Grido antes de que se derrita todo. ¿Me ganás?"
+    />
+    <meta property="og:locale" content="es_UY" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="icon" type="image/png" href="./assets/logo-grido.png" />
+    <link rel="preload" as="font" type="font/woff2" href="./fonts/gotham-rounded-bold.woff2" crossorigin />
+
+    <style>
+      /* Gotham Rounded — tipografia de marca de Grido.
+         Subseteada a WOFF2 por scripts/build_assets.py. */
+      @font-face {
+        font-family: 'Gotham Rounded';
+        src: url('./fonts/gotham-rounded-book.woff2') format('woff2');
+        font-weight: 400;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Gotham Rounded';
+        src: url('./fonts/gotham-rounded-bold.woff2') format('woff2');
+        font-weight: 700;
+        font-display: swap;
+      }
+
+      :root {
+        --grido-azul: #10069f;
+        --grido-noche: #0b0540;
+        --grido-rojo: #e62a29;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--grido-noche);
+        font-family: 'Gotham Rounded', system-ui, -apple-system, sans-serif;
+        /* Evita el "pull to refresh" y el rebote del scroll dentro del
+           webview de Instagram, que si no te cancela los gestos del juego. */
+        overscroll-behavior: none;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+
+      #game {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #game canvas {
+        display: block;
+        touch-action: none;
+      }
+
+      /* Pantalla de carga en HTML: aparece al instante, antes de que baje
+         Phaser. La barra cubre la descarga del bundle; una vez que arranca
+         Phaser, la escena Preload toma la posta con su propia barra. */
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        background: radial-gradient(circle at 50% 35%, #1a1070 0%, #0b0540 70%);
+        color: #fff;
+        transition: opacity 0.35s ease;
+        padding: max(16px, env(safe-area-inset-top)) 24px max(16px, env(safe-area-inset-bottom));
+      }
+
+      #boot.oculto {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      #boot img {
+        width: 96px;
+        height: 96px;
+        border-radius: 22px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+      }
+
+      #boot p {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        opacity: 0.85;
+      }
+
+      #barra {
+        width: min(240px, 60vw);
+        height: 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.18);
+        overflow: hidden;
+      }
+
+      #barra span {
+        display: block;
+        height: 100%;
+        width: 15%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #ffd12e, #e62a29);
+        transition: width 0.25s ease;
+      }
+
+      /* Aviso de navegador sin WebGL ni canvas (muy raro, pero el webview
+         de algunos Android viejos lo tiene capado). */
+      #sin-soporte {
+        display: none;
+        max-width: 320px;
+        text-align: center;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="game"></div>
+
+    <div id="boot">
+      <img src="./assets/logo-grido.png" alt="Grido" />
+      <div id="barra"><span></span></div>
+      <p id="boot-texto">Cargando el freezer…</p>
+      <div id="sin-soporte">
+        Este navegador no puede correr el juego.<br />
+        Probá abrirlo en Chrome o Safari.
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

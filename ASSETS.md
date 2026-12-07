@@ -1,0 +1,95 @@
+# Assets
+
+Dos orígenes distintos, con reglas distintas:
+
+| Origen | Dónde | Cómo se reemplaza |
+|---|---|---|
+| **Derivados de los materiales de marca** | `public/assets/*.webp` | Se regeneran con `npm run assets` desde `materiales/` |
+| **Generados por código** | ninguno — se dibujan en runtime | Se reemplazan cargando una imagen con la misma clave |
+
+`materiales/` está en `.gitignore`: pesa ~80 MB entre PSD y PNG de 4000 px y no tiene por qué viajar en el repo. Lo que sí se commitea es `public/assets/`, que es el resultado procesado (~220 KB en total).
+
+---
+
+## 1. Derivados de los materiales de marca
+
+Los genera `scripts/build_assets.py` (`npm run assets`). Si cambian los originales, se corre de nuevo y se commitea el resultado.
+
+| Archivo | Tamaño | Origen | Para qué |
+|---|---|---|---|
+| `pn-vuelo.webp` | 219×320 | `PN - SALTANDO.png` | Papá Noel volando (sprite del jugador) |
+| `pn-choque.webp` | 193×320 | `PN - CONFUNDIDO.png` | Pose de choque |
+| `pn-festejo.webp` | 255×420 | `PN - CELEBRANDO.png` | Menú y fin de partida |
+| `cono.webp` | 112×128 | recorte de `PN - SALTANDO.png` | El conito que se reparte, y el ícono del botón |
+| `arbol.webp` | 169×260 | `ARBOL DE NAVIDAD.png` | Decoración del suelo |
+| `guirnalda.webp` | 760×138 | `Guirnalda de luces…png` | Borde superior del menú |
+| `titulo-fiestas.webp` | 680×145 | `Estas Fiestas Brillantes.png` | Título del menú |
+| `logo-grido.png` | 160×160 | `Logo_200x200.png` | Favicon y pantalla de carga |
+| `prod-palito-frutilla.webp` | 184×120 | packshot | Reservado (pickups premium, fase 2) |
+| `prod-palito-naranja.webp` | 142×120 | packshot | Reservado |
+| `prod-bombon.webp` | 124×120 | packshot | Reservado |
+
+Ninguno es spritesheet todavía: el personaje se anima por rotación e inercia, no por frames. Si en la fase 5 llegan ciclos de animación, el formato pedido es **spritesheet horizontal, frames del mismo ancho**, y hay que declarar nombre, ancho de frame y cantidad acá.
+
+### Tipografía
+
+`public/fonts/gotham-rounded-{bold,book}.woff2` — subset de Gotham Rounded con sólo los caracteres que usa el juego (~10 KB cada uno). Se generan en el mismo script.
+
+> **Licencia:** Gotham Rounded es una tipografía comercial. Embeberla en una web requiere licencia *webfont* específica, distinta de la de escritorio. El proyecto asume que Grido la tiene. Los `.otf` crudos nunca se publican: sólo salen los WOFF2 subseteados.
+
+---
+
+## 2. Piezas dibujadas por código
+
+Se generan en `src/scenes/Boot.js` con la API de `Graphics` de Phaser. **No se descarga nada**, y por eso se pueden iterar sin pasar por diseño.
+
+Para reemplazar cualquiera por arte final: cargá una imagen con la misma clave en `src/scenes/Preload.js` y borrá su método en `Boot.js`. El resto del juego no se entera.
+
+| Clave | Tamaño | Qué es | Nota para diseño |
+|---|---|---|---|
+| `tex-sucursal` | 210×170 | Local Grido de frente | La **puerta tiene que estar centrada en X**: es la zona de entrega perfecta. Origen abajo-centro. |
+| `tex-suelo` | 720×180 | Franja de suelo | Tileable en horizontal |
+| `tex-skyline` | 720×260 | Silueta de ciudad | Tileable en horizontal |
+| `tex-antena` | 78×330 | Obstáculo de suelo | Origen abajo-centro |
+| `tex-chimenea` | 96×240 | Obstáculo de suelo | Origen abajo-centro |
+| `tex-globo` | 92×132 | Obstáculo aéreo | |
+| `tex-gaviota` | 96×52 | Obstáculo aéreo, viene más rápido | De frente, silueta clara |
+| `tex-nube` | 230×120 | Obstáculo aéreo, viene más lento | |
+| `tex-conito-dorado` | 52×66 | Moneda del juego | |
+| `tex-caja-conos` | 84×72 | Recarga de stock | |
+| `tex-estrella` | 8×8 | Estrella de fondo | |
+| `tex-brillo` | 128×128 | Destello de entrega perfecta | Radial, blanco, se tiñe en runtime |
+| `tex-pixel` | 1×1 | Base de barras | No tocar |
+
+### Mochila-freezer
+
+`mochila-freezer.webp` (200×300) es la única pieza **nueva** de este juego: no existe en los materiales de marca. Hoy está dibujada por código en `scripts/build_assets.py` y se ve como lo que es, un placeholder funcional.
+
+Lo que hace falta de diseño: un render de mochila-freezer Grido, de frente/tres cuartos, con **toberas abajo** (de ahí sale el aire frío) y proporción aproximada 2:3. Se apoya detrás del personaje y rota con él.
+
+---
+
+## 3. Lo que todavía falta
+
+| Qué | Para qué fase |
+|---|---|
+| Fuegos artificiales (aviso + explosión) | 2 |
+| Sprites de power-ups (cucurucho doble, turbo, imán, escudo) | 2 |
+| Mapa de Uruguay con los 19 departamentos | 2 |
+| Skins (gorro, color de mochila) | 2 |
+| Música en loop + efectos (entrega, combo, choque, power-up) | 2 |
+| Plantilla 9:16 para la imagen de Stories | 4 |
+| Imagen de Open Graph 1200×630 | 4 |
+
+### Audio pedido
+
+| Archivo | Formato | Duración |
+|---|---|---|
+| `musica-loop` | `.webm` (opus) + `.m4a` de fallback para iOS | 30–60 s, loop limpio |
+| `sfx-perfecta` | idem | < 0,5 s |
+| `sfx-buena` | idem | < 0,5 s |
+| `sfx-combo` | idem | < 0,5 s |
+| `sfx-choque` | idem | < 1 s |
+| `sfx-powerup` | idem | < 0,8 s |
+
+El doble formato es porque Safari de iOS no reproduce Opus en todos los contenedores.
