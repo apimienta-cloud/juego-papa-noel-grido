@@ -87,6 +87,65 @@ export default class Hud {
 
     this.crearBotonTirar(w, h);
     this.crearCartelDepartamento(w, h);
+    this.crearIndicadoresPowerUp();
+  }
+
+  /**
+   * Indicadores de power-up activo: ícono + barra que se vacía.
+   *
+   * Cada power-up tiene su renglón fijo, incluso cuando no está activo.
+   * Los renglones no se reordenan a propósito: si se acomodaran, agarrar
+   * un power-up movería de lugar a los otros y el jugador perdería de
+   * vista cuánto le queda del que le importa.
+   */
+  crearIndicadoresPowerUp() {
+    const x = 46;
+    const y0 = VISTA.techo + 44;
+    const anchoBarra = 76;
+
+    /** @type {Record<string, any>} */
+    this.indicadores = {};
+
+    ['doble', 'turbo', 'iman', 'escudo'].forEach((tipo, i) => {
+      const y = y0 + i * 54;
+
+      const icono = this.scene.add
+        .image(x, y, `tex-pu-${tipo}`)
+        .setDisplaySize(38, 38)
+        .setDepth(99);
+
+      const fondo = this.scene.add
+        .rectangle(x + 26, y, anchoBarra, 8, 0x000000, 0.5)
+        .setOrigin(0, 0.5)
+        .setDepth(99);
+
+      const barra = this.scene.add
+        .rectangle(x + 26, y, anchoBarra, 8, HEX.celeste)
+        .setOrigin(0, 0.5)
+        .setDepth(100);
+
+      const grupo = [icono, fondo, barra];
+      grupo.forEach((o) => o.setVisible(false));
+
+      this.indicadores[tipo] = { grupo, barra, anchoBarra };
+    });
+  }
+
+  /**
+   * @param {Record<string, {restante:number, duracion:number}>} activos
+   */
+  setPowerUps(activos) {
+    for (const [tipo, ind] of Object.entries(this.indicadores)) {
+      const a = activos[tipo];
+      const visible = !!a && a.restante > 0;
+      ind.grupo.forEach((o) => o.setVisible(visible));
+      if (!visible) continue;
+
+      const t = Phaser.Math.Clamp(a.restante / a.duracion, 0, 1);
+      ind.barra.width = Math.max(1, ind.anchoBarra * t);
+      // Se pone rojo en el último segundo: avisa que se termina.
+      ind.barra.setFillStyle(a.restante < 1 ? HEX.rojo : HEX.celeste);
+    }
   }
 
   crearBotonTirar(w, h) {

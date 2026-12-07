@@ -28,6 +28,11 @@ Los genera `scripts/build_assets.py` (`npm run assets`). Si cambian los original
 | `prod-palito-frutilla.webp` | 184×120 | packshot | Reservado (pickups premium, fase 2) |
 | `prod-palito-naranja.webp` | 142×120 | packshot | Reservado |
 | `prod-bombon.webp` | 124×120 | packshot | Reservado |
+| `mochila-clasica.webp` | 200×300 | dibujada por código | Mochila-freezer, skin por defecto |
+| `mochila-roja.webp` | 200×300 | dibujada por código | Skin de 150 conitos |
+| `mochila-verano.webp` | 200×300 | dibujada por código | Skin de 300 conitos |
+| `mochila-dorada.webp` | 200×300 | dibujada por código | Skin de 600 conitos |
+| `mochila-celeste.webp` | 200×300 | dibujada por código | Skin del logro de los 19 departamentos |
 
 Ninguno es spritesheet todavía: el personaje se anima por rotación e inercia, no por frames. Si en la fase 5 llegan ciclos de animación, el formato pedido es **spritesheet horizontal, frames del mismo ancho**, y hay que declarar nombre, ancho de frame y cantidad acá.
 
@@ -58,30 +63,55 @@ Para reemplazar cualquiera por arte final: cargá una imagen con la misma clave 
 | `tex-conito-dorado` | 52×66 | Moneda del juego | |
 | `tex-caja-conos` | 84×72 | Recarga de stock | |
 | `tex-estrella` | 8×8 | Estrella de fondo | |
-| `tex-brillo` | 128×128 | Destello de entrega perfecta | Radial, blanco, se tiñe en runtime |
+| `tex-brillo` | 128×128 | Destello de entrega perfecta y aura del escudo | Radial, blanco, se tiñe en runtime |
+| `tex-pu-doble` | 96×96 | Power-up cucurucho doble | Chapita redonda con ícono |
+| `tex-pu-turbo` | 96×96 | Power-up turbo del reno | idem |
+| `tex-pu-iman` | 96×96 | Power-up imán | idem |
+| `tex-pu-escudo` | 96×96 | Power-up escudo de frío | idem |
+| `tex-aviso` | 64×58 | Triángulo de alerta del fuego artificial | Parpadea en el borde derecho |
+| `tex-cohete` | 58×26 | Cohete del fuego artificial | Apunta a la izquierda |
 | `tex-pixel` | 1×1 | Base de barras | No tocar |
 
 ### Mochila-freezer
 
-`mochila-freezer.webp` (200×300) es la única pieza **nueva** de este juego: no existe en los materiales de marca. Hoy está dibujada por código en `scripts/build_assets.py` y se ve como lo que es, un placeholder funcional.
+Las cinco `mochila-*.webp` (200×300) son la única pieza **nueva** de este juego: no existe en los materiales de marca. Hoy están dibujadas por código en `scripts/build_assets.py` (`SKINS` define el color de cuerpo y de franja de cada una) y se ven como lo que son, placeholders funcionales.
 
-Lo que hace falta de diseño: un render de mochila-freezer Grido, de frente/tres cuartos, con **toberas abajo** (de ahí sale el aire frío) y proporción aproximada 2:3. Se apoya detrás del personaje y rota con él.
+Lo que hace falta de diseño: un render de mochila-freezer Grido, de frente/tres cuartos, con **toberas abajo** (de ahí sale el aire frío) y proporción aproximada 2:3. Se apoya detrás del personaje y rota con él. Hacen falta **cinco variantes de color** con la misma silueta, porque son las skins desbloqueables.
+
+Las skins son de la mochila y no del personaje a propósito: el Papá Noel es un render de marca y teñirlo rompería el manual.
+
+### Mapa de Uruguay
+
+El mapa del fin de partida está dibujado por código a partir de `src/data/departamentos.js`: un contorno de 18 puntos y una posición normalizada por departamento. **No es geográficamente exacto**, es esquemático y está pensado para leerse a 300 px de ancho en un celular.
+
+Si Grido quiere el mapa real, lo que hace falta es un SVG o un PNG con fondo transparente de 600×700 y la lista de coordenadas de los 19 puntos sobre esa imagen.
 
 ---
 
 ## 3. Lo que todavía falta
 
+Todo lo de la fase 2 ya existe dibujado por código o sintetizado. Lo que sigue es lo que haría falta para reemplazarlo por arte definitivo.
+
 | Qué | Para qué fase |
 |---|---|
-| Fuegos artificiales (aviso + explosión) | 2 |
-| Sprites de power-ups (cucurucho doble, turbo, imán, escudo) | 2 |
-| Mapa de Uruguay con los 19 departamentos | 2 |
-| Skins (gorro, color de mochila) | 2 |
-| Música en loop + efectos (entrega, combo, choque, power-up) | 2 |
+| Cinco mochilas-freezer definitivas (misma silueta, cinco colores) | 5 |
+| Sprites de power-ups (cucurucho doble, turbo, imán, escudo) | 5 |
+| Mapa de Uruguay real, si se quiere reemplazar el esquemático | 5 |
+| Fuegos artificiales (aviso + explosión) | 5 |
+| Música en loop + efectos, si se quieren reemplazar los sintetizados | 5 |
 | Plantilla 9:16 para la imagen de Stories | 4 |
 | Imagen de Open Graph 1200×630 | 4 |
 
-### Audio pedido
+### Audio
+
+**Hoy el juego no descarga un solo byte de audio.** La música y todos los
+efectos se sintetizan con WebAudio en `src/services/audio.js`: una melodía
+de 32 pasos a 112 BPM con bajo, y efectos hechos con osciladores y ruido
+filtrado. Eso resuelve dos problemas de una: el peso (un loop decente son
+400–600 kB, casi un quinto del presupuesto de 3 MB) y la licencia.
+
+Si en la fase 5 Grido quiere música producida, esto es lo que habría que
+entregar, y el servicio de audio pasa a cargar archivos en vez de sintetizar.
 
 | Archivo | Formato | Duración |
 |---|---|---|

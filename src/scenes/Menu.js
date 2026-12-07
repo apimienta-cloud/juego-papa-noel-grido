@@ -1,9 +1,18 @@
 import Phaser from 'phaser';
-import { COLOR, HEX, estilo } from '../config/brand.js';
+import { COLOR, estilo } from '../config/brand.js';
 import { VISTA } from '../config/config.js';
 import { T, DEPARTAMENTOS } from '../config/texts.js';
-import { getRecord, getDepartamentos, getSonido, setSonido } from '../services/storage.js';
+import {
+  getRecord,
+  getDepartamentos,
+  getConitos,
+  getSonido,
+  getTutorialVisto,
+} from '../services/storage.js';
+import { cuantasCompletas } from '../services/misiones.js';
+import { audio } from '../services/audio.js';
 import Boton, { botonTexto } from '../objects/Boton.js';
+import { fondoNocturno } from '../objects/fondo.js';
 
 export default class Menu extends Phaser.Scene {
   constructor() {
@@ -14,7 +23,7 @@ export default class Menu extends Phaser.Scene {
     const w = this.scale.width;
     const h = this.scale.height;
 
-    this.fondo(w, h);
+    fondoNocturno(this, { estrellas: 60 });
 
     // Papá Noel festejando, bien grande: es el personaje de la campaña y
     // lo primero que tiene que reconocer la gente al abrir el link.
@@ -41,7 +50,7 @@ export default class Menu extends Phaser.Scene {
       .setDepth(6);
 
     this.add
-      .text(w / 2, h * 0.245, T.menuBajada, estilo(21, COLOR.blanco, {
+      .text(w / 2, h * 0.262, T.menuBajada, estilo(21, COLOR.blanco, {
         align: 'center',
         fontStyle: '400',
       }))
@@ -50,7 +59,7 @@ export default class Menu extends Phaser.Scene {
       .setDepth(6);
 
     // Botón principal.
-    new Boton(this, w / 2, h * 0.775, T.menuJugar, () => this.scene.start('Game'), {
+    new Boton(this, w / 2, h * 0.73, T.menuJugar, () => this.empezar(), {
       ancho: 300,
       alto: 86,
       tamano: 36,
@@ -58,49 +67,26 @@ export default class Menu extends Phaser.Scene {
 
     this.marcadores(w, h);
     this.botoneraSecundaria(w, h);
-    this.panelAyuda(w, h);
   }
 
-  fondo(w, h) {
-    const cielo = this.add.graphics().setDepth(0);
-    cielo.fillGradientStyle(HEX.nocheProfunda, HEX.nocheProfunda, HEX.azul, HEX.azulClaro, 1);
-    cielo.fillRect(0, 0, w, h);
-
-    for (let i = 0; i < 60; i++) {
-      this.add
-        .image(Phaser.Math.Between(0, w), Phaser.Math.Between(0, h * 0.75), 'tex-estrella')
-        .setScale(Phaser.Math.FloatBetween(0.5, 1.5))
-        .setAlpha(Phaser.Math.FloatBetween(0.25, 0.9))
-        .setDepth(1);
-    }
-
-    this.add
-      .tileSprite(0, h - VISTA.margenSuelo - 200, w, 260, 'tex-skyline')
-      .setOrigin(0, 0)
-      .setDepth(2)
-      .setAlpha(0.75);
-
-    this.add
-      .tileSprite(0, h - VISTA.margenSuelo + 40, w, 180, 'tex-suelo')
-      .setOrigin(0, 0)
-      .setDepth(3);
-
-    this.add
-      .image(w / 2, 0, 'guirnalda')
-      .setDisplaySize(w + 40, 86)
-      .setOrigin(0.5, 0)
-      .setDepth(4);
+  /**
+   * El primer toque del juego. Además de arrancar la partida, es acá donde
+   * se desbloquea el audio: en móvil el navegador no deja crear el
+   * AudioContext fuera de un gesto del usuario.
+   */
+  empezar() {
+    audio.desbloquear();
+    // La primera vez pasa por el tutorial; después va derecho a jugar.
+    this.scene.start(getTutorialVisto() ? 'Game' : 'Tutorial', { volverA: 'Game' });
   }
 
   marcadores(w, h) {
     const record = getRecord();
-    const visitados = getDepartamentos().length;
-
-    const y = h * 0.912;
+    const visitados = new Set(getDepartamentos()).size;
 
     if (record > 0) {
       this.add
-        .text(w / 2, y, `${T.finRecord}: ${record}`, estilo(22, COLOR.dorado))
+        .text(w / 2, h * 0.806, `${T.finRecord}: ${record}`, estilo(22, COLOR.dorado))
         .setOrigin(0.5)
         .setDepth(10);
     }
@@ -108,8 +94,8 @@ export default class Menu extends Phaser.Scene {
     this.add
       .text(
         w / 2,
-        y + (record > 0 ? 32 : 0),
-        `${visitados} de ${DEPARTAMENTOS.length} departamentos`,
+        record > 0 ? h * 0.839 : h * 0.82,
+        `${visitados} de ${DEPARTAMENTOS.length} departamentos · ${T.skinsConitos(getConitos())}`,
         estilo(17, COLOR.blanco, { fontStyle: '400' }),
       )
       .setOrigin(0.5)
@@ -118,70 +104,55 @@ export default class Menu extends Phaser.Scene {
   }
 
   botoneraSecundaria(w, h) {
-    // Sonido: se recuerda entre sesiones.
-    this.sonidoActivo = getSonido();
-    this.sound.mute = !this.sonidoActivo;
-
+    // Sonido: un toque para silenciar, sin entrar a opciones. El estado
+    // lo maneja el servicio de audio, que es el que lo persiste.
     const icono = this.add
-      .text(w - 44, VISTA.techo + 10, this.sonidoActivo ? '♪' : '✕', estilo(30))
+      .text(w - 44, VISTA.techo + 10, getSonido() ? '♪' : '✕', estilo(30))
       .setOrigin(0.5)
       .setPadding(16, 16, 16, 16)
       .setDepth(12)
       .setInteractive({ useHandCursor: true });
 
     icono.on('pointerup', () => {
-      this.sonidoActivo = !this.sonidoActivo;
-      setSonido(this.sonidoActivo);
-      this.sound.mute = !this.sonidoActivo;
-      icono.setText(this.sonidoActivo ? '♪' : '✕');
+      audio.desbloquear();
+      const sonando = audio.alternarMute();
+      icono.setText(sonando ? '♪' : '✕');
     });
 
-    botonTexto(this, w / 2, h * 0.845, T.menuComoSeJuega, () => this.mostrarAyuda(true), 19)
-      .setDepth(10);
-  }
+    // Opciones (accesibilidad) detrás de un engranaje: no es lo que la
+    // mayoría viene a hacer, pero tiene que estar a un toque.
+    const engranaje = this.add
+      .text(w - 112, VISTA.techo + 10, '⚙', estilo(30))
+      .setOrigin(0.5)
+      .setPadding(16, 16, 16, 16)
+      .setDepth(12)
+      .setInteractive({ useHandCursor: true });
 
-  panelAyuda(w, h) {
-    const c = this.add.container(0, 0).setDepth(50).setVisible(false);
+    engranaje.on('pointerup', () => this.scene.start('Opciones'));
 
-    const fondo = this.add
-      .rectangle(0, 0, w, h, 0x000000, 0.86)
-      .setOrigin(0)
-      .setInteractive();
+    // Fila de secundarios. Las misiones muestran cuántas van completas,
+    // que es el gancho para volver al día siguiente.
+    const y = h * 0.9;
+    const completas = cuantasCompletas();
 
-    const lineas = [
-      ['Volar', T.tutVolar.replace('\n', ' ')],
-      ['Bajar', T.tutSoltar],
-      ['Entregar', T.tutTirar.replace('\n', ' ')],
-      ['Calor', T.tutDerretido.replace('\n', ' ')],
-    ];
+    botonTexto(this, w * 0.21, y, T.menuSkins, () => this.scene.start('Skins'), 19).setDepth(10);
 
-    const titulo = this.add
-      .text(w / 2, h * 0.24, T.menuComoSeJuega, estilo(34))
-      .setOrigin(0.5);
+    botonTexto(
+      this,
+      w * 0.5,
+      y,
+      completas > 0 ? `${T.menuMisiones} ${completas}/3` : T.menuMisiones,
+      () => this.scene.start('Misiones'),
+      19,
+    ).setDepth(10);
 
-    const items = lineas.map(([clave, texto], i) => {
-      const y = h * 0.34 + i * 86;
-      const t1 = this.add.text(70, y, clave.toUpperCase(), estilo(16, COLOR.dorado)).setOrigin(0, 0);
-      const t2 = this.add
-        .text(70, y + 24, texto, estilo(23, COLOR.blanco, {
-          fontStyle: '400',
-          wordWrap: { width: w - 140 },
-        }))
-        .setOrigin(0, 0);
-      return [t1, t2];
-    });
-
-    const cerrar = new Boton(this, w / 2, h * 0.78, T.tutEmpezar, () => this.mostrarAyuda(false), {
-      ancho: 220,
-      alto: 68,
-      tamano: 28,
-    });
-
-    c.add([fondo, titulo, ...items.flat(), cerrar]);
-    this.ayuda = c;
-  }
-
-  mostrarAyuda(visible) {
-    this.ayuda.setVisible(visible);
+    botonTexto(
+      this,
+      w * 0.79,
+      y,
+      T.menuComoSeJuega,
+      () => this.scene.start('Tutorial', { volverA: 'Menu' }),
+      19,
+    ).setDepth(10);
   }
 }

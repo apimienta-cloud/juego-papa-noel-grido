@@ -85,6 +85,8 @@ export const CLAVES = {
   sonido: 'sonido',
   tutorialVisto: 'tutorial-visto',
   conitos: 'conitos',
+  efectosReducidos: 'efectos-reducidos',
+  vibracion: 'vibracion',
 };
 
 /** @returns {number} */
@@ -146,4 +148,56 @@ export function sumarConitos(n) {
   const total = getConitos() + n;
   guardar(CLAVES.conitos, total);
   return total;
+}
+
+// --------------------------------------------------------------------------
+// Accesibilidad
+// --------------------------------------------------------------------------
+
+/**
+ * Efectos reducidos: menos partículas, sin sacudida de cámara, sin
+ * parpadeos. Arranca prendido solo si el sistema operativo pide
+ * `prefers-reduced-motion`, que es lo correcto: quien lo configuró no
+ * debería tener que pedirlo dos veces.
+ */
+export function getEfectosReducidos() {
+  const guardado = leer(CLAVES.efectosReducidos, null);
+  if (typeof guardado === 'boolean') return guardado;
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
+export function setEfectosReducidos(activo) {
+  guardar(CLAVES.efectosReducidos, !!activo);
+}
+
+/** Vibración háptica. Por defecto prendida donde el navegador la soporta. */
+export function getVibracion() {
+  const guardado = leer(CLAVES.vibracion, null);
+  if (typeof guardado === 'boolean') return guardado;
+  return typeof navigator !== 'undefined' && 'vibrate' in navigator;
+}
+
+export function setVibracion(activo) {
+  guardar(CLAVES.vibracion, !!activo);
+}
+
+/**
+ * Vibra, si el jugador lo tiene activado y el navegador lo soporta.
+ *
+ * iOS no soporta la Vibration API, así que en iPhone esto no hace nada:
+ * es un extra para Android, no algo de lo que dependa el juego.
+ *
+ * @param {number | number[]} patron milisegundos
+ */
+export function vibrar(patron) {
+  if (!getVibracion()) return;
+  try {
+    navigator.vibrate?.(patron);
+  } catch {
+    /* algunos webviews lo exponen y después tiran */
+  }
 }

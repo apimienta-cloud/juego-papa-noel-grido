@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { VUELO, HITBOX, VISTA } from '../config/config.js';
+import { getEfectosReducidos } from '../services/storage.js';
 
 /**
  * Papá Noel con la mochila-freezer.
@@ -17,8 +18,9 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
    * @param {Phaser.Scene} scene
    * @param {number} x
    * @param {number} y
+   * @param {string} [texturaMochila] clave de la skin elegida
    */
-  constructor(scene, x, y) {
+  constructor(scene, x, y, texturaMochila = 'mochilaClasica') {
     super(scene, x, y, 'pnVuelo');
 
     scene.add.existing(this);
@@ -27,9 +29,9 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.setOrigin(0.5, 0.5);
     this.setDisplaySize(118, 172); // 219x320 original, escalado a ~172 de alto
 
-    /** La mochila va detrás del personaje. */
+    /** La mochila va detrás del personaje. La textura es la skin elegida. */
     this.mochila = scene.add
-      .image(x, y, 'mochila')
+      .image(x, y, texturaMochila)
       .setOrigin(0.5, 0.5)
       .setDisplaySize(42, 63)
       .setDepth(this.depth - 1);
@@ -56,11 +58,55 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(20);
     this.mochila.setDepth(19);
 
+    /** @type {boolean} con el escudo de frío puesto, un choque no mata. */
+    this.escudado = false;
+
     this.crearEstela(scene);
+    this.crearAura(scene);
+  }
+
+  /**
+   * Aura del escudo de frío. Se crea apagada y se prende con `setEscudo`.
+   * Es un sprite aparte y no un tinte sobre el personaje porque el render
+   * de marca no se toca.
+   */
+  crearAura(scene) {
+    this.aura = scene.add
+      .image(this.x, this.y, 'tex-brillo')
+      .setDisplaySize(210, 210)
+      .setTint(0x5ab4f0)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setAlpha(0)
+      .setDepth(18);
+  }
+
+  /** @param {boolean} activo */
+  setEscudo(activo) {
+    this.escudado = activo;
+    if (!this.aura) return;
+    this.scene.tweens.killTweensOf(this.aura);
+    if (activo) {
+      this.aura.setAlpha(0.5);
+      this.pulsoAura = this.scene.tweens.add({
+        targets: this.aura,
+        alpha: 0.22,
+        duration: 480,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    } else {
+      this.pulsoAura?.stop();
+      this.aura.setAlpha(0);
+    }
   }
 
   /** Chorro de aire frío que sale de la mochila mientras empujás. */
   crearEstela(scene) {
+    // Con efectos reducidos no hay estela. Es la fuente de partículas más
+    // constante del juego, así que es lo primero que conviene sacar.
+    if (getEfectosReducidos()) return;
+
     this.estela = scene.add.particles(0, 0, 'copo', {
       speedY: { min: 90, max: 240 },
       speedX: { min: -70, max: 30 },
@@ -128,6 +174,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   sincronizarMochila() {
+    if (this.aura && this.escudado) this.aura.setPosition(this.x, this.y);
     // La mochila cuelga un poco atrás y abajo del centro del personaje,
     // rotando con él.
     const rad = Phaser.Math.DegToRad(this.angle);
@@ -161,11 +208,14 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     body.setVelocity(-60, -260); // rebote hacia atrás y arriba
     body.setGravityY(VUELO.gravedad * 1.4);
     if (this.estela) this.estela.emitting = false;
+    this.setEscudo(false);
     this.scene.tweens.add({ targets: this, angle: -140, duration: 900 });
   }
 
   destroy(fromScene) {
+    this.pulsoAura?.stop();
     this.mochila?.destroy();
+    this.aura?.destroy();
     this.estela?.destroy();
     super.destroy(fromScene);
   }

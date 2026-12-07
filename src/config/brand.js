@@ -62,7 +62,12 @@ export const IMAGENES = {
   pnVuelo: 'pn-vuelo.webp',
   pnChoque: 'pn-choque.webp',
   pnFestejo: 'pn-festejo.webp',
-  mochila: 'mochila-freezer.webp',
+  // Una mochila por skin desbloqueable (ver src/services/skins.js).
+  mochilaClasica: 'mochila-clasica.webp',
+  mochilaRoja: 'mochila-roja.webp',
+  mochilaVerano: 'mochila-verano.webp',
+  mochilaDorada: 'mochila-dorada.webp',
+  mochilaCeleste: 'mochila-celeste.webp',
   cono: 'cono.webp',
   copo: 'copo.webp',
   arbol: 'arbol.webp',

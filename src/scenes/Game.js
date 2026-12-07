@@ -3,8 +3,10 @@ import Phaser from 'phaser';
 import {
   CALOR,
   CONOS,
+  FUEGOS,
   LANZAMIENTO,
   PARTIDA,
+  POWERUPS,
   PUNTOS,
   SCROLL,
   SPAWN,
@@ -13,12 +15,17 @@ import {
 import { COLOR, HEX, estilo } from '../config/brand.js';
 import { T } from '../config/texts.js';
 import { armarRecorrido } from '../services/sucursales.js';
+import { audio } from '../services/audio.js';
+import { getEfectosReducidos, vibrar } from '../services/storage.js';
+import { getSkinElegida } from '../services/skins.js';
 
 import Player from '../objects/Player.js';
 import Cone from '../objects/Cone.js';
 import Branch from '../objects/Branch.js';
 import Obstacle, { TIPOS, tiposDisponibles } from '../objects/Obstacle.js';
 import Pickup from '../objects/Pickup.js';
+import PowerUp, { TIPOS_PU } from '../objects/PowerUp.js';
+import Firework from '../objects/Firework.js';
 import Hud from '../objects/Hud.js';
 
 /** Interpola linealmente entre dos valores según el avance de la partida. */
@@ -50,6 +57,20 @@ export default class Game extends Phaser.Scene {
     this.terminada = false;
     this.pausado = false;
     this.ultimoLanzamiento = -999;
+    this.comboMax = 1;
+    this.powerupsAgarrados = 0;
+    this.velocidadBase = SCROLL.inicial;
+
+    // Efectos reducidos: sin sacudidas de cámara ni partículas de más.
+    // Se lee una sola vez por partida; cambiarlo en medio no tiene sentido.
+    this.efectosReducidos = getEfectosReducidos();
+
+    /**
+     * Power-ups activos. Para cada uno guardamos cuánto le queda y cuánto
+     * duraba, que es lo que el HUD necesita para dibujar la barra.
+     * @type {Record<string, {restante:number, duracion:number}>}
+     */
+    this.activos = {};
 
     // Acumuladores de spawn, en segundos.
     this.tSucursal = 1.0;
@@ -57,6 +78,8 @@ export default class Game extends Phaser.Scene {
     this.tConito = 1.0;
     this.tCaja = 5.0;
     this.tArbol = 0.5;
+    this.tPowerUp = POWERUPS.cadaInicial * 0.55; // el primero llega temprano
+    this.tFuego = FUEGOS.desdeSegundo;
 
     // --- recorrido por departamentos ---
     this.recorrido = armarRecorrido();
@@ -73,6 +96,12 @@ export default class Game extends Phaser.Scene {
     this.hud.setCalor(this.calor);
 
     this.anunciarDeptoActual();
+
+    // El audio ya quedó desbloqueado en el menú (hubo un toque para
+    // llegar hasta acá), pero lo pedimos de nuevo por si se entró
+    // directo a la partida.
+    audio.desbloquear();
+    audio.musica(true);
 
     this.events.once('shutdown', () => this.limpiar());
   }
@@ -133,7 +162,7 @@ export default class Game extends Phaser.Scene {
   }
 
   construirMundo() {
-    this.jugador = new Player(this, 190, this.alto * 0.42);
+    this.jugador = new Player(this, 190, this.alto * 0.42, getSkinElegida().textura);
 
     this.conosGrupo = this.physics.add.group({
       classType: Cone,
@@ -153,6 +182,18 @@ export default class Game extends Phaser.Scene {
       runChildUpdate: false,
     });
 
+    this.powerups = this.physics.add.group({
+      classType: PowerUp,
+      maxSize: 6,
+      runChildUpdate: false,
+    });
+
+    this.fuegos = this.physics.add.group({
+      classType: Firework,
+      maxSize: 4,
+      runChildUpdate: false,
+    });
+
     /** @type {Branch[]} */
     this.sucursales = [];
     /** @type {Phaser.GameObjects.Image[]} */
@@ -165,6 +206,14 @@ export default class Game extends Phaser.Scene {
     this.physics.add.overlap(this.jugador, this.pickups, (_j, p) => {
       if (!this.terminada && p.active) this.agarrarPickup(p);
     });
+
+    this.physics.add.overlap(this.jugador, this.powerups, (_j, pu) => {
+      if (!this.terminada && pu.active) this.agarrarPowerUp(pu);
+    });
+
+    this.physics.add.overlap(this.jugador, this.fuegos, (_j, f) => {
+      if (!this.terminada && this.jugador.vivo && f.active) this.chocar();
+    });
   }
 
   construirInput() {
@@ -176,6 +225,7 @@ export default class Game extends Phaser.Scene {
     const esDerecha = (p) => p.x > this.scale.width * 0.5;
 
     this.input.on('pointerdown', (p) => {
+      audio.desbloquear();
       if (this.pausado || this.terminada) return;
       if (esDerecha(p)) this.tirarCono();
       else this.jugador.empujando = true;
@@ -218,6 +268,7 @@ export default class Game extends Phaser.Scene {
 
     if (!this.terminada) {
       this.tiempo += dt;
+      this.actualizarPowerUps(dt);
       this.actualizarDificultad();
       this.actualizarCalor(dt);
       this.spawnear(dt);
@@ -228,6 +279,7 @@ export default class Game extends Phaser.Scene {
     this.actualizarTeclado();
     this.jugador.actualizar(dt);
     this.resolverConos();
+    if (this.tieneActivo('iman')) this.atraerConitos(dt);
 
     if (!this.terminada && this.tiempo >= PARTIDA.duracionMaxima) {
       this.terminar('amanecer');
@@ -235,12 +287,18 @@ export default class Game extends Phaser.Scene {
   }
 
   actualizarDificultad() {
-    this.velocidad = rampa(
+    this.velocidadBase = rampa(
       SCROLL.inicial,
       SCROLL.final,
       this.tiempo,
       SCROLL.rampaSegundos,
     );
+
+    // El turbo acelera el mundo entero. Como además te hace invulnerable,
+    // es puro puntaje: pasás más sucursales por segundo.
+    this.velocidad = this.tieneActivo('turbo')
+      ? this.velocidadBase * POWERUPS.turbo.multiplicadorVelocidad
+      : this.velocidadBase;
 
     // El cielo empieza a aclarar antes del final: avisa que se termina.
     if (this.tiempo >= PARTIDA.amanecerDesde) {
@@ -314,6 +372,18 @@ export default class Game extends Phaser.Scene {
       if (p.afuera()) p.guardar();
     }
 
+    for (const pu of this.powerups.getChildren()) {
+      if (!pu.active) continue;
+      pu.avanzar(dt, v, this.tiempo);
+      if (pu.afuera()) pu.guardar();
+    }
+
+    for (const f of this.fuegos.getChildren()) {
+      if (!f.active) continue;
+      f.avanzar(dt, v);
+      if (f.afuera()) f.guardar();
+    }
+
     for (let i = this.arboles.length - 1; i >= 0; i--) {
       const a = this.arboles[i];
       a.x -= v * dt;
@@ -369,6 +439,32 @@ export default class Game extends Phaser.Scene {
     if (this.tArbol <= 0) {
       this.spawnArbol();
       this.tArbol = 2.4 + Math.random() * 2.5;
+    }
+
+    this.tPowerUp -= dt;
+    if (this.tPowerUp <= 0) {
+      this.spawnPowerUp();
+      this.tPowerUp = rampa(
+        POWERUPS.cadaInicial,
+        POWERUPS.cadaFinal,
+        tiempo,
+        SPAWN.rampaSegundos,
+      );
+    }
+
+    // Los fuegos recién aparecen pasado `desdeSegundo`: el primer tramo de
+    // la partida tiene que ser enseñable.
+    if (tiempo >= FUEGOS.desdeSegundo) {
+      this.tFuego -= dt;
+      if (this.tFuego <= 0) {
+        this.spawnFuego();
+        this.tFuego = rampa(
+          FUEGOS.cadaInicial,
+          FUEGOS.cadaFinal,
+          tiempo,
+          SPAWN.rampaSegundos,
+        );
+      }
     }
   }
 
@@ -445,6 +541,25 @@ export default class Game extends Phaser.Scene {
     if (p) p.aparecer('caja', x);
   }
 
+  spawnPowerUp() {
+    // No repetimos el que ya está activo: agarrar un escudo teniendo
+    // escudo es un premio que no se siente.
+    const candidatos = TIPOS_PU.filter((t) => !this.tieneActivo(t));
+    if (!candidatos.length) return;
+
+    const tipo = Phaser.Utils.Array.GetRandom(candidatos);
+    const x = this.ancho + 90;
+    /** @type {PowerUp | null} */
+    const pu = this.powerups.get(x, 0);
+    if (pu) pu.aparecer(tipo, x);
+  }
+
+  spawnFuego() {
+    /** @type {Firework | null} */
+    const f = this.fuegos.get(this.ancho + 120, 0);
+    if (f) f.aparecer();
+  }
+
   spawnArbol() {
     const a = this.add
       .image(this.ancho + 60, this.suelo + 18, 'arbol')
@@ -466,6 +581,7 @@ export default class Game extends Phaser.Scene {
 
     if (this.conos <= 0) {
       this.hud.flotante(this.jugador.x, this.jugador.y - 90, T.sinConos, COLOR.rojo);
+      audio.sfx('sinConos');
       return;
     }
 
@@ -477,6 +593,7 @@ export default class Game extends Phaser.Scene {
     /** @type {Cone | null} */
     const cono = this.conosGrupo.get(this.jugador.manoX(), this.jugador.manoY());
     if (cono) cono.lanzar(this.jugador.manoX(), this.jugador.manoY());
+    audio.sfx('boton');
   }
 
   /** Revisa los conos en vuelo y resuelve los que llegaron al piso. */
@@ -519,7 +636,7 @@ export default class Game extends Phaser.Scene {
   registrarAcierto(resultado, sucursal) {
     const perfecta = resultado === 'perfecta';
     const base = perfecta ? PUNTOS.perfecta : PUNTOS.buena;
-    const ganado = base * this.combo;
+    const ganado = base * this.combo * (this.tieneActivo('doble') ? 2 : 1);
 
     this.puntaje += ganado;
     this.entregas += 1;
@@ -531,6 +648,11 @@ export default class Game extends Phaser.Scene {
     );
 
     this.combo = Math.min(PUNTOS.comboMaximo, this.combo + 1);
+    this.comboMax = Math.max(this.comboMax, this.combo);
+
+    audio.sfx(perfecta ? 'perfecta' : 'buena');
+    if (this.combo >= 3) audio.sfx('combo', this.combo);
+    vibrar(perfecta ? 24 : 14);
 
     this.hud.setPuntaje(this.puntaje);
     this.hud.setCalor(this.calor);
@@ -547,13 +669,20 @@ export default class Game extends Phaser.Scene {
 
     if (perfecta) this.destelloPerfecta(sucursal.x, sucursal.y - 60);
 
-    this.cameras.main.shake(perfecta ? 90 : 50, perfecta ? 0.004 : 0.002);
+    this.sacudir(perfecta ? 90 : 50, perfecta ? 0.004 : 0.002);
   }
 
   registrarErrada(x, y) {
     this.combo = 1;
     this.hud.setCombo(this.combo);
     this.hud.flotante(x, y - 80, T.entregaErrada, COLOR.gris);
+    audio.sfx('errada');
+  }
+
+  /** Sacudida de cámara, salteada si el jugador pidió efectos reducidos. */
+  sacudir(duracion, intensidad) {
+    if (this.efectosReducidos) return;
+    this.cameras.main.shake(duracion, intensidad);
   }
 
   destelloPerfecta(x, y) {
@@ -584,15 +713,118 @@ export default class Game extends Phaser.Scene {
       this.conos = Math.min(CONOS.maximo, this.conos + CONOS.porPickup);
       this.hud.setConos(this.conos);
       this.hud.flotante(p.x, p.y - 30, T.recargaConos, COLOR.celeste);
+      audio.sfx('caja');
     } else {
       this.conitos += 1;
       this.puntaje += PUNTOS.conitoDorado;
       this.hud.setPuntaje(this.puntaje);
+      audio.sfx('conito');
     }
     p.recoger();
   }
 
+  // ======================================================================
+  // Power-ups
+  // ======================================================================
+
+  /** @param {string} tipo */
+  tieneActivo(tipo) {
+    return (this.activos[tipo]?.restante ?? 0) > 0;
+  }
+
+  /** @param {PowerUp} pu */
+  agarrarPowerUp(pu) {
+    const tipo = pu.tipo;
+    pu.recoger();
+
+    this.powerupsAgarrados += 1;
+    this.activarPowerUp(tipo);
+
+    const etiquetas = {
+      doble: T.puDoble,
+      turbo: T.puTurbo,
+      iman: T.puIman,
+      escudo: T.puEscudo,
+    };
+    this.hud.flotante(pu.x, pu.y - 40, etiquetas[tipo], COLOR.dorado);
+    audio.sfx('powerup');
+    vibrar([18, 40, 18]);
+  }
+
+  /** @param {string} tipo */
+  activarPowerUp(tipo) {
+    const duracion = POWERUPS[tipo].duracion;
+    this.activos[tipo] = { restante: duracion, duracion };
+    if (tipo === 'escudo') this.jugador.setEscudo(true);
+    this.hud.setPowerUps(this.activos);
+  }
+
+  actualizarPowerUps(dt) {
+    let cambio = false;
+
+    for (const [tipo, estado] of Object.entries(this.activos)) {
+      if (estado.restante <= 0) continue;
+      estado.restante -= dt;
+      cambio = true;
+      if (estado.restante <= 0) {
+        estado.restante = 0;
+        if (tipo === 'escudo') this.jugador.setEscudo(false);
+      }
+    }
+
+    if (cambio) this.hud.setPowerUps(this.activos);
+  }
+
+  /**
+   * Imán: los conitos dorados cercanos vienen solos.
+   *
+   * Es movimiento directo y no fuerza de física porque los pickups no
+   * tienen gravedad ni velocidad propia: los mueve `moverMundo`. Acá
+   * simplemente los corremos hacia el jugador además de eso.
+   */
+  atraerConitos(dt) {
+    const { radio, fuerza } = POWERUPS.iman;
+    const jx = this.jugador.x;
+    const jy = this.jugador.y;
+
+    for (const p of this.pickups.getChildren()) {
+      if (!p.active || p.tipo !== 'conito') continue;
+
+      const dx = jx - p.x;
+      const dy = jy - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d > radio || d < 1) continue;
+
+      // Cuanto más cerca, más rápido: el conito "salta" a la mano.
+      const paso = (fuerza * dt * (1 - d / radio)) + fuerza * dt * 0.35;
+      p.x += (dx / d) * paso;
+      p.y += (dy / d) * paso;
+      p.yBase = p.y; // si no, el bamboleo lo devuelve a su altura original
+    }
+  }
+
   chocar() {
+    // El turbo te hace pasar por arriba de todo: es el power-up más
+    // poderoso y por eso es el más corto.
+    if (this.tieneActivo('turbo')) return;
+
+    // El escudo de frío se gasta en un choque y te deja seguir.
+    if (this.tieneActivo('escudo')) {
+      this.activos.escudo.restante = 0;
+      this.jugador.setEscudo(false);
+      this.hud.setPowerUps(this.activos);
+      this.hud.flotante(this.jugador.x, this.jugador.y - 90, T.escudoAguanto, COLOR.celeste);
+      audio.sfx('powerup');
+      this.sacudir(180, 0.008);
+      vibrar([30, 50, 30]);
+      // Medio segundo de gracia, si no el mismo obstáculo te mata en el
+      // frame siguiente y el escudo no habría servido para nada.
+      this.activos.gracia = { restante: 0.6, duracion: 0.6 };
+      return;
+    }
+
+    if (this.tieneActivo('gracia')) return;
+
     this.terminar('choque');
   }
 
@@ -616,9 +848,11 @@ export default class Game extends Phaser.Scene {
     if (pausar) {
       this.physics.world.pause();
       this.jugador.empujando = false;
+      audio.musica(false);
       this.mostrarOverlayPausa();
     } else {
       this.physics.world.resume();
+      audio.musica(true);
       this.overlayPausa?.destroy();
       this.overlayPausa = null;
     }
@@ -656,6 +890,7 @@ export default class Game extends Phaser.Scene {
     salir.on('pointerdown', (p, _x, _y, evento) => {
       evento?.stopPropagation();
       this.physics.world.resume();
+      audio.musica(false);
       this.scene.start('Menu');
     });
 
@@ -674,7 +909,10 @@ export default class Game extends Phaser.Scene {
     this.motivo = motivo;
 
     this.jugador.morir();
-    this.cameras.main.shake(260, 0.012);
+    this.sacudir(260, 0.012);
+    audio.sfx(motivo === 'derretido' ? 'derretido' : 'choque');
+    audio.musica(false);
+    vibrar(motivo === 'amanecer' ? 20 : 120);
 
     // El mundo frena en vez de cortar de golpe: da un segundo para
     // entender qué pasó antes de que aparezca la pantalla de resultado.
@@ -694,11 +932,14 @@ export default class Game extends Phaser.Scene {
         conitos: this.conitos,
         departamentos: [...this.departamentosVisitados],
         duracion: Math.round(this.tiempo),
+        comboMax: this.comboMax,
+        powerups: this.powerupsAgarrados,
       });
     });
   }
 
   limpiar() {
+    audio.musica(false);
     this.overlayPausa?.destroy();
     this.overlayPausa = null;
     this.input.removeAllListeners();

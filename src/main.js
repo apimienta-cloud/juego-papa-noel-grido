@@ -2,12 +2,17 @@ import Phaser from 'phaser';
 
 import { VISTA, altoDeVista } from './config/config.js';
 import { COLOR } from './config/brand.js';
+import { audio } from './services/audio.js';
 
 import Boot from './scenes/Boot.js';
 import Preload from './scenes/Preload.js';
 import Menu from './scenes/Menu.js';
+import Tutorial from './scenes/Tutorial.js';
 import Game from './scenes/Game.js';
 import GameOver from './scenes/GameOver.js';
+import Skins from './scenes/Skins.js';
+import Misiones from './scenes/Misiones.js';
+import Opciones from './scenes/Opciones.js';
 
 const alto = altoDeVista(window.innerWidth, window.innerHeight);
 
@@ -45,7 +50,7 @@ const config = {
   autoFocus: true,
   disableContextMenu: true,
 
-  scene: [Boot, Preload, Menu, Game, GameOver],
+  scene: [Boot, Preload, Menu, Tutorial, Game, GameOver, Skins, Misiones, Opciones],
 };
 
 const game = new Phaser.Game(config);
@@ -62,6 +67,10 @@ function pausarPorFoco() {
   if (escena && typeof escena.pausarPorFoco === 'function') {
     escena.pausarPorFoco();
   }
+  // La música sigue sonando aunque el loop esté pausado: el AudioContext
+  // es independiente de Phaser. Hay que apagarla a mano o el juego sigue
+  // sonando con la app en segundo plano.
+  audio.musica(false);
 }
 
 document.addEventListener('visibilitychange', () => {

@@ -29,6 +29,9 @@ export default class Boot extends Phaser.Scene {
     this.texNube();
     this.texConitoDorado();
     this.texCajaConos();
+    this.texPowerUps();
+    this.texAviso();
+    this.texCohete();
     this.texBrillo();
     this.texPixel();
 
@@ -343,6 +346,135 @@ export default class Boot extends Phaser.Scene {
     }
 
     g.generateTexture('tex-caja-conos', W, H);
+    g.destroy();
+  }
+
+  // ------------------------------------------------------------------
+  // Power-ups
+  // ------------------------------------------------------------------
+
+  /**
+   * Los cuatro power-ups, como chapitas circulares.
+   *
+   * Cada uno tiene color propio y un ícono blanco encima: a la velocidad
+   * del juego el color es lo que se lee primero, el ícono confirma.
+   */
+  texPowerUps() {
+    const S = 88;
+    const r = S / 2;
+
+    /** @param {string} clave @param {number} color @param {(g:any)=>void} icono */
+    const chapita = (clave, color, icono) => {
+      const g = this.g();
+      // Halo
+      g.fillStyle(color, 0.28);
+      g.fillCircle(r, r, r);
+      // Disco
+      g.fillStyle(color, 1);
+      g.fillCircle(r, r, r - 8);
+      // Brillo superior, para que no se vea plano
+      g.fillStyle(0xffffff, 0.22);
+      g.fillEllipse(r, r - 12, S - 34, 22);
+      // Aro
+      g.lineStyle(3, 0xffffff, 0.85);
+      g.strokeCircle(r, r, r - 8);
+      icono(g);
+      g.generateTexture(clave, S, S);
+      g.destroy();
+    };
+
+    // Cucurucho doble: dos conitos juntos.
+    chapita('tex-pu-doble', HEX.dorado, (g) => {
+      g.fillStyle(0xffffff, 1);
+      for (const cx of [r - 11, r + 11]) {
+        g.fillTriangle(cx - 8, r - 2, cx + 8, r - 2, cx, r + 18);
+        g.fillCircle(cx, r - 6, 9);
+      }
+    });
+
+    // Turbo: rayo.
+    chapita('tex-pu-turbo', HEX.celeste, (g) => {
+      g.fillStyle(0xffffff, 1);
+      g.fillPoints(
+        [
+          { x: r + 8, y: r - 22 },
+          { x: r - 12, y: r + 4 },
+          { x: r - 1, y: r + 4 },
+          { x: r - 8, y: r + 22 },
+          { x: r + 13, y: r - 5 },
+          { x: r + 2, y: r - 5 },
+        ],
+        true,
+      );
+    });
+
+    // Imán: herradura.
+    chapita('tex-pu-iman', HEX.rojo, (g) => {
+      g.lineStyle(9, 0xffffff, 1);
+      g.beginPath();
+      g.arc(r, r + 2, 15, Math.PI, 0, false);
+      g.strokePath();
+      g.fillStyle(0xffffff, 1);
+      g.fillRect(r - 20, r + 2, 9, 16);
+      g.fillRect(r + 11, r + 2, 9, 16);
+      g.fillStyle(0x222222, 1);
+      g.fillRect(r - 20, r + 13, 9, 6);
+      g.fillRect(r + 11, r + 13, 9, 6);
+    });
+
+    // Escudo de frío: copo de nieve.
+    chapita('tex-pu-escudo', HEX.azulClaro, (g) => {
+      g.lineStyle(5, 0xffffff, 1);
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        g.beginPath();
+        g.moveTo(r, r);
+        g.lineTo(r + Math.cos(a) * 20, r + Math.sin(a) * 20);
+        g.strokePath();
+        // ramitas
+        g.beginPath();
+        g.moveTo(r + Math.cos(a) * 12, r + Math.sin(a) * 12);
+        g.lineTo(r + Math.cos(a + 0.5) * 18, r + Math.sin(a + 0.5) * 18);
+        g.strokePath();
+      }
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // Fuegos artificiales
+  // ------------------------------------------------------------------
+
+  /** Cartelito de aviso que anuncia el cohete antes de que entre. */
+  texAviso() {
+    const S = 76;
+    const g = this.g();
+
+    g.fillStyle(HEX.rojo, 1);
+    g.fillTriangle(S / 2, 6, S - 6, S - 10, 6, S - 10);
+    g.fillStyle(0xffffff, 1);
+    g.fillRoundedRect(S / 2 - 4, 24, 8, 24, 4);
+    g.fillCircle(S / 2, 58, 5);
+
+    g.generateTexture('tex-aviso', S, S);
+    g.destroy();
+  }
+
+  /** Cohete de fuegos artificiales, apuntando a la derecha. */
+  texCohete() {
+    const W = 92;
+    const H = 34;
+    const g = this.g();
+
+    g.fillStyle(0xe8e8f0, 1);
+    g.fillRoundedRect(8, 9, 62, 16, 8);
+    g.fillStyle(HEX.rojo, 1);
+    g.fillTriangle(66, 4, 92, 17, 66, 30);
+    g.fillStyle(HEX.azul, 1);
+    g.fillTriangle(8, 9, 8, 25, 0, 17);
+    g.fillStyle(HEX.dorado, 1);
+    g.fillRect(28, 9, 8, 16);
+
+    g.generateTexture('tex-cohete', W, H);
     g.destroy();
   }
 

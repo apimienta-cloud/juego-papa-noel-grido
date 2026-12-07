@@ -156,7 +156,24 @@ def productos() -> None:
 # 2. Piezas que no existen en los materiales y generamos nosotros
 # --------------------------------------------------------------------------
 
-def mochila_freezer() -> None:
+# (cuerpo, franja) de cada skin de mochila.
+SKINS = {
+    "clasica": (AZUL, ROJO_SONRISA),
+    "roja": (ROJO, BLANCO),
+    "verano": ((0, 150, 190), BLANCO),
+    "dorada": ((226, 164, 18), (120, 60, 0)),
+    "celeste": ((90, 160, 220), BLANCO),
+}
+
+
+def mochilas() -> None:
+    """Las mochilas-freezer, una por skin desbloqueable."""
+    print("\nGenerados")
+    for nombre, (cuerpo, franja) in SKINS.items():
+        mochila_freezer(nombre, cuerpo, franja)
+
+
+def mochila_freezer(nombre: str, cuerpo, franja) -> None:
     """La mochila-freezer con la que vuela Papa Noel.
 
     No esta en los materiales de marca: es una pieza nueva de este juego.
@@ -164,7 +181,6 @@ def mochila_freezer() -> None:
     el render definitivo del disenador sin tocar nada del juego: alcanza
     con dejar un PNG/WebP con este mismo nombre y proporcion.
     """
-    print("\nGenerados")
     W, H = 200, 300
     im = Image.new("RGBA", (W * 4, H * 4), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
@@ -175,13 +191,13 @@ def mochila_freezer() -> None:
                             fill=relleno, outline=borde, width=grosor * s)
 
     # cuerpo
-    rr((24, 36, 176, 238), 24, AZUL + (255,))
+    rr((24, 36, 176, 238), 24, tuple(cuerpo) + (255,))
     # tapa
     rr((14, 14, 186, 66), 16, BLANCO + (255,))
     # ventanita escarchada
     rr((48, 84, 152, 132), 14, (210, 235, 255, 255))
-    # franja roja de la sonrisa Grido
-    rr((40, 156, 160, 180), 12, ROJO_SONRISA + (255,))
+    # franja de la sonrisa Grido
+    rr((40, 156, 160, 180), 12, tuple(franja) + (255,))
     # toberas por donde sale el aire frio
     for cx in (62, 138):
         d.ellipse([(cx - 26) * s, 222 * s, (cx + 26) * s, 274 * s],
@@ -190,7 +206,7 @@ def mochila_freezer() -> None:
                   fill=CELESTE + (255,))
 
     im = im.resize((W, H), Image.LANCZOS)
-    guardar(im, "mochila-freezer.webp", calidad=95)
+    guardar(im, f"mochila-{nombre}.webp", calidad=95)
 
 
 def copo() -> None:
@@ -264,7 +280,7 @@ def main() -> int:
     cono()
     decorados()
     productos()
-    mochila_freezer()
+    mochilas()
     copo()
     fuentes()
 

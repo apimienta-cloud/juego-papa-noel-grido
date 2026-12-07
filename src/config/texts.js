@@ -16,14 +16,23 @@ export const T = {
   menuRanking: 'Ranking',
   menuSonido: 'Sonido',
   menuBajada: 'Repartí conitos Grido\nen los 19 departamentos',
+  menuSkins: 'Mochilas',
+  menuMisiones: 'Misiones',
+  menuOpciones: 'Opciones',
 
   // --- tutorial ---
+  tutTitulo: 'Cómo se juega',
   tutVolar: 'Mantené apretado\npara subir',
   tutSoltar: 'Soltá para bajar',
   tutTirar: 'Tocá acá para\ntirar el cono',
   tutDerretido: 'Ojo con el calor:\ncada entrega lo baja',
   tutEmpezar: '¡Dale!',
   tutSaltear: 'Saltear',
+  tutPaso: (n, total) => `${n} de ${total}`,
+  tutSiguiente: 'Siguiente',
+  tutIzquierda: 'Mitad izquierda',
+  tutDerecha: 'Mitad derecha',
+  tutDesktop: 'En computadora: espacio para volar, Enter para tirar',
 
   // --- HUD ---
   hudPuntos: 'PUNTOS',
@@ -39,6 +48,50 @@ export const T = {
   sinConos: '¡Te quedaste sin conos!',
   recargaConos: '+Conos',
 
+  // --- power-ups ---
+  puDoble: 'Cucurucho doble',
+  puDobleAyuda: 'Cada entrega vale doble',
+  puTurbo: 'Turbo del reno',
+  puTurboAyuda: 'Volás rápido y nada te toca',
+  puIman: 'Imán',
+  puImanAyuda: 'Los conitos vienen solos',
+  puEscudo: 'Escudo de frío',
+  puEscudoAyuda: 'Aguantás un choque',
+  escudoAguanto: '¡Te salvó el escudo!',
+
+  // --- misiones ---
+  misionesTitulo: 'Misiones de hoy',
+  misionesBajada: 'Se renuevan todos los días a medianoche',
+  misionesPremio: (n) => `+${n} conitos`,
+  misionesCompleta: '¡Lista!',
+  misionesProgreso: (hecho, meta) => `${hecho} / ${meta}`,
+  misionCumplida: '¡Misión cumplida!',
+
+  // --- mochilas / skins ---
+  skinsTitulo: 'Tu mochila',
+  skinsBajada: 'Juntá conitos dorados para desbloquear',
+  skinsElegir: 'Elegir',
+  skinsElegida: 'En uso',
+  skinsComprar: (precio) => `${precio} conitos`,
+  skinsSinConitos: 'Te faltan conitos',
+  skinsLogro: 'Completá los 19 departamentos',
+  skinsConitos: (n) => `${n} conitos`,
+
+  // --- logros ---
+  logroLos19: '¡Completaste los 19 departamentos!',
+  logroLos19Premio: 'Desbloqueaste la mochila celeste',
+
+  // --- opciones / accesibilidad ---
+  opcionesTitulo: 'Opciones',
+  opcSonido: 'Música y efectos',
+  opcEfectos: 'Efectos reducidos',
+  opcEfectosAyuda: 'Menos partículas y sacudidas',
+  opcVibracion: 'Vibración',
+  opcVibracionAyuda: 'Sólo en Android',
+  opcVolver: 'Volver',
+  opcSi: 'Sí',
+  opcNo: 'No',
+
   // --- fin de partida ---
   finChoque: 'Te estrellaste',
   finDerretido: 'Se te derritió todo',
@@ -48,6 +101,8 @@ export const T = {
   finRecordNuevo: '¡Récord nuevo!',
   finDepartamentos: (n) => `${n} de 19 departamentos`,
   finEntregas: (n) => `${n} entregas`,
+  finMapa: 'Tu recorrido',
+  finConitos: (n) => `+${n} conitos`,
   finDeNuevo: 'JUGAR DE NUEVO',
   finCompartir: 'Compartir',
   finMenu: 'Menú',

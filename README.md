@@ -8,7 +8,7 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 
 ---
 
-## Estado: fase 1 (prototipo jugable)
+## Estado: fase 2 (juego completo)
 
 **Listo**
 
@@ -17,10 +17,18 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 - Entrega de conos con trayectoria parabólica y zonas perfecta / buena / errada
 - Barra de calor (derretido) como reloj de la partida
 - Combos, puntaje, stock de conos y recargas
-- Conitos dorados
+- Conitos dorados como moneda del juego
 - Cinco obstáculos: chimenea, antena, globo, gaviota y nube
+- Fuegos artificiales con aviso previo, cohete y explosión
+- Cuatro power-ups: cucurucho doble, turbo del reno, imán y escudo de frío
 - Recorrido por departamentos con cartel de barrio en cada local
-- Pantallas de carga, menú, juego, pausa y fin de partida
+- Mapa de Uruguay con la colección de departamentos y logro por completar los 19
+- Cinco mochilas desbloqueables (cuatro con conitos, una por logro)
+- Tres misiones diarias, iguales para todos, que se renuevan a medianoche
+- Música y efectos sintetizados con WebAudio (cero kB de descarga)
+- Tutorial de cuatro pasos, salteable, que se muestra una sola vez
+- Opciones de accesibilidad: sonido, efectos reducidos y vibración
+- Pantallas de carga, menú, tutorial, juego, pausa, fin de partida, mochilas, misiones y opciones
 - Progreso en localStorage con fallback en memoria
 - Arte de marca real (no placeholders): personaje oficial, logo, guirnalda, árbol y tipografía Gotham Rounded
 
@@ -28,7 +36,6 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 
 | Fase | Qué falta |
 |---|---|
-| 2 | Power-ups, fuegos artificiales, tutorial interactivo, mapa de Uruguay, skins, misiones diarias, audio |
 | 3 | Backend en Apps Script, cupón único, formulario, antitrampa, ranking semanal |
 | 4 | Imagen para Stories, Web Share API, Meta Pixel, GA4, Open Graph, consentimiento, legales |
 | 5 | Arte final (mochila-freezer definitiva, animaciones) |
@@ -87,6 +94,9 @@ Todo lo configurable vive en tres archivos y nadie debería tener que entrar a l
 | `src/config/brand.js` | Colores, tipografías y nombres de archivos de assets |
 | `src/config/texts.js` | Todos los textos, en español rioplatense (voseo) |
 | `src/data/sucursales.json` | Lista de sucursales (hoy son datos de ejemplo) |
+| `src/services/misiones.js` | Catálogo de misiones diarias y cuántos conitos paga cada una |
+| `src/services/skins.js` | Mochilas desbloqueables y su precio en conitos |
+| `src/data/departamentos.js` | Posiciones de los 19 departamentos en el mapa esquemático |
 
 ### Ajustar la duración de la partida
 
@@ -106,6 +116,19 @@ Pisá `src/data/sucursales.json` con la lista real y rebuildeá. El formato es:
 ```
 
 El juego sólo usa `nombre` (lo que se lee en el cartel del local) y `departamento`. `direccion`, `lat` y `lng` quedan reservados para el buscador de locales de la fase 4.
+
+### Ajustar power-ups y misiones
+
+Las duraciones y la frecuencia de los power-ups están en `POWERUPS` dentro de
+`src/config/config.js`; los fuegos artificiales, en `FUEGOS` (ahí se toca
+cuánto dura el aviso antes de que entre el cohete, que es el número más
+sensible: menos de un segundo se siente injusto).
+
+Las misiones son un catálogo en `src/services/misiones.js`. Cada una declara
+`metas` (tres niveles de dificultad) y un `modo`: `suma` acumula a lo largo
+del día, `max` se queda con el mejor valor de una sola partida. Las tres del
+día se eligen con una semilla derivada de la fecha, así que son **las mismas
+para todos los jugadores**, que es lo que permite comunicarlas en redes.
 
 ### Reemplazar assets
 

@@ -143,6 +143,44 @@ export const HITBOX = {
   pickup: 1.25, // al revés: los pickups perdonan y se agarran fácil
 };
 
+/**
+ * Power-ups. Las duraciones están en segundos.
+ *
+ * Criterio: que se sientan, pero que no resuelvan la partida. El turbo es
+ * el más corto justamente porque es el más poderoso (te hace invencible).
+ */
+export const POWERUPS = {
+  /** Segundos entre apariciones. Baja con la dificultad. */
+  cadaInicial: 13,
+  cadaFinal: 9,
+
+  doble: { duracion: 8 },
+  turbo: { duracion: 4.5, multiplicadorVelocidad: 2.1 },
+  iman: { duracion: 9, radio: 330, fuerza: 1100 },
+  escudo: { duracion: 11 },
+};
+
+/**
+ * Fuegos artificiales.
+ *
+ * Avisan antes de explotar, como corresponde: si un obstáculo te mata sin
+ * que lo pudieras ver venir, el jugador siente que el juego hizo trampa.
+ */
+export const FUEGOS = {
+  /** Segundos de aviso antes de que el cohete entre a pantalla. */
+  aviso: 1.3,
+  /** Velocidad del cohete, en px/s, sumada al scroll. */
+  velocidad: 640,
+  /** Radio de la explosión. */
+  radioExplosion: 115,
+  /** Cuánto dura la explosión siendo peligrosa, en segundos. */
+  duracionExplosion: 0.45,
+  /** Desde qué segundo de partida pueden aparecer. */
+  desdeSegundo: 22,
+  cadaInicial: 11,
+  cadaFinal: 6,
+};
+
 /** Cupón de 10%. El código lo genera el backend, nunca el frontend. */
 export const CUPON = {
   /** Puntaje mínimo para desbloquearlo. Alcanzable en 1 a 3 partidas. */
