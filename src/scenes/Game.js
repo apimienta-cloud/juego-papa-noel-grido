@@ -24,7 +24,7 @@ import { iniciarPartida } from '../services/api.js';
 import Player from '../objects/Player.js';
 import Cone from '../objects/Cone.js';
 import Branch from '../objects/Branch.js';
-import Obstacle, { TIPOS, tiposDisponibles } from '../objects/Obstacle.js';
+import Obstacle, { TIPOS, tiposDisponibles, elegirTipo } from '../objects/Obstacle.js';
 import Pickup from '../objects/Pickup.js';
 import PowerUp, { TIPOS_PU } from '../objects/PowerUp.js';
 import Firework from '../objects/Firework.js';
@@ -192,7 +192,9 @@ export default class Game extends Phaser.Scene {
   }
 
   construirMundo() {
-    this.jugador = new Player(this, 190, this.alto * 0.42, getSkinElegida().textura);
+    // x = 160 sobre 720 es el 22% del ancho: el personaje va en el primer
+    // cuarto de pantalla para que se vea lo que viene con tiempo.
+    this.jugador = new Player(this, 160, this.alto * 0.42, getSkinElegida().textura);
 
     this.conosGrupo = this.physics.add.group({
       classType: Cone,
@@ -534,14 +536,14 @@ export default class Game extends Phaser.Scene {
 
   spawnObstaculo() {
     const candidatos = tiposDisponibles(this.tiempo);
-    let tipo = Phaser.Utils.Array.GetRandom(candidatos);
+    let tipo = elegirTipo(candidatos);
 
     // Si justo hay una sucursal llegando, no ponemos una antena encima:
     // tapar el objetivo con algo que te mata no es dificultad, es bronca.
     const x = this.ancho + 120;
     if (TIPOS[tipo].anclaje === 'suelo' && x < (this.xLibreHasta ?? -1)) {
       const aereos = candidatos.filter((t) => TIPOS[t].anclaje === 'aire');
-      if (aereos.length) tipo = Phaser.Utils.Array.GetRandom(aereos);
+      if (aereos.length) tipo = elegirTipo(aereos);
       else return;
     }
 

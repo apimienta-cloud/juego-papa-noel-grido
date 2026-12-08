@@ -109,18 +109,60 @@ def personaje() -> None:
     guardar(alto_a(hot, 420), "pn-hot.webp")
 
 
-def cono() -> None:
-    """Recorta el cono que el personaje tiene en la mano en 'PN - SALTANDO'.
+def conservadora() -> None:
+    """La conservadora Grido: lo que Papa Noel tira a las sucursales.
 
-    Es el mismo helado que reparte en el juego, asi que usarlo mantiene
-    coherencia total con el personaje en vez de dibujar uno aparte.
+    Antes se tiraba el mismo cucurucho que el personaje lleva en la mano.
+    Grido pidio cambiarlo por una conservadora cerrada con el logo, y
+    tiene razon por dos motivos: a 50 px el cucurucho se confundia con
+    las bochas de la estela, y una caja cerrada se lee como "entrega".
+
+    La etiqueta es el logo real recortado del material de marca, no un
+    dibujo parecido: es lo unico de esta pieza que la gente reconoce.
     """
-    print("\nCono")
-    fuente = abrir(DRIVE / "PN - SALTANDO.png")  # 3040 x 5376
-    # Caja generosa alrededor del helado, cortando antes de la mano.
-    caja = (2230, 560, 2960, 1380)
-    helado = recortar_alpha(fuente.crop(caja))
-    guardar(alto_a(helado, 128), "cono.webp", calidad=92)
+    print("")
+    print("Conservadora")
+    W, H = 128, 112
+    e = 4  # supersampling
+    im = Image.new("RGBA", (W * e, H * e), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+
+    def rr(caja, radio, relleno=None, borde=None, grosor=0):
+        d.rounded_rectangle([c * e for c in caja], radius=radio * e,
+                            fill=relleno, outline=borde, width=grosor * e)
+
+    # Manija, atras de la tapa.
+    d.rounded_rectangle([52 * e, 6 * e, 76 * e, 26 * e], radius=9 * e,
+                        outline=AZUL + (255,), width=6 * e)
+
+    # Cuerpo blanco. Ocupa casi todo: la conservadora tiene que leerse
+    # blanca, que es como son las de Grido en la calle.
+    rr((8, 34, 120, 104), 11, relleno=BLANCO + (255,), borde=AZUL + (255,), grosor=5)
+    # Sombra abajo, para que no sea una mancha plana.
+    rr((14, 90, 114, 100), 5, relleno=(224, 231, 240, 255))
+
+    # Tapa azul.
+    rr((4, 18, 124, 42), 9, relleno=AZUL + (255,), borde=AZUL + (255,), grosor=4)
+    # Filo claro de la tapa: le da volumen.
+    d.line([9 * e, 23 * e, 119 * e, 23 * e], fill=(104, 96, 214, 255), width=4 * e)
+
+    # Etiqueta: el logo de marca recortado, chico y centrado. Grande
+    # tapaba la caja entera y la conservadora se leía azul.
+    logo = abrir(SRC / "Logo_200x200.png").convert("RGBA")
+    lado = 38 * e
+    logo = logo.resize((lado, lado), Image.LANCZOS)
+    mascara = Image.new("L", (lado, lado), 0)
+    ImageDraw.Draw(mascara).rounded_rectangle([0, 0, lado - 1, lado - 1],
+                                              radius=8 * e, fill=255)
+    im.paste(logo, (45 * e, 50 * e), mascara)
+
+    # Cierres laterales: el detalle que dice "esto está cerrado".
+    for cx in (22, 106):
+        rr((cx - 6, 54, cx + 6, 68), 3, relleno=(224, 231, 240, 255),
+           borde=AZUL + (255,), grosor=4)
+
+    im = im.resize((W, H), Image.LANCZOS)
+    guardar(im, "conservadora.webp", calidad=92)
 
 
 def decorados() -> None:
@@ -166,54 +208,59 @@ def productos() -> None:
 # Las cinco mochilas. Cada una define el color del marco y el del panel
 # de hielo. Los valores por defecto (clasica) estan sampleados del freezer
 # real que aparece en "PN - SALIENDO FREEZER.png".
+# Cada skin es un par de sabores. `bochas` son las dos bolas de cada
+# cucurucho (la de abajo y la de arriba), `trim` el color del borde y de
+# la montura, y `correa` las cintas que lo sujetan a la espalda.
 SKINS = {
-    "clasica": {"trim": (32, 82, 160), "panel": ((201, 232, 246), (143, 207, 232)), "correa": (36, 50, 94)},
-    "roja":    {"trim": (206, 0, 55),  "panel": ((255, 228, 228), (247, 184, 184)), "correa": (92, 14, 24)},
-    "verano":  {"trim": (0, 160, 190), "panel": ((214, 248, 245), (140, 222, 220)), "correa": (10, 70, 84)},
-    "dorada":  {"trim": (200, 146, 16), "panel": ((255, 242, 206), (247, 213, 130)), "correa": (92, 62, 8)},
-    "celeste": {"trim": (90, 180, 240), "panel": ((226, 244, 255), (176, 220, 248)), "correa": (28, 74, 118)},
+    "clasica": {
+        "trim": (32, 82, 160), "correa": (36, 50, 94),
+        "bochas": ((255, 243, 214), (122, 72, 40)),    # crema y chocolate
+    },
+    "roja": {
+        "trim": (206, 0, 55), "correa": (92, 14, 24),
+        "bochas": ((247, 150, 170), (255, 243, 224)),  # frutilla y crema
+    },
+    "verano": {
+        "trim": (0, 160, 190), "correa": (10, 70, 84),
+        "bochas": ((226, 238, 130), (255, 182, 92)),   # limon y naranja
+    },
+    "dorada": {
+        "trim": (200, 146, 16), "correa": (92, 62, 8),
+        "bochas": ((214, 160, 74), (255, 232, 170)),   # dulce de leche
+    },
+    "celeste": {
+        "trim": (90, 180, 240), "correa": (28, 74, 118),
+        "bochas": ((178, 234, 216), (255, 246, 232)),  # menta y crema
+    },
 }
 
-BLANCO_CARCASA = (254, 254, 253)
-GRIS_CARCASA = (205, 217, 222)
-
+# La galleta del cucurucho. Es la misma en todas las skins: lo que cambia
+# es el helado.
+GALLETA = (214, 158, 92)
+GALLETA_OSCURA = (176, 119, 58)
 
 def mochilas() -> None:
-    """Las mochilas-freezer, una por skin desbloqueable."""
+    """Los jetpacks de cucuruchos, uno por skin desbloqueable."""
     print("\nMochilas")
     for nombre, cfg in SKINS.items():
         mochila_freezer(nombre, cfg)
 
 
-def _mascara_rr(tam, caja, radio):
-    """Mascara en L de un rectangulo redondeado."""
-    m = Image.new("L", tam, 0)
-    ImageDraw.Draw(m).rounded_rectangle(caja, radius=radio, fill=255)
-    return m
-
-
-def _degrade_vertical(tam, arriba, abajo):
-    """Imagen RGB con un degrade vertical de `arriba` a `abajo`."""
-    g = Image.new("RGB", (1, tam[1]))
-    pix = g.load()
-    for y in range(tam[1]):
-        t = y / max(1, tam[1] - 1)
-        pix[0, y] = tuple(round(arriba[i] + (abajo[i] - arriba[i]) * t) for i in range(3))
-    return g.resize(tam, Image.BILINEAR)
-
-
 def mochila_freezer(nombre: str, cfg) -> None:
-    """La mochila-freezer con la que vuela Papa Noel.
+    """El jetpack de cucuruchos con el que vuela Papa Noel.
 
-    No esta en los materiales de marca: es la unica pieza creada para este
-    juego. Pero no es inventada: reproduce el freezer Grido que aparece en
-    "PN - SALIENDO FREEZER.png" —carcasa blanca, marco azul, panel de hielo
-    hundido con molduras concentricas y manija— para que se lea como un
-    freezer de la marca y no como una caja generica.
+    Son dos cucuruchos de dos bochas cada uno, montados en la espalda con
+    la galleta apuntando para abajo: por ahi salen las bochas chiquitas
+    que hacen de propulsion. Nada de fuego —lo pidio Grido explicitamente,
+    y ademas un helado que escupe llamas es una contradiccion de marca.
 
     Se dibuja por codigo a proposito: si manana llega el render definitivo
     del disenador, alcanza con dejar un WebP con este mismo nombre y esta
     misma proporcion y el juego no se entera.
+
+    El archivo se sigue llamando `mochila-*` porque para el jugador esto
+    es su mochila, y renombrarlo arrastraria las skins, el guardado y la
+    pantalla de seleccion sin que nadie vea la diferencia.
     """
     W, H = 200, 300
     s = 4  # supersampling
@@ -221,86 +268,77 @@ def mochila_freezer(nombre: str, cfg) -> None:
     d = ImageDraw.Draw(im)
 
     trim = tuple(cfg["trim"])
-    panel_a, panel_b = cfg["panel"]
     correa = tuple(cfg["correa"])
+    bocha_baja, bocha_alta = (tuple(c) for c in cfg["bochas"])
 
-    def rr(caja, radio, relleno=None, borde=None, grosor=0):
-        d.rounded_rectangle([c * s for c in caja], radius=radio * s,
-                            fill=relleno, outline=borde, width=grosor * s)
+    def circulo(cx, cy, r, relleno, borde=None, grosor=0):
+        d.ellipse([(cx - r) * s, (cy - r) * s, (cx + r) * s, (cy + r) * s],
+                  fill=relleno, outline=borde, width=grosor * s)
 
-    # --- correas, detras de todo: asoman por arriba de la carcasa ---
-    # Van en diagonal hacia afuera, como una mochila puesta de verdad; dos
-    # rectangulos verticales se leian como antenas.
+    def bola(cx, cy, r, color):
+        """Una bocha: el color, un borde mas oscuro y un brillo arriba."""
+        oscuro = tuple(max(0, int(c * 0.72)) for c in color)
+        circulo(cx, cy, r, color + (255,), oscuro + (255,), 2)
+        # Lengueta de brillo arriba a la izquierda.
+        claro = tuple(min(255, int(c + (255 - c) * 0.55)) for c in color)
+        d.ellipse([(cx - r * 0.55) * s, (cy - r * 0.68) * s,
+                   (cx + r * 0.05) * s, (cy - r * 0.18) * s], fill=claro + (210,))
+
+    # --- correas, detras de todo ---
     claro = tuple(min(255, c + 38) for c in correa)
     for espejo in (False, True):
-        pts = [(26, 0), (62, 0), (80, 96), (56, 96)]
+        pts = [(30, 8), (64, 8), (82, 104), (58, 104)]
         if espejo:
             pts = [(W - x, y) for x, y in pts]
         d.polygon([(x * s, y * s) for x, y in pts], fill=correa + (255,))
-        # hebilla
-        hx = 52 if not espejo else W - 70
-        rr((hx, 52, hx + 18, 70), 4, claro + (255,))
+        hx = 54 if not espejo else W - 72
+        d.rounded_rectangle([hx * s, 58 * s, (hx + 18) * s, 76 * s],
+                            radius=4 * s, fill=claro + (255,))
 
-    # --- toberas, antes de la carcasa: asi solo asoma la boca y no se leen
-    # como ruedas, que era el problema de dibujarlas enteras por delante ---
+    # --- montura: la pieza que une los dos cucuruchos a la espalda ---
+    d.rounded_rectangle([34 * s, 92 * s, 166 * s, 136 * s], radius=18 * s,
+                        fill=(250, 250, 248, 255), outline=trim + (255,), width=6 * s)
+    # Sonrisa Grido en la montura, que es la unica superficie lisa.
+    d.arc([76 * s, 100 * s, 124 * s, 130 * s], start=14, end=166,
+          fill=trim + (255,), width=5 * s)
+
+    # --- los dos cucuruchos, colgando de la montura ---
     for cx in (58, 142):
-        # Trapecio que se abre hacia abajo. Redondas se leian como ruedas,
-        # y entonces la mochila parecia un carrito.
-        d.polygon([((cx - 22) * s, 244 * s), ((cx + 22) * s, 244 * s),
-                   ((cx + 30) * s, 290 * s), ((cx - 30) * s, 290 * s)],
-                  fill=(142, 156, 178, 255))
-        d.polygon([((cx - 26) * s, 276 * s), ((cx + 26) * s, 276 * s),
-                   ((cx + 30) * s, 291 * s), ((cx - 30) * s, 291 * s)],
-                  fill=(96, 110, 134, 255))
-        d.ellipse([(cx - 27) * s, 283 * s, (cx + 27) * s, 299 * s], fill=trim + (255,))
-        d.ellipse([(cx - 17) * s, 286 * s, (cx + 17) * s, 296 * s], fill=(214, 240, 255, 235))
+        # Cuello que baja de la montura hasta el helado.
+        d.rounded_rectangle([(cx - 9) * s, 128 * s, (cx + 9) * s, 150 * s],
+                            radius=5 * s, fill=trim + (255,))
 
-    # --- carcasa blanca con degrade ---
-    caja_shell = (12, 22, 188, 268)
-    shell = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    grad = _degrade_vertical(im.size, BLANCO_CARCASA, GRIS_CARCASA).convert("RGBA")
-    shell.paste(grad, (0, 0), _mascara_rr(im.size, [c * s for c in caja_shell], 30 * s))
-    im.alpha_composite(shell)
-    rr(caja_shell, 30, borde=trim + (255,), grosor=7)
+        # Galleta: triangulo con la punta abajo. Va antes que las bochas
+        # para que el helado se apoye encima, como en un cucurucho real.
+        tope_y, punta_y, ancho = 198, 292, 29
+        d.polygon([((cx - ancho) * s, tope_y * s),
+                   ((cx + ancho) * s, tope_y * s),
+                   (cx * s, punta_y * s)], fill=GALLETA + (255,))
 
-    # --- tapa: el freezer real tiene la tapa separada por una moldura ---
-    rr((12, 22, 188, 76), 30, borde=trim + (255,), grosor=6)
+        # Rombos de la galleta, recortados contra el triangulo.
+        rejilla = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        dr = ImageDraw.Draw(rejilla)
+        for k in range(-7, 8):
+            dr.line([((cx + k * 9) * s, tope_y * s),
+                     ((cx + k * 9 + 34) * s, punta_y * s)],
+                    fill=GALLETA_OSCURA + (160,), width=2 * s)
+            dr.line([((cx + k * 9) * s, tope_y * s),
+                     ((cx + k * 9 - 34) * s, punta_y * s)],
+                    fill=GALLETA_OSCURA + (160,), width=2 * s)
+        mascara = Image.new("L", im.size, 0)
+        ImageDraw.Draw(mascara).polygon(
+            [((cx - ancho) * s, tope_y * s), ((cx + ancho) * s, tope_y * s),
+             (cx * s, punta_y * s)], fill=255)
+        im.alpha_composite(Image.composite(
+            rejilla, Image.new("RGBA", im.size, (0, 0, 0, 0)), mascara))
 
-    # --- marco interior ---
-    rr((32, 94, 168, 216), 22, borde=trim + (255,), grosor=6)
+        # Borde de la boca de la galleta.
+        d.line([((cx - ancho) * s, tope_y * s), ((cx + ancho) * s, tope_y * s)],
+               fill=GALLETA_OSCURA + (255,), width=3 * s)
 
-    # --- panel de hielo hundido ---
-    caja_panel = (40, 102, 160, 208)
-    hielo = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    grad = _degrade_vertical(im.size, panel_a, panel_b).convert("RGBA")
-    hielo.paste(grad, (0, 0), _mascara_rr(im.size, [c * s for c in caja_panel], 16 * s))
-    im.alpha_composite(hielo)
-
-    # molduras concentricas, como las del freezer de verdad
-    for inset, alpha in ((9, 150), (18, 90)):
-        rr((caja_panel[0] + inset, caja_panel[1] + inset,
-            caja_panel[2] - inset, caja_panel[3] - inset),
-           max(4, 16 - inset), borde=(255, 255, 255, alpha), grosor=2)
-
-    # --- la sonrisa Grido sobre el panel ---
-    d.arc([64 * s, 140 * s, 136 * s, 192 * s], start=12, end=168,
-          fill=trim + (255,), width=7 * s)
-
-    # --- manija ---
-    rr((74, 232, 126, 254), 11, relleno=BLANCO_CARCASA + (255,), borde=trim + (255,), grosor=4)
-
-    # --- brillo diagonal sobre la carcasa ---
-    brillo = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    ImageDraw.Draw(brillo).polygon(
-        [(30 * s, 268 * s), (96 * s, 22 * s), (130 * s, 22 * s), (64 * s, 268 * s)],
-        fill=(255, 255, 255, 46),
-    )
-    brillo.putalpha(Image.composite(
-        brillo.getchannel("A"),
-        Image.new("L", im.size, 0),
-        _mascara_rr(im.size, [c * s for c in caja_shell], 30 * s),
-    ))
-    im.alpha_composite(brillo)
+        # Las dos bochas: la de abajo desborda la galleta, como en la vida.
+        bola(cx, 192, 31, bocha_baja)
+        bola(cx, 158, 25, bocha_alta)
 
     im = im.resize((W, H), Image.LANCZOS)
     guardar(im, f"mochila-{nombre}.webp", calidad=95)
@@ -327,28 +365,12 @@ def sucursal() -> None:
     guardar(ancho_a(caja, 380), "sucursal.webp", calidad=90)
 
 
-def copo() -> None:
-    """Particula de aire frio que sale de la mochila."""
-    W = 64
-    im = Image.new("RGBA", (W * 4, W * 4), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    c = W * 2
-    for r, color in ((30, (255, 255, 255, 60)), (20, (190, 230, 255, 140)),
-                     (11, (255, 255, 255, 235))):
-        d.ellipse([c - r * 4, c - r * 4, c + r * 4, c + r * 4], fill=color)
-    guardar(im.resize((W, W), Image.LANCZOS), "copo.webp", calidad=92)
-
-
-# --------------------------------------------------------------------------
-# 3. Tipografia
-# --------------------------------------------------------------------------
-
 CARACTERES = (
     "abcdefghijklmnopqrstuvwxyz"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     "0123456789"
     "áéíóúüñÁÉÍÓÚÜÑ"
-    " .,:;!¡?¿'\"()[]{}-–—_/\\|@#%&*+=<>°ªº$"
+    " .,:;!¡?¿'\"()[]{}-–—_/\|@#%&*+=<>°ªº$"
 )
 
 
@@ -460,12 +482,11 @@ def main() -> int:
 
     OUT.mkdir(parents=True, exist_ok=True)
     personaje()
-    cono()
+    conservadora()
     decorados()
     productos()
     mochilas()
     sucursal()
-    copo()
     og()
     fuentes()
 

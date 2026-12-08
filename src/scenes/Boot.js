@@ -33,6 +33,7 @@ export default class Boot extends Phaser.Scene {
     this.texCohete();
     this.texBrillo();
     this.texGota();
+    this.texBocha();
     this.texPixel();
 
     this.scene.start('Preload');
@@ -129,6 +130,27 @@ export default class Boot extends Phaser.Scene {
     g.fillStyle(0xffffff, 0.8);
     g.fillCircle(W / 2 - 2, H - 11, 3);
     g.generateTexture('tex-gota', W, H);
+    g.destroy();
+  }
+
+  /**
+   * Bocha de helado: lo que escupe el jetpack en vez de fuego.
+   *
+   * Grido lo pidió explícitamente y además tiene sentido de marca: un
+   * helado que larga llamas es una contradicción. Se dibuja blanca y el
+   * emisor la tiñe con el color de la skin, así una sola textura sirve
+   * para los cinco jetpacks.
+   */
+  texBocha() {
+    const D = 20;
+    const g = this.g();
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(D / 2, D / 2, D / 2 - 1);
+    // Un brillo arriba a la izquierda, para que se lea como bola y no
+    // como círculo plano.
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(D * 0.36, D * 0.34, D * 0.16);
+    g.generateTexture('tex-bocha', D, D);
     g.destroy();
   }
 

@@ -108,12 +108,18 @@ export const LANZAMIENTO = {
   cadencia: 180,
 };
 
-/** Zona de entrega de cada sucursal, medida desde su centro. */
+/**
+ * Zona de entrega de cada sucursal, medida desde su centro.
+ *
+ * Escaladas junto con la sucursal cuando pasó a ser 50% más grande: si
+ * se dejaban como estaban, el mismo tiro que antes era perfecto pasaba a
+ * ser apenas bueno y el juego se endurecía sin que nadie lo pidiera.
+ */
 export const ENTREGA = {
-  /** Mitad del ancho de la zona perfecta (centro de la puerta). */
-  radioPerfecta: 34,
+  /** Mitad del ancho de la zona perfecta (la ranura del buzón). */
+  radioPerfecta: 51,
   /** Mitad del ancho de la zona buena (el resto del local). */
-  radioBuena: 95,
+  radioBuena: 142,
 };
 
 /** Puntaje. */

@@ -241,7 +241,7 @@ export default class Tutorial extends Phaser.Scene {
 
   /** Cono cayendo en arco, en loop. Se usa en dos pasos. */
   dibujarConoVolando(x0, y0, xDestino) {
-    const cono = this.add.image(x0 + 60, y0 - 10, 'cono').setDisplaySize(34, 40);
+    const cono = this.add.image(x0 + 60, y0 - 10, 'conservadora').setDisplaySize(40, 35);
     this.lienzo.add(cono);
 
     const destino = xDestino ?? x0 + 220;

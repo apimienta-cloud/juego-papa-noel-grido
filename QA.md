@@ -64,12 +64,13 @@ Marcá ✅ / ❌ y anotá el equipo al lado de cada ❌.
 ### Partida
 
 - [ ] Mantener apretada la mitad izquierda hace volar, y se siente inmediato
-- [ ] Tocar la mitad derecha tira un cono
+- [ ] Tocar la mitad derecha tira una conservadora
 - [ ] Se puede **volar y tirar al mismo tiempo** con dos dedos
 - [ ] El FPS promedio no baja de 50 en una partida completa
 - [ ] El **peor 3s** no baja de 30 en ningún momento
 - [ ] Los fuegos artificiales no hacen tirón cuando explotan
 - [ ] El imán con muchos cucuruchos en pantalla no hace tirón
+- [ ] Las bochas del jetpack no hacen tirón volando sostenido
 - [ ] La partida dura entre 60 y 90 segundos jugando normal
 - [ ] Cuando la barra de calor pasa el 75% se nota el aviso sin tener que mirarla
 

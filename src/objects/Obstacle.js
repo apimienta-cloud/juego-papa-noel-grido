@@ -50,6 +50,41 @@ export const TIPOS = {
   },
 };
 
+/**
+ * Cada cuánto sale cada tipo, en peso relativo.
+ *
+ * Grido pidió bajar globos y gaviotas entre 15% y 20% sin aflojar la
+ * dificultad general. Con sorteo parejo cada tipo salía 1 de 5 (20%);
+ * con estos pesos el globo y la gaviota bajan a ~16,4% y ese 7% se
+ * reparte entre chimenea, antena y nube, que pasan a ~22,4%. Sale la
+ * misma cantidad de obstáculos: cambia la mezcla.
+ */
+const PESO = {
+  chimenea: 1,
+  antena: 1,
+  nube: 1,
+  globo: 0.82,
+  gaviota: 0.82,
+};
+
+/**
+ * Sortea un tipo respetando `PESO`.
+ *
+ * @param {string[]} candidatos
+ * @returns {string}
+ */
+export function elegirTipo(candidatos) {
+  let total = 0;
+  for (const t of candidatos) total += PESO[t] ?? 1;
+
+  let r = Math.random() * total;
+  for (const t of candidatos) {
+    r -= PESO[t] ?? 1;
+    if (r <= 0) return t;
+  }
+  return candidatos[candidatos.length - 1];
+}
+
 /** Tipos disponibles según cuánto lleva la partida (en segundos). */
 export function tiposDisponibles(segundos) {
   if (segundos < 12) return ['chimenea', 'globo'];

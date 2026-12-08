@@ -2,13 +2,13 @@
 
 **En línea:** https://apimienta-cloud.github.io/juego-papa-noel-grido/
 
-Endless runner vertical para la campaña de Navidad de **Grido Uruguay**. Papá Noel vuela con una mochila-freezer repartiendo cucuruchos en sucursales de los 19 departamentos, antes de que el calor le derrita todo el stock.
+Endless runner vertical para la campaña de Navidad de **Grido Uruguay**. Papá Noel vuela con un jetpack de cucuruchos abasteciendo las heladerías Grido de los 19 departamentos, antes de que el calor le derrita todo el stock.
 
 Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Facebook.
 
 ---
 
-## Estado: fase 6 (QA, performance y balance)
+## Estado: ajustes pedidos por Grido (diciembre)
 
 **Listo**
 
@@ -62,6 +62,14 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 - En iOS la imagen se muestra a pantalla completa para guardarla a mano, que es el único camino que funciona ahí
 - El alto lógico se recalcula si el webview miente al arrancar, así no quedan franjas negras toda la sesión
 - Checklist de QA en dispositivos reales en [`QA.md`](QA.md)
+
+**Ajustes del documento de Grido** (prioridad Alta del punto 13)
+
+- Papá Noel 30% más chico y corrido al primer cuarto de pantalla: más aire y más campo visual hacia adelante
+- Jetpack de dos cucuruchos de dos bochas cada uno, que escupe bochas de helado hacia abajo y atrás. Sin fuego
+- La conservadora Grido cerrada reemplaza al cucurucho como lo que se tira
+- Sucursales 50% más grandes, con las zonas de entrega escaladas en la misma proporción
+- Globos y gaviotas sorteados con peso, ~18% menos frecuentes, sin cambiar la cantidad total de obstáculos
 
 **Pendiente**
 

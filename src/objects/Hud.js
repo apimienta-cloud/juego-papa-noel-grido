@@ -51,7 +51,7 @@ export default class Hud {
 
     // --- stock de conos ---
     this.iconoCono = scene.add
-      .image(w - 94, 42, 'cono')
+      .image(w - 94, 42, 'conservadora')
       .setDisplaySize(30, 34)
       .setOrigin(0.5);
     this.conos = scene.add
@@ -176,7 +176,7 @@ export default class Hud {
       .setDepth(100);
 
     this.botonCono = this.scene.add
-      .image(x, y, 'cono')
+      .image(x, y, 'conservadora')
       .setDisplaySize(54, 62)
       .setDepth(101);
 

@@ -21,7 +21,7 @@ Los genera `scripts/build_assets.py` (`npm run assets`). Si cambian los original
 | `pn-choque.webp` | 193×320 | `PN - CONFUNDIDO.png` | Pose de choque |
 | `pn-festejo.webp` | 255×420 | `PN - CELEBRANDO.png` | Menú y fin de partida |
 | `pn-hot.webp` | 265×420 | `PN - HOT CON ANTEOJOS.png` | Pose de “se te derritió todo” |
-| `cono.webp` | 112×128 | recorte de `PN - SALTANDO.png` | El cucurucho que se reparte, y el ícono del botón |
+| `conservadora.webp` | 128×112 | dibujada por código + logo de marca | La conservadora que se tira, y el ícono del botón |
 | `arbol.webp` | 169×260 | `ARBOL DE NAVIDAD.png` | Decoración del suelo |
 | `guirnalda.webp` | 760×138 | `Guirnalda de luces…png` | Borde superior del menú |
 | `sucursal.webp` | 380×492 | recorte de `PN CON BUZÓN.png` | El buzón Grido: es la sucursal donde se entrega |
@@ -31,7 +31,7 @@ Los genera `scripts/build_assets.py` (`npm run assets`). Si cambian los original
 | `prod-palito-frutilla.webp` | 184×120 | packshot | Reservado (pickups premium, fase 2) |
 | `prod-palito-naranja.webp` | 142×120 | packshot | Reservado |
 | `prod-bombon.webp` | 124×120 | packshot | Reservado |
-| `mochila-clasica.webp` | 200×300 | dibujada por código | Mochila-freezer, skin por defecto |
+| `mochila-clasica.webp` | 200×300 | dibujada por código | Jetpack de cucuruchos, skin por defecto |
 | `mochila-roja.webp` | 200×300 | dibujada por código | Skin de 150 cucuruchos |
 | `mochila-verano.webp` | 200×300 | dibujada por código | Skin de 300 cucuruchos |
 | `mochila-dorada.webp` | 200×300 | dibujada por código | Skin de 600 cucuruchos |
@@ -79,6 +79,7 @@ Para reemplazar cualquiera por arte final: cargá una imagen con la misma clave 
 | `tex-gaviota` | 96×52 | Obstáculo aéreo, viene más rápido | De frente, silueta clara |
 | `tex-nube` | 230×120 | Obstáculo aéreo, viene más lento | |
 | `tex-conito-dorado` | 52×66 | Moneda del juego | |
+| `tex-bocha` | 20×20 | Bocha que escupe el jetpack | Se dibuja blanca; el emisor la tiñe con los sabores |
 | `tex-gota` | 18×26 | Gota de sudor del freezer | Sale cuando la barra de calor pasa el 72% |
 | `tex-caja-conos` | 84×72 | Recarga de stock | |
 | `tex-estrella` | 8×8 | Estrella de fondo | |

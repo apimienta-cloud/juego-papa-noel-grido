@@ -9,7 +9,11 @@ import { COLOR, estilo } from '../config/brand.js';
  * DPR 2; acá se lo baja al tamaño real de juego. Si cambia el recorte en
  * `scripts/build_assets.py`, hay que actualizar la proporción de abajo.
  */
-const ALTO_LOCAL = 246;
+// +50% sobre los 246 originales, a pedido de Grido: la sucursal es el
+// objetivo del juego y tenía que leerse de lejos. Las zonas de entrega
+// de `config.js` se agrandaron en la misma proporción, así que apuntar
+// cuesta lo mismo que antes: lo que cambia es que ahora se ve.
+const ALTO_LOCAL = 369;
 
 /**
  * Una sucursal Grido en el suelo: el objetivo de las entregas.

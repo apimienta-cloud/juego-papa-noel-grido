@@ -25,7 +25,7 @@ export const T = {
   menuComoSeJuega: 'Cómo se juega',
   menuRanking: 'Ranking',
   menuSonido: 'Sonido',
-  menuBajada: 'Repartí cucuruchos Grido\nen los 19 departamentos',
+  menuBajada: 'Abastecé las heladerías Grido\nen los 19 departamentos',
   menuSkins: 'Mochilas',
   menuLegales: 'Bases y condiciones',
   menuMisiones: 'Misiones',
@@ -35,7 +35,7 @@ export const T = {
   tutTitulo: 'Cómo se juega',
   tutVolar: 'Mantené apretado\npara subir',
   tutSoltar: 'Soltá para bajar',
-  tutTirar: 'Tocá acá para\ntirar el cucurucho',
+  tutTirar: 'Tocá acá para tirar\nla conservadora',
   tutDerretido: 'Ojo con el calor:\ncada entrega lo baja',
   tutEmpezar: '¡Dale!',
   tutSaltear: 'Saltear',
@@ -47,17 +47,17 @@ export const T = {
 
   // --- HUD ---
   hudPuntos: 'PUNTOS',
-  hudConos: 'CUCURUCHOS',
+  hudConos: 'CONSERVADORAS',
   hudCalor: 'CALOR',
   hudCombo: (x) => `x${x}`,
   hudDepartamento: (nombre) => `Volando sobre ${nombre}`,
 
   // --- feedback de entrega ---
-  entregaPerfecta: '¡PERFECTA!',
-  entregaBuena: '¡BUENA!',
+  entregaPerfecta: '¡ENTREGA PERFECTA!',
+  entregaBuena: '¡GRIDO ABASTECIDO!',
   entregaErrada: 'Erraste',
-  sinConos: '¡Sin cucuruchos!',
-  recargaConos: '+Cucuruchos',
+  sinConos: '¡Sin conservadoras!',
+  recargaConos: '+Conservadoras',
 
   // --- power-ups ---
   puDoble: 'Cucurucho doble',
@@ -121,7 +121,7 @@ export const T = {
   // --- compartir ---
   compartirTitulo: 'Mirá lo que hice',
   compartirTexto: (puntaje, deptos) =>
-    `Hice ${puntaje} puntos repartiendo cucuruchos Grido en ${deptos} de 19 departamentos. ¿Me ganás?`,
+    `Hice ${puntaje} puntos abasteciendo heladerías Grido en ${deptos} de 19 departamentos. ¿Me ganás?`,
   compartirGuardada: 'Imagen guardada. Subila a tu historia 😉',
   compartirMostrada: 'Mantené apretada la imagen para guardarla en el celu',
   compartirError: 'No pudimos armar la imagen. Probá de nuevo.',

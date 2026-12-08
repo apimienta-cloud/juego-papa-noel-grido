@@ -21,7 +21,7 @@ const CLAVE = 'misiones';
  */
 const CATALOGO = [
   { id: 'perfectas', modo: 'suma', metrica: 'perfectas', metas: [5, 8, 12], texto: (n) => `Hacé ${n} entregas perfectas` },
-  { id: 'entregas', modo: 'suma', metrica: 'entregas', metas: [15, 25, 40], texto: (n) => `Repartí ${n} cucuruchos` },
+  { id: 'entregas', modo: 'suma', metrica: 'entregas', metas: [15, 25, 40], texto: (n) => `Entregá ${n} conservadoras` },
   { id: 'deptos', modo: 'suma', metrica: 'departamentos', metas: [3, 5, 8], texto: (n) => `Visitá ${n} departamentos` },
   { id: 'combo', modo: 'max', metrica: 'comboMax', metas: [4, 5, 6], texto: (n) => `Llegá a combo x${n}` },
   { id: 'conitos', modo: 'suma', metrica: 'conitos', metas: [25, 40, 60], texto: (n) => `Juntá ${n} cucuruchos dorados` },

@@ -13,6 +13,16 @@ import { getEfectosReducidos } from '../services/storage.js';
  * aparte dibujada por código: va detrás del sprite y lo sigue cada frame,
  * así se puede reemplazar por el render definitivo sin tocar la física.
  */
+/**
+ * Colores de las bochas de la estela.
+ *
+ * Es una paleta fija y no la de la skin: con cinco jetpacks distintos
+ * habría que reconstruir el emisor en cada cambio de skin, y estos
+ * sabores (crema, frutilla, dulce de leche, chocolate) se leen bien
+ * sobre el cielo de noche en todos los casos.
+ */
+const BOCHAS_ESTELA = [0xfff3d6, 0xf79aae, 0xe0a85a, 0xffffff];
+
 export default class Player extends Phaser.Physics.Arcade.Sprite {
   /**
    * @param {Phaser.Scene} scene
@@ -27,13 +37,15 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     scene.physics.add.existing(this);
 
     this.setOrigin(0.5, 0.5);
-    this.setDisplaySize(118, 172); // 219x320 original, escalado a ~172 de alto
+    // 30% más chico que la primera versión (era 118x172), a pedido de
+    // Grido: deja más aire arriba y abajo y se ve venir más cancha.
+    this.setDisplaySize(83, 120);
 
     /** La mochila va detrás del personaje. La textura es la skin elegida. */
     this.mochila = scene.add
       .image(x, y, texturaMochila)
       .setOrigin(0.5, 0.5)
-      .setDisplaySize(42, 63)
+      .setDisplaySize(34, 51)
       .setDepth(this.depth - 1);
 
     // Guardamos la escala que deja `setDisplaySize` para poder multiplicarla
@@ -144,21 +156,32 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  /** Chorro de aire frío que sale de la mochila mientras empujás. */
+  /**
+   * Las bochas que escupe el jetpack mientras empujás.
+   *
+   * Salen para abajo y para atrás, que es de donde vendría el empuje si
+   * esto fuera física de verdad. Nada de fuego: son dos cucuruchos.
+   *
+   * No llevan blend ADD como la estela de copos que había antes. El ADD
+   * hace que todo tienda al blanco, y acá el color del helado es
+   * justamente lo que hay que ver.
+   */
   crearEstela(scene) {
     // Con efectos reducidos no hay estela. Es la fuente de partículas más
     // constante del juego, así que es lo primero que conviene sacar.
     if (getEfectosReducidos()) return;
 
-    this.estela = scene.add.particles(0, 0, 'copo', {
-      speedY: { min: 90, max: 240 },
-      speedX: { min: -70, max: 30 },
-      scale: { start: 0.75, end: 0 },
-      alpha: { start: 0.85, end: 0 },
-      lifespan: { min: 260, max: 520 },
-      frequency: 28,
+    this.estela = scene.add.particles(0, 0, 'tex-bocha', {
+      speedY: { min: 170, max: 330 },
+      speedX: { min: -230, max: -90 },
+      gravityY: 420,
+      scale: { start: 0.62, end: 0.18 },
+      alpha: { start: 1, end: 0.15 },
+      rotate: { min: -180, max: 180 },
+      tint: BOCHAS_ESTELA,
+      lifespan: { min: 300, max: 620 },
+      frequency: 34,
       quantity: 2,
-      blendMode: 'ADD',
       emitting: false,
     });
     this.estela.setDepth(18);
@@ -209,13 +232,14 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.actualizarCalor();
 
     if (this.estela) {
-      // Cuanto más caliente está el freezer, menos frío le sale. Es el
-      // mismo dato que la barra, contado con el chorro.
+      // Cuanto más caliente está el jetpack, menos helado le queda para
+      // escupir. Es el mismo dato que la barra, contado con el chorro.
       this.estela.emitting = this.empujando && this.calor < 0.98;
       const rad = Phaser.Math.DegToRad(this.angle);
+      // +24: la punta de las galletas, de donde tienen que salir.
       this.estela.setPosition(
         this.mochila.x - Math.cos(rad) * 4,
-        this.mochila.y + Math.cos(rad) * 32,
+        this.mochila.y + Math.cos(rad) * 24,
       );
     }
   }
