@@ -366,7 +366,7 @@ export async function dibujarStory(datos) {
   ctx.fillStyle = COLOR.blanco;
   ctx.font = `400 42px ${FUENTE.familia}`;
   ctx.globalAlpha = 0.85;
-  ctx.fillText('Repartí conitos Grido y saqué', cx, 450);
+  ctx.fillText('Repartí cucuruchos Grido y saqué', cx, 450);
   ctx.globalAlpha = 1;
 
   ctx.fillStyle = COLOR.dorado;

@@ -69,7 +69,7 @@ Marcá ✅ / ❌ y anotá el equipo al lado de cada ❌.
 - [ ] El FPS promedio no baja de 50 en una partida completa
 - [ ] El **peor 3s** no baja de 30 en ningún momento
 - [ ] Los fuegos artificiales no hacen tirón cuando explotan
-- [ ] El imán con muchos conitos en pantalla no hace tirón
+- [ ] El imán con muchos cucuruchos en pantalla no hace tirón
 - [ ] La partida dura entre 60 y 90 segundos jugando normal
 - [ ] Cuando la barra de calor pasa el 75% se nota el aviso sin tener que mirarla
 

@@ -2,7 +2,7 @@
 
 **En línea:** https://apimienta-cloud.github.io/juego-papa-noel-grido/
 
-Endless runner vertical para la campaña de Navidad de **Grido Uruguay**. Papá Noel vuela con una mochila-freezer repartiendo conitos en sucursales de los 19 departamentos, antes de que el calor le derrita todo el stock.
+Endless runner vertical para la campaña de Navidad de **Grido Uruguay**. Papá Noel vuela con una mochila-freezer repartiendo cucuruchos en sucursales de los 19 departamentos, antes de que el calor le derrita todo el stock.
 
 Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Facebook.
 
@@ -17,13 +17,13 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 - Entrega de conos con trayectoria parabólica y zonas perfecta / buena / errada
 - Barra de calor (derretido) como reloj de la partida
 - Combos, puntaje, stock de conos y recargas
-- Conitos dorados como moneda del juego
+- Cucuruchos dorados como moneda del juego
 - Cinco obstáculos: chimenea, antena, globo, gaviota y nube
 - Fuegos artificiales con aviso previo, cohete y explosión
 - Cuatro power-ups: cucurucho doble, turbo del reno, imán y escudo de frío
 - Recorrido por departamentos con cartel de barrio en cada local
 - Mapa de Uruguay con la colección de departamentos y logro por completar los 19
-- Cinco mochilas desbloqueables (cuatro con conitos, una por logro)
+- Cinco mochilas desbloqueables (cuatro con cucuruchos, una por logro)
 - Tres misiones diarias, iguales para todos, que se renuevan a medianoche
 - Música y efectos sintetizados con WebAudio (cero kB de descarga)
 - Tutorial de cuatro pasos, salteable, que se muestra una sola vez
@@ -133,8 +133,8 @@ Todo lo configurable vive en tres archivos y nadie debería tener que entrar a l
 | `src/config/brand.js` | Colores, tipografías y nombres de archivos de assets |
 | `src/config/texts.js` | Todos los textos, en español rioplatense (voseo) |
 | `src/data/sucursales.json` | Lista de sucursales (hoy son datos de ejemplo) |
-| `src/services/misiones.js` | Catálogo de misiones diarias y cuántos conitos paga cada una |
-| `src/services/skins.js` | Mochilas desbloqueables y su precio en conitos |
+| `src/services/misiones.js` | Catálogo de misiones diarias y cuántos cucuruchos paga cada una |
+| `src/services/skins.js` | Mochilas desbloqueables y su precio en cucuruchos |
 | `src/data/departamentos.js` | Posiciones de los 19 departamentos en el mapa esquemático |
 | `src/config/legales.js` | Bases y condiciones y política de privacidad (con `[COMPLETAR]` para legales) |
 | `apps-script/Codigo.gs` | `CONFIG`: umbral del cupón, vencimiento, tope de duración, tamaño del top |

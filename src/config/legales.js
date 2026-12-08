@@ -90,7 +90,7 @@ el que elijas) y el departamento. Nada más. No pedimos documento, dirección,
 fecha de nacimiento ni datos de pago.</p>
 
 <p><strong>Qué datos se generan solos.</strong> Mientras jugás, el navegador guarda
-en tu propio dispositivo tu récord, tus conitos, los departamentos que
+en tu propio dispositivo tu récord, tus cucuruchos, los departamentos que
 visitaste y tus preferencias; eso no sale de tu teléfono y lo borrás limpiando
 los datos del sitio. Al terminar cada partida se envía al servidor el puntaje,
 la duración y un identificador aleatorio del navegador, que sirve para detectar

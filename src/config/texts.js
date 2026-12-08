@@ -4,6 +4,16 @@
  * Nada de texto suelto dentro de las escenas: si hay que cambiar una
  * palabra, se cambia acá. Las funciones son para los textos que llevan
  * un número adentro.
+ *
+ * **Ojo con "cucurucho".** Para el jugador hay una sola palabra, pero en
+ * el código son dos cosas distintas que no se pueden unificar:
+ *
+ *   - `conos`   → el stock que tirás (`CONOS` en config, `this.conos`)
+ *   - `conitos` → la moneda dorada (`PUNTOS.conitoDorado`, `getConitos()`)
+ *
+ * Los nombres internos quedaron como estaban a propósito: unificarlos
+ * los haría chocar entre sí, y renombrar la clave de localStorage le
+ * borraría los cucuruchos juntados a quien ya jugó.
  */
 
 export const T = {
@@ -15,7 +25,7 @@ export const T = {
   menuComoSeJuega: 'Cómo se juega',
   menuRanking: 'Ranking',
   menuSonido: 'Sonido',
-  menuBajada: 'Repartí conitos Grido\nen los 19 departamentos',
+  menuBajada: 'Repartí cucuruchos Grido\nen los 19 departamentos',
   menuSkins: 'Mochilas',
   menuLegales: 'Bases y condiciones',
   menuMisiones: 'Misiones',
@@ -25,7 +35,7 @@ export const T = {
   tutTitulo: 'Cómo se juega',
   tutVolar: 'Mantené apretado\npara subir',
   tutSoltar: 'Soltá para bajar',
-  tutTirar: 'Tocá acá para\ntirar el cono',
+  tutTirar: 'Tocá acá para\ntirar el cucurucho',
   tutDerretido: 'Ojo con el calor:\ncada entrega lo baja',
   tutEmpezar: '¡Dale!',
   tutSaltear: 'Saltear',
@@ -37,7 +47,7 @@ export const T = {
 
   // --- HUD ---
   hudPuntos: 'PUNTOS',
-  hudConos: 'CONOS',
+  hudConos: 'CUCURUCHOS',
   hudCalor: 'CALOR',
   hudCombo: (x) => `x${x}`,
   hudDepartamento: (nombre) => `Volando sobre ${nombre}`,
@@ -46,8 +56,8 @@ export const T = {
   entregaPerfecta: '¡PERFECTA!',
   entregaBuena: '¡BUENA!',
   entregaErrada: 'Erraste',
-  sinConos: '¡Te quedaste sin conos!',
-  recargaConos: '+Conos',
+  sinConos: '¡Sin cucuruchos!',
+  recargaConos: '+Cucuruchos',
 
   // --- power-ups ---
   puDoble: 'Cucurucho doble',
@@ -55,7 +65,7 @@ export const T = {
   puTurbo: 'Turbo del reno',
   puTurboAyuda: 'Volás rápido y nada te toca',
   puIman: 'Imán',
-  puImanAyuda: 'Los conitos vienen solos',
+  puImanAyuda: 'Los cucuruchos vienen solos',
   puEscudo: 'Escudo de frío',
   puEscudoAyuda: 'Aguantás un choque',
   escudoAguanto: '¡Te salvó el escudo!',
@@ -63,20 +73,20 @@ export const T = {
   // --- misiones ---
   misionesTitulo: 'Misiones de hoy',
   misionesBajada: 'Se renuevan todos los días a medianoche',
-  misionesPremio: (n) => `+${n} conitos`,
+  misionesPremio: (n) => `+${n} cucuruchos`,
   misionesCompleta: '¡Lista!',
   misionesProgreso: (hecho, meta) => `${hecho} / ${meta}`,
   misionCumplida: '¡Misión cumplida!',
 
   // --- mochilas / skins ---
   skinsTitulo: 'Tu mochila',
-  skinsBajada: 'Juntá conitos dorados para desbloquear',
+  skinsBajada: 'Juntá cucuruchos dorados para desbloquear',
   skinsElegir: 'Elegir',
   skinsElegida: 'En uso',
-  skinsComprar: (precio) => `${precio} conitos`,
-  skinsSinConitos: 'Te faltan conitos',
+  skinsComprar: (precio) => `${precio} cucuruchos`,
+  skinsSinConitos: 'Te faltan cucuruchos',
   skinsLogro: 'Completá los 19 departamentos',
-  skinsConitos: (n) => `${n} conitos`,
+  skinsConitos: (n) => `${n} cucuruchos`,
 
   // --- logros ---
   logroLos19: '¡Completaste los 19 departamentos!',
@@ -103,7 +113,7 @@ export const T = {
   finDepartamentos: (n) => `${n} de 19 departamentos`,
   finEntregas: (n) => `${n} entregas`,
   finMapa: 'Tu recorrido',
-  finConitos: (n) => `+${n} conitos`,
+  finConitos: (n) => `+${n} cucuruchos`,
   finDeNuevo: 'JUGAR DE NUEVO',
   finCompartir: 'Compartir',
   finMenu: 'Menú',
@@ -111,7 +121,7 @@ export const T = {
   // --- compartir ---
   compartirTitulo: 'Mirá lo que hice',
   compartirTexto: (puntaje, deptos) =>
-    `Hice ${puntaje} puntos repartiendo conitos Grido en ${deptos} de 19 departamentos. ¿Me ganás?`,
+    `Hice ${puntaje} puntos repartiendo cucuruchos Grido en ${deptos} de 19 departamentos. ¿Me ganás?`,
   compartirGuardada: 'Imagen guardada. Subila a tu historia 😉',
   compartirMostrada: 'Mantené apretada la imagen para guardarla en el celu',
   compartirError: 'No pudimos armar la imagen. Probá de nuevo.',

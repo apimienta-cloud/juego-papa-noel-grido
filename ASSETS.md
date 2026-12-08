@@ -21,7 +21,7 @@ Los genera `scripts/build_assets.py` (`npm run assets`). Si cambian los original
 | `pn-choque.webp` | 193×320 | `PN - CONFUNDIDO.png` | Pose de choque |
 | `pn-festejo.webp` | 255×420 | `PN - CELEBRANDO.png` | Menú y fin de partida |
 | `pn-hot.webp` | 265×420 | `PN - HOT CON ANTEOJOS.png` | Pose de “se te derritió todo” |
-| `cono.webp` | 112×128 | recorte de `PN - SALTANDO.png` | El conito que se reparte, y el ícono del botón |
+| `cono.webp` | 112×128 | recorte de `PN - SALTANDO.png` | El cucurucho que se reparte, y el ícono del botón |
 | `arbol.webp` | 169×260 | `ARBOL DE NAVIDAD.png` | Decoración del suelo |
 | `guirnalda.webp` | 760×138 | `Guirnalda de luces…png` | Borde superior del menú |
 | `sucursal.webp` | 380×492 | recorte de `PN CON BUZÓN.png` | El buzón Grido: es la sucursal donde se entrega |
@@ -32,9 +32,9 @@ Los genera `scripts/build_assets.py` (`npm run assets`). Si cambian los original
 | `prod-palito-naranja.webp` | 142×120 | packshot | Reservado |
 | `prod-bombon.webp` | 124×120 | packshot | Reservado |
 | `mochila-clasica.webp` | 200×300 | dibujada por código | Mochila-freezer, skin por defecto |
-| `mochila-roja.webp` | 200×300 | dibujada por código | Skin de 150 conitos |
-| `mochila-verano.webp` | 200×300 | dibujada por código | Skin de 300 conitos |
-| `mochila-dorada.webp` | 200×300 | dibujada por código | Skin de 600 conitos |
+| `mochila-roja.webp` | 200×300 | dibujada por código | Skin de 150 cucuruchos |
+| `mochila-verano.webp` | 200×300 | dibujada por código | Skin de 300 cucuruchos |
+| `mochila-dorada.webp` | 200×300 | dibujada por código | Skin de 600 cucuruchos |
 | `mochila-celeste.webp` | 200×300 | dibujada por código | Skin del logro de los 19 departamentos |
 
 Ninguno es spritesheet todavía: el personaje se anima por rotación e inercia, no por frames. Si en la fase 5 llegan ciclos de animación, el formato pedido es **spritesheet horizontal, frames del mismo ancho**, y hay que declarar nombre, ancho de frame y cantidad acá.

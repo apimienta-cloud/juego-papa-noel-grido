@@ -325,6 +325,13 @@ export default class Hud {
       .setOrigin(0.5)
       .setDepth(103);
 
+    // Estos textos salen en la posición del jugador, que vuela pegado al
+    // borde izquierdo. Un aviso largo se comía las primeras letras contra
+    // el borde, así que se corre lo justo para que entre entero.
+    const margen = 12;
+    const mitad = t.displayWidth / 2;
+    t.x = Phaser.Math.Clamp(x, margen + mitad, this.scene.scale.width - margen - mitad);
+
     this.scene.tweens.add({
       targets: t,
       y: y - 70,

@@ -876,11 +876,16 @@ export default class Game extends Phaser.Scene {
   actualizarPowerUps(dt) {
     let cambio = false;
 
-    // Igual que en el HUD: esto corre a 60 fps y `Object.entries` dejaba
-    // basura para el recolector en cada frame. Los tipos son fijos.
-    this.tiposPowerUp ??= Object.keys(this.activos);
-
-    for (const tipo of this.tiposPowerUp) {
+    // `for...in` y no `Object.entries`: esto corre a 60 fps y `entries`
+    // arma un array por clave en cada frame.
+    //
+    // Tampoco se puede cachear la lista de claves: `activos` arranca
+    // vacío y se le van agregando los power-ups cuando se agarran, y la
+    // gracia posterior al escudo aparece recién en un choque. Cachearla
+    // en el primer frame dejaba la lista vacía para siempre y nada
+    // caducaba nunca: el turbo quedaba pegado y la gracia te hacía
+    // invulnerable el resto de la partida.
+    for (const tipo in this.activos) {
       const estado = this.activos[tipo];
       if (estado.restante <= 0) continue;
       estado.restante -= dt;
