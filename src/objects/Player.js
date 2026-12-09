@@ -1,17 +1,25 @@
 import Phaser from 'phaser';
 import { VUELO, HITBOX, VISTA } from '../config/config.js';
+import { GRAVEDAD_SUELO, CRECIMIENTO } from '../config/vehiculos.js';
 import { getEfectosReducidos } from '../services/storage.js';
 
 /**
  * Papá Noel con la mochila-freezer.
  *
- * El vuelo es tipo jetpack: mientras mantenés apretado, la mochila empuja
- * hacia arriba; cuando soltás, la gravedad gana. La inercia es a propósito
- * alta — que cueste frenar es lo que hace que esquivar se sienta un logro.
+ * El vuelo normal es tipo jetpack: mientras mantenés apretado, la mochila
+ * empuja hacia arriba; cuando soltás, la gravedad gana. La inercia es a
+ * propósito alta — que cueste frenar es lo que hace que esquivar se
+ * sienta un logro.
  *
  * El personaje es el render oficial de Grido. La mochila es una pieza
  * aparte dibujada por código: va detrás del sprite y lo sigue cada frame,
  * así se puede reemplazar por el render definitivo sin tocar la física.
+ *
+ * Además de volar, sabe **transformarse**: con un vehículo puesto
+ * (`setVehiculo`) cambia el dibujo y, lo que importa de verdad, cambia
+ * qué hace el dedo. Toda la lógica de los cinco controles vive acá, en
+ * un método por control; la escena sólo avisa cuándo empieza y cuándo
+ * termina la transformación.
  */
 /**
  * Colores de las bochas de la estela.
@@ -22,6 +30,14 @@ import { getEfectosReducidos } from '../services/storage.js';
  * sobre el cielo de noche en todos los casos.
  */
 const BOCHAS_ESTELA = [0xfff3d6, 0xf79aae, 0xe0a85a, 0xffffff];
+
+/** Tamaño del personaje sin transformar, en píxeles de pantalla. */
+const ANCHO_NORMAL = 83;
+const ALTO_NORMAL = 120;
+
+/** Tamaño de la mochila sin transformar. */
+const ANCHO_MOCHILA = 34;
+const ALTO_MOCHILA = 51;
 
 export default class Player extends Phaser.Physics.Arcade.Sprite {
   /**
@@ -39,13 +55,16 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.setOrigin(0.5, 0.5);
     // 30% más chico que la primera versión (era 118x172), a pedido de
     // Grido: deja más aire arriba y abajo y se ve venir más cancha.
-    this.setDisplaySize(83, 120);
+    this.setDisplaySize(ANCHO_NORMAL, ALTO_NORMAL);
+
+    /** La skin elegida, para poder volver a ella al perder un vehículo. */
+    this.texturaMochila = texturaMochila;
 
     /** La mochila va detrás del personaje. La textura es la skin elegida. */
     this.mochila = scene.add
       .image(x, y, texturaMochila)
       .setOrigin(0.5, 0.5)
-      .setDisplaySize(34, 51)
+      .setDisplaySize(ANCHO_MOCHILA, ALTO_MOCHILA)
       .setDepth(this.depth - 1);
 
     // Guardamos la escala que deja `setDisplaySize` para poder multiplicarla
@@ -53,21 +72,22 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.escalaMochilaBase = this.mochila.scaleX;
     this.escalaEmpuje = 1;
 
-    // Hitbox bastante más chica que el sprite: el render tiene brazos y
-    // piernas abiertas y si cobráramos por ellos el juego se sentiría injusto.
-    const bw = this.displayWidth * HITBOX.jugador;
-    const bh = this.displayHeight * HITBOX.jugador;
-    this.body.setSize(bw / this.scaleX, bh / this.scaleY);
-    this.body.setOffset(
-      (this.width - bw / this.scaleX) / 2,
-      (this.height - bh / this.scaleY) / 2,
-    );
+    this.ajustarCuerpo();
 
     this.body.setGravityY(VUELO.gravedad);
     this.body.setAllowGravity(true);
 
     /** @type {boolean} si el jugador está manteniendo apretado */
     this.empujando = false;
+
+    /**
+     * Un toque sin soltar todavía. Los controles de impulso y de salto
+     * necesitan el *flanco* (el momento exacto del toque) y no el estado
+     * de "apretado": mantener el dedo no tiene que dar saltos infinitos.
+     * La escena lo prende con `pulsar()` y `actualizar` lo consume.
+     * @type {boolean}
+     */
+    this.pulsoPendiente = false;
 
     /** @type {boolean} se apaga al morir, para que deje de responder */
     this.vivo = true;
@@ -79,6 +99,25 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.escudado = false;
 
     /**
+     * Vehículo puesto, o null si va volando normal.
+     * @type {import('../config/vehiculos.js').Vehiculo | null}
+     */
+    this.vehiculo = null;
+
+    /** @type {string} jetpack | invertido | salto | impulso | auto */
+    this.control = 'jetpack';
+
+    /** Saltos que le quedan en el aire (vehículos de piso). */
+    this.saltosRestantes = 0;
+    this.enSuelo = false;
+
+    /** Se prende en el frame en que toca el piso; lo consume la escena. */
+    this.aterrizo = false;
+
+    /** Cuánto creció la bola de nieve, de 1 a `CRECIMIENTO.maximo`. */
+    this.crecimiento = 1;
+
+    /**
      * Qué tan derretido está, de 0 a 1. Lo setea la escena cada frame con
      * la barra de calor.
      */
@@ -87,6 +126,151 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.crearEstela(scene);
     this.crearAura(scene);
     this.crearSudor(scene);
+  }
+
+  // ------------------------------------------------------------------
+  // Cuerpo y tamaño
+  // ------------------------------------------------------------------
+
+  /**
+   * Recalcula la hitbox a partir del tamaño que tiene el sprite ahora.
+   *
+   * Se llama en cada cambio de vehículo y cada vez que la bola de nieve
+   * crece. La hitbox es bastante más chica que el dibujo: los renders
+   * tienen brazos, astas y aletas, y si cobráramos por ellos el juego se
+   * sentiría injusto.
+   */
+  ajustarCuerpo() {
+    const body = /** @type {Phaser.Physics.Arcade.Body} */ (this.body);
+    const bw = this.displayWidth * HITBOX.jugador;
+    const bh = this.displayHeight * HITBOX.jugador;
+    body.setSize(bw / this.scaleX, bh / this.scaleY);
+    body.setOffset(
+      (this.width - bw / this.scaleX) / 2,
+      (this.height - bh / this.scaleY) / 2,
+    );
+  }
+
+  /** Altura a la que se apoya un vehículo de piso. */
+  yPiso() {
+    return this.scene.scale.height - VISTA.margenSuelo - this.displayHeight * 0.42;
+  }
+
+  // ------------------------------------------------------------------
+  // Transformaciones
+  // ------------------------------------------------------------------
+
+  /**
+   * Se pone un vehículo.
+   *
+   * @param {import('../config/vehiculos.js').Vehiculo} def
+   */
+  setVehiculo(def) {
+    // Primero se vuelve al aspecto normal. Importa cuando se cambia un
+    // vehículo por otro sin pasar por el estado normal: sin esto, pasar
+    // del cohete (que reemplaza al personaje) a la bolsa mágica (que sólo
+    // cambia la mochila) dejaba puesto el dibujo del cohete y la mochila
+    // escondida.
+    this.restaurarAspecto();
+
+    this.vehiculo = def;
+    this.control = def.control;
+    this.crecimiento = 1;
+    this.saltosRestantes = def.saltos ?? 0;
+    // Arranca "en el suelo" para los de piso, así el primer frame no
+    // cuenta como aterrizaje y el cascanueces no tira una onda de regalo.
+    this.enSuelo = !!def.suelo;
+    this.aterrizo = false;
+    this.pulsoPendiente = false;
+
+    const body = /** @type {Phaser.Physics.Arcade.Body} */ (this.body);
+
+    if (def.modo === 'sprite') {
+      this.setTexture(def.textura);
+      this.setDisplaySize(def.ancho, def.alto);
+      this.mochila.setVisible(false);
+    } else if (def.modo === 'mochila') {
+      this.mochila.setTexture(def.textura);
+      this.mochila.setDisplaySize(def.ancho, def.alto);
+      this.escalaMochilaBase = this.mochila.scaleX;
+      this.mochila.setTint(0xffffff);
+      this.pasoTinte = -1; // que el tinte de calor se vuelva a aplicar
+    } else if (def.modo === 'aura') {
+      this.setEscudo(true);
+    }
+
+    this.setAngle(0);
+    this.ajustarCuerpo();
+
+    body.setAccelerationY(0);
+    body.setGravityY(def.suelo ? VUELO.gravedad * GRAVEDAD_SUELO : VUELO.gravedad);
+    // El trineo vuela solo: la gravedad molestaría.
+    body.setAllowGravity(def.control !== 'auto');
+
+    if (def.suelo) {
+      this.y = this.yPiso();
+      body.setVelocityY(0);
+    }
+  }
+
+  /**
+   * Deja el dibujo como el del personaje sin transformar.
+   *
+   * Es sólo lo visual: no toca la física ni el control. Se usa al perder
+   * un vehículo y también al cambiar uno por otro.
+   */
+  restaurarAspecto() {
+    if (this.vehiculo?.modo === 'aura') this.setEscudo(false);
+
+    this.setTexture('pnVuelo');
+    this.setDisplaySize(ANCHO_NORMAL, ALTO_NORMAL);
+    this.setAngle(0);
+
+    this.mochila
+      .setVisible(true)
+      .setTexture(this.texturaMochila)
+      .setDisplaySize(ANCHO_MOCHILA, ALTO_MOCHILA);
+    this.escalaMochilaBase = this.mochila.scaleX;
+    this.pasoTinte = -1;
+
+    this.ajustarCuerpo();
+  }
+
+  /** Vuelve al estado normal, dibujo y física. */
+  quitarVehiculo() {
+    this.restaurarAspecto();
+
+    this.vehiculo = null;
+    this.control = 'jetpack';
+    this.saltosRestantes = 0;
+    this.enSuelo = false;
+    this.crecimiento = 1;
+
+    const body = /** @type {Phaser.Physics.Arcade.Body} */ (this.body);
+    body.setAllowGravity(true);
+    body.setGravityY(VUELO.gravedad);
+    body.setAccelerationY(0);
+  }
+
+  /** La bola de nieve se agranda con cada cucurucho que junta. */
+  crecer() {
+    const def = this.vehiculo;
+    if (!def?.crece) return;
+    this.crecimiento = Math.min(CRECIMIENTO.maximo, this.crecimiento + CRECIMIENTO.paso);
+    this.setDisplaySize(def.ancho * this.crecimiento, def.alto * this.crecimiento);
+    this.ajustarCuerpo();
+  }
+
+  /** Un toque. Lo llama la escena en el `pointerdown` y en la tecla. */
+  pulsar() {
+    if (this.vivo) this.pulsoPendiente = true;
+  }
+
+  /** ¿Aterrizó en este frame? Devuelve true una sola vez por aterrizaje. */
+  consumirAterrizaje() {
+    const a = this.aterrizo;
+    this.aterrizo = false;
+    return a;
   }
 
   /**
@@ -187,6 +371,10 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.estela.setDepth(18);
   }
 
+  // ------------------------------------------------------------------
+  // Loop
+  // ------------------------------------------------------------------
+
   /**
    * @param {number} dt delta en segundos
    */
@@ -198,18 +386,132 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
 
     const body = /** @type {Phaser.Physics.Arcade.Body} */ (this.body);
 
+    switch (this.control) {
+      case 'invertido':
+        this.volarInvertido(body);
+        break;
+      case 'impulso':
+        this.volarAImpulsos(body);
+        break;
+      case 'salto':
+        this.correrYSaltar(body);
+        break;
+      case 'auto':
+        this.volarSolo(body, dt);
+        break;
+      default:
+        this.volarJetpack(body);
+    }
+
+    // El toque dura un frame: si no se limpia acá, el cohete impulsaría
+    // para siempre y el duende saltaría en cada frame del aire.
+    this.pulsoPendiente = false;
+
+    this.limitarVelocidad(body);
+    this.limitarAlMundo(body);
+    this.inclinar(body, dt);
+
+    this.sincronizarMochila();
+    this.actualizarEmpuje();
+    this.actualizarCalor();
+    this.actualizarEstela();
+  }
+
+  /** Control normal: mantener = subir. */
+  volarJetpack(body) {
     body.setAccelerationY(this.empujando ? -VUELO.empuje : 0);
+  }
 
-    // Topes asimétricos de velocidad. `maxVelocity` de Arcade clampea el
-    // valor absoluto, o sea el mismo tope para arriba y para abajo, y acá
-    // queremos que caiga más rápido de lo que sube: eso es lo que le da
-    // peso al personaje.
-    if (body.velocity.y < -VUELO.velMaxSubida) body.setVelocityY(-VUELO.velMaxSubida);
+  /**
+   * Rudolph: al revés.
+   *
+   * Soltando sube solo (el reno vuela), y mantener apretado lo hace
+   * picar hacia abajo. Los dos números están elegidos contra la gravedad:
+   * soltar tiene que *ganarle* a los 1500 de gravedad, si no el vehículo
+   * se sentiría igual que el normal pero peor.
+   */
+  volarInvertido(body) {
+    body.setAccelerationY(this.empujando ? VUELO.empuje * 0.45 : -VUELO.empuje * 0.75);
+  }
+
+  /** Cohete: cada toque es un empujón. Mantener no hace nada. */
+  volarAImpulsos(body) {
+    body.setAccelerationY(0);
+    if (this.pulsoPendiente) body.setVelocityY(-540);
+  }
+
+  /**
+   * Duende, cascanueces y bola: corren por el piso y saltan.
+   *
+   * El piso acá no es el "limiteAbajo" del vuelo sino `yPiso()`, que deja
+   * al vehículo apoyado. Al tocarlo se recargan los saltos de aire.
+   */
+  correrYSaltar(body) {
+    body.setAccelerationY(0);
+
+    const piso = this.yPiso();
+
+    if (this.y >= piso && body.velocity.y >= 0) {
+      const veniaDelAire = !this.enSuelo;
+      this.y = piso;
+      body.setVelocityY(0);
+      this.enSuelo = true;
+      this.saltosRestantes = this.vehiculo?.saltos ?? 0;
+      if (veniaDelAire) this.aterrizo = true;
+    } else {
+      this.enSuelo = false;
+    }
+
+    if (!this.pulsoPendiente) return;
+
+    const fuerza = this.vehiculo?.salto ?? 800;
+    if (this.enSuelo) {
+      body.setVelocityY(-fuerza);
+      this.enSuelo = false;
+    } else if (this.saltosRestantes > 0) {
+      // El salto de aire es un poco más corto que el de piso: así el
+      // doble salto sirve para corregir, no para volar.
+      this.saltosRestantes -= 1;
+      body.setVelocityY(-fuerza * 0.86);
+    }
+  }
+
+  /** Trineo: vuela solo a una altura cómoda y el dedo no hace nada. */
+  volarSolo(body, dt) {
+    body.setAccelerationY(0);
+    body.setVelocityY(0);
+
+    const techo = VISTA.techo;
+    const piso = this.scene.scale.height - VISTA.margenSuelo;
+    const objetivo = techo + (piso - techo) * 0.36;
+    this.y = Phaser.Math.Linear(this.y, objetivo, Math.min(1, dt * 3.4));
+  }
+
+  /**
+   * Topes asimétricos de velocidad.
+   *
+   * `maxVelocity` de Arcade clampea el valor absoluto, o sea el mismo
+   * tope para arriba y para abajo, y acá queremos que caiga más rápido de
+   * lo que sube: eso es lo que le da peso al personaje.
+   *
+   * El tope de subida no corre para los vehículos de piso: su salto es un
+   * empujón instantáneo de 500 a 800 px/s y clampearlo lo dejaría sin
+   * altura para pasar una chimenea.
+   */
+  limitarVelocidad(body) {
+    if (!this.vehiculo?.suelo && body.velocity.y < -VUELO.velMaxSubida) {
+      body.setVelocityY(-VUELO.velMaxSubida);
+    }
     if (body.velocity.y > VUELO.velMaxBajada) body.setVelocityY(VUELO.velMaxBajada);
+  }
 
-    // Techo y piso son paredes, no muerte: sólo matan los obstáculos.
-    // Poder rozar el suelo es una válvula de escape para el jugador nuevo,
-    // y a la vez es peligroso porque ahí están las antenas y las chimeneas.
+  /**
+   * Techo y piso son paredes, no muerte: sólo matan los obstáculos.
+   *
+   * Poder rozar el suelo es una válvula de escape para el jugador nuevo,
+   * y a la vez es peligroso porque ahí están las antenas y las chimeneas.
+   */
+  limitarAlMundo(body) {
     const suelo = this.scene.scale.height - VISTA.margenSuelo;
     const limiteAbajo = suelo - this.displayHeight * 0.35;
     const limiteArriba = VISTA.techo + this.displayHeight * 0.35;
@@ -222,26 +524,43 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
       this.y = limiteAbajo;
       if (body.velocity.y > 0) body.setVelocityY(0);
     }
+  }
 
-    // Se inclina según hacia dónde va: lectura instantánea del estado.
+  /** Se inclina según hacia dónde va: lectura instantánea del estado. */
+  inclinar(body, dt) {
+    if (this.vehiculo?.rueda) {
+      // La bola rueda. Sin esto parece una pelota pegada al piso.
+      this.setAngle((this.angle + 300 * dt) % 360);
+      return;
+    }
+    if (this.vehiculo?.suelo) {
+      this.setAngle(0);
+      return;
+    }
     const t = Phaser.Math.Clamp(body.velocity.y / VUELO.velMaxBajada, -1, 1);
     this.setAngle(Phaser.Math.Linear(this.angle, t * VUELO.inclinacionMax, 0.18));
+  }
 
-    this.sincronizarMochila();
-    this.actualizarEmpuje();
-    this.actualizarCalor();
+  /** El chorro de bochas, cuando hay mochila que lo escupa. */
+  actualizarEstela() {
+    if (!this.estela) return;
 
-    if (this.estela) {
-      // Cuanto más caliente está el jetpack, menos helado le queda para
-      // escupir. Es el mismo dato que la barra, contado con el chorro.
-      this.estela.emitting = this.empujando && this.calor < 0.98;
-      const rad = Phaser.Math.DegToRad(this.angle);
-      // +24: la punta de las galletas, de donde tienen que salir.
-      this.estela.setPosition(
-        this.mochila.x - Math.cos(rad) * 4,
-        this.mochila.y + Math.cos(rad) * 24,
-      );
+    // Con un vehículo que reemplaza al personaje no hay mochila a la
+    // vista, así que tampoco hay chorro.
+    if (this.vehiculo?.modo === 'sprite') {
+      this.estela.emitting = false;
+      return;
     }
+
+    // Cuanto más caliente está el jetpack, menos helado le queda para
+    // escupir. Es el mismo dato que la barra, contado con el chorro.
+    this.estela.emitting = this.empujando && this.calor < 0.98;
+    const rad = Phaser.Math.DegToRad(this.angle);
+    // +24: la punta de las galletas, de donde tienen que salir.
+    this.estela.setPosition(
+      this.mochila.x - Math.cos(rad) * 4,
+      this.mochila.y + Math.cos(rad) * 24,
+    );
   }
 
   /**
@@ -285,6 +604,8 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
 
   sincronizarMochila() {
     if (this.aura && this.escudado) this.aura.setPosition(this.x, this.y);
+    if (!this.mochila.visible) return;
+
     // La mochila cuelga un poco atrás y abajo del centro del personaje,
     // rotando con él.
     const rad = Phaser.Math.DegToRad(this.angle);
@@ -297,13 +618,18 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.mochila.setAngle(this.angle);
   }
 
-  /** Posición desde donde salen los conos: la mano del personaje. */
+  /**
+   * Posición desde donde salen las conservadoras: la mano del personaje.
+   *
+   * Es relativa al tamaño del sprite y no un número fijo, porque con un
+   * vehículo puesto el personaje puede medir el doble.
+   */
   manoX() {
-    return this.x + 34;
+    return this.x + this.displayWidth * 0.4;
   }
 
   manoY() {
-    return this.y - 38;
+    return this.y - this.displayHeight * 0.32;
   }
 
   /** Lo mata: deja de empujar, cambia de pose y cae. */
@@ -311,9 +637,16 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     if (!this.vivo) return;
     this.vivo = false;
     this.empujando = false;
+    this.pulsoPendiente = false;
+
+    // Si muere transformado hay que volver al personaje antes de poner la
+    // pose de choque, o quedaría un trineo con la hitbox de otra cosa.
+    if (this.vehiculo) this.quitarVehiculo();
+
     this.setTexture('pnChoque');
     this.setDisplaySize(104, 172);
     const body = /** @type {Phaser.Physics.Arcade.Body} */ (this.body);
+    body.setAllowGravity(true);
     body.setAccelerationY(0);
     body.setVelocity(-60, -260); // rebote hacia atrás y arriba
     body.setGravityY(VUELO.gravedad * 1.4);

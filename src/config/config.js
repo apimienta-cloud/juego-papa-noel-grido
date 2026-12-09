@@ -4,7 +4,7 @@
  * La partida está calibrada para durar entre 60 y 90 segundos:
  *   - a los 90 s amanece y la partida termina sola (el máximo);
  *   - la barra de calor sube sola y te obliga a entregar para bajarla;
- *   - un choque te mata (salvo escudo), así que la mayoría de las partidas
+ *   - un choque te mata (salvo transformado), así que la mayoría de las partidas
  *     terminan entre los 50 y los 80 s.
  *
  * Si hay que ablandar o endurecer el juego, se toca acá y en ningún otro
@@ -157,22 +157,12 @@ export const HITBOX = {
   pickup: 1.25, // al revés: los pickups perdonan y se agarran fácil
 };
 
-/**
- * Power-ups. Las duraciones están en segundos.
- *
- * Criterio: que se sientan, pero que no resuelvan la partida. El turbo es
- * el más corto justamente porque es el más poderoso (te hace invencible).
+/*
+ * Los power-ups se fueron: los reemplazaron las ocho transformaciones del
+ * punto 5 del documento de Grido. Todo lo suyo (duraciones, controles,
+ * imán, cada cuánto sale una caja de regalo) vive en vehiculos.js, que es
+ * donde se toca el balance de los poderes.
  */
-export const POWERUPS = {
-  /** Segundos entre apariciones. Baja con la dificultad. */
-  cadaInicial: 13,
-  cadaFinal: 9,
-
-  doble: { duracion: 8 },
-  turbo: { duracion: 4.5, multiplicadorVelocidad: 2.1 },
-  iman: { duracion: 9, radio: 330, fuerza: 1100 },
-  escudo: { duracion: 11 },
-};
 
 /**
  * Fuegos artificiales.

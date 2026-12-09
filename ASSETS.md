@@ -84,10 +84,15 @@ Para reemplazar cualquiera por arte final: cargá una imagen con la misma clave 
 | `tex-caja-conos` | 84×72 | Recarga de stock | |
 | `tex-estrella` | 8×8 | Estrella de fondo | |
 | `tex-brillo` | 128×128 | Destello de entrega perfecta y aura del escudo | Radial, blanco, se tiñe en runtime |
-| `tex-pu-doble` | 96×96 | Power-up cucurucho doble | Chapita redonda con ícono |
-| `tex-pu-turbo` | 96×96 | Power-up turbo del reno | idem |
-| `tex-pu-iman` | 96×96 | Power-up imán | idem |
-| `tex-pu-escudo` | 96×96 | Power-up escudo de frío | idem |
+| `tex-regalo` | 120×120 | Caja de regalo dorada: activa una transformación | |
+| `tex-veh-trineo` | 300×150 | Trineo supersónico | Reemplaza al personaje; trae su propio Papá Noel |
+| `tex-veh-rudolph` | 300×170 | Rudolph | idem |
+| `tex-veh-duende` | 150×220 | Duende saltarín | idem |
+| `tex-veh-cascanueces` | 160×220 | Megacascanueces | idem |
+| `tex-veh-bola` | 210×210 | Bola de nieve | idem |
+| `tex-veh-cohete` | 150×300 | Cohete Grido | idem |
+| `tex-veh-bolsa` | 130×160 | Bolsa mágica | Reemplaza a la mochila, no al personaje |
+| `tex-veh-hielo` | 110×110 | Escudo de hielo | Sólo el ícono del HUD: en la partida es el aura |
 | `tex-aviso` | 64×58 | Triángulo de alerta del fuego artificial | Parpadea en el borde derecho |
 | `tex-cohete` | 58×26 | Cohete del fuego artificial | Apunta a la izquierda |
 | `tex-pixel` | 1×1 | Base de barras | No tocar |
@@ -115,7 +120,7 @@ Todo lo de la fase 2 ya existe dibujado por código o sintetizado. Lo que sigue 
 | Qué | Para qué fase |
 |---|---|
 | Cinco mochilas-freezer definitivas (misma silueta, cinco colores) | 5 |
-| Sprites de power-ups (cucurucho doble, turbo, imán, escudo) | 5 |
+| Ilustraciones de las ocho transformaciones y de la caja de regalo | 5 |
 | Mapa de Uruguay real, si se quiere reemplazar el esquemático | 5 |
 | Fuegos artificiales (aviso + explosión) | 5 |
 | Música en loop + efectos, si se quieren reemplazar los sintetizados | 5 |

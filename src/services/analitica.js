@@ -34,6 +34,7 @@ export const EVENTOS = {
   cuponMostrado: 'coupon_shown',
   compartir: 'share',
   misionCumplida: 'mission_completed',
+  transformacion: 'power_up',
 };
 
 /** Eventos estándar de Meta: van por `track`, no por `trackCustom`. */

@@ -26,7 +26,7 @@ const CATALOGO = [
   { id: 'combo', modo: 'max', metrica: 'comboMax', metas: [4, 5, 6], texto: (n) => `Llegá a combo x${n}` },
   { id: 'conitos', modo: 'suma', metrica: 'conitos', metas: [25, 40, 60], texto: (n) => `Juntá ${n} cucuruchos dorados` },
   { id: 'puntaje', modo: 'max', metrica: 'puntaje', metas: [1500, 2500, 4000], texto: (n) => `Hacé ${n} puntos en una partida` },
-  { id: 'powerups', modo: 'suma', metrica: 'powerups', metas: [3, 5, 8], texto: (n) => `Agarrá ${n} power-ups` },
+  { id: 'powerups', modo: 'suma', metrica: 'powerups', metas: [3, 5, 8], texto: (n) => `Agarrá ${n} cajas de regalo` },
   { id: 'aguante', modo: 'max', metrica: 'duracion', metas: [45, 60, 75], texto: (n) => `Aguantá ${n} segundos en una partida` },
 ];
 

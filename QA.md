@@ -69,7 +69,16 @@ Marcá ✅ / ❌ y anotá el equipo al lado de cada ❌.
 - [ ] El FPS promedio no baja de 50 en una partida completa
 - [ ] El **peor 3s** no baja de 30 en ningún momento
 - [ ] Los fuegos artificiales no hacen tirón cuando explotan
-- [ ] El imán con muchos cucuruchos en pantalla no hace tirón
+- [ ] El imán de la bolsa mágica, con muchos cucuruchos en pantalla, no hace tirón
+- [ ] La caja de regalo dorada se ve venir y no se confunde con un cucurucho
+- [ ] Las ocho transformaciones se controlan bien con el pulgar:
+      trineo (vuela solo), Rudolph (mantener baja, soltar sube), duende y
+      cascanueces (tocar = saltar), bola (brincos cortos), cohete (tocar =
+      impulso), bolsa y escudo (control normal)
+- [ ] Un golpe con un vehículo puesto lo rompe y **la partida sigue**
+- [ ] Después de romperlo se nota el parpadeo de invulnerabilidad
+- [ ] Con un vehículo de piso no aparece ninguna antena inesquivable
+- [ ] Se puede entregar con las ocho transformaciones
 - [ ] Las bochas del jetpack no hacen tirón volando sostenido
 - [ ] La partida dura entre 60 y 90 segundos jugando normal
 - [ ] Cuando la barra de calor pasa el 75% se nota el aviso sin tener que mirarla

@@ -93,77 +93,98 @@ export default class Hud {
 
     this.crearBotonTirar(w, h);
     this.crearCartelDepartamento(w, h);
-    this.crearIndicadoresPowerUp();
+    this.crearIndicadorVehiculo();
   }
 
   /**
-   * Indicadores de power-up activo: ícono + barra que se vacía.
+   * Indicador del vehículo activo: ícono, nombre y barra que se vacía.
    *
-   * Cada power-up tiene su renglón fijo, incluso cuando no está activo.
-   * Los renglones no se reordenan a propósito: si se acomodaran, agarrar
-   * un power-up movería de lugar a los otros y el jugador perdería de
-   * vista cuánto le queda del que le importa.
+   * Es uno solo y no una fila por poder, porque los vehículos son
+   * excluyentes: nunca hay dos puestos a la vez. Grido lo pidió en el
+   * punto 9 ("indicador de tiempo") y en el 11 ("poder activo").
+   *
+   * El nombre va escrito al lado y no sólo el ícono: a 40 px un trineo y
+   * un reno se parecen bastante, y el nombre es además lo que la gente
+   * repite cuando cuenta la partida.
    */
-  crearIndicadoresPowerUp() {
+  crearIndicadorVehiculo() {
     const x = 46;
-    const y0 = VISTA.techo + 44;
-    const anchoBarra = 76;
+    const y = VISTA.techo + 46;
+    const anchoBarra = 132;
 
-    /** @type {Record<string, any>} */
-    this.indicadores = {};
+    this.icono = this.scene.add
+      .image(x, y, 'tex-regalo')
+      .setDisplaySize(44, 44)
+      .setDepth(100);
 
-    ['doble', 'turbo', 'iman', 'escudo'].forEach((tipo, i) => {
-      const y = y0 + i * 54;
+    this.nombreVehiculo = this.scene.add
+      .text(x + 28, y - 20, '', estilo(20, COLOR.blanco))
+      .setOrigin(0, 0.5)
+      .setDepth(100);
 
-      const icono = this.scene.add
-        .image(x, y, `tex-pu-${tipo}`)
-        .setDisplaySize(38, 38)
-        .setDepth(99);
+    this.fondoVehiculo = this.scene.add
+      .rectangle(x + 28, y + 10, anchoBarra, 9, 0x000000, 0.55)
+      .setOrigin(0, 0.5)
+      .setDepth(99);
 
-      const fondo = this.scene.add
-        .rectangle(x + 26, y, anchoBarra, 8, 0x000000, 0.5)
-        .setOrigin(0, 0.5)
-        .setDepth(99);
+    this.barraVehiculo = this.scene.add
+      .rectangle(x + 28, y + 10, anchoBarra, 9, HEX.dorado)
+      .setOrigin(0, 0.5)
+      .setDepth(100);
 
-      const barra = this.scene.add
-        .rectangle(x + 26, y, anchoBarra, 8, HEX.celeste)
-        .setOrigin(0, 0.5)
-        .setDepth(100);
+    this.grupoVehiculo = [
+      this.icono,
+      this.nombreVehiculo,
+      this.fondoVehiculo,
+      this.barraVehiculo,
+    ];
+    this.grupoVehiculo.forEach((o) => o.setVisible(false));
 
-      const grupo = [icono, fondo, barra];
-      grupo.forEach((o) => o.setVisible(false));
-
-      this.indicadores[tipo] = { grupo, barra, anchoBarra, x, y };
-    });
-
-    this.tiposIndicador = Object.keys(this.indicadores);
+    this.anchoBarraVehiculo = anchoBarra;
+    this.xIndicador = x;
+    this.yIndicador = y;
   }
 
-  /** Dónde está la fila de un power-up, para animarle la llegada. */
-  posicionIndicador(tipo) {
-    const ind = this.indicadores[tipo];
-    return ind ? { x: ind.x, y: ind.y } : null;
+  /** Dónde está el indicador, para animarle la llegada del regalo. */
+  posicionIndicador() {
+    return { x: this.xIndicador, y: this.yIndicador };
   }
 
   /**
-   * @param {Record<string, {restante:number, duracion:number}>} activos
+   * @param {{def: import('../config/vehiculos.js').Vehiculo,
+   *          restante: number, duracion: number} | null} estado
    */
-  setPowerUps(activos) {
-    // `Object.entries` arma un array por clave, y esto se llama en cada
-    // frame mientras hay un power-up activo. La lista de tipos no cambia
-    // nunca, así que se recorre la cacheada.
-    for (const tipo of this.tiposIndicador) {
-      const ind = this.indicadores[tipo];
-      const a = activos[tipo];
-      const visible = !!a && a.restante > 0;
-      ind.grupo.forEach((o) => o.setVisible(visible));
-      if (!visible) continue;
+  setVehiculo(estado) {
+    const visible = !!estado && estado.restante > 0;
 
-      const t = Phaser.Math.Clamp(a.restante / a.duracion, 0, 1);
-      ind.barra.width = Math.max(1, ind.anchoBarra * t);
-      // Se pone rojo en el último segundo: avisa que se termina.
-      ind.barra.setFillStyle(a.restante < 1 ? HEX.rojo : HEX.celeste);
+    if (!visible) {
+      if (this.vehiculoVisible) {
+        this.grupoVehiculo.forEach((o) => o.setVisible(false));
+        this.vehiculoVisible = false;
+      }
+      return;
     }
+
+    // Ícono, nombre y color sólo cuando cambia el vehículo: esto se
+    // llama en cada frame mientras hay uno puesto, y `setTexture` y
+    // `setText` reconstruyen cosas que no hace falta reconstruir.
+    if (this.idVehiculo !== estado.def.textura) {
+      this.idVehiculo = estado.def.textura;
+      this.icono.setTexture(estado.def.textura);
+      this.icono.setDisplaySize(44, 44);
+      this.nombreVehiculo.setText(estado.def.nombre);
+      this.colorVehiculo = parseInt(estado.def.color.slice(1), 16);
+    }
+
+    if (!this.vehiculoVisible) {
+      this.grupoVehiculo.forEach((o) => o.setVisible(true));
+      this.vehiculoVisible = true;
+    }
+
+    const t = Phaser.Math.Clamp(estado.restante / estado.duracion, 0, 1);
+    this.barraVehiculo.width = Math.max(1, this.anchoBarraVehiculo * t);
+    // Se pone roja en el último segundo y medio: avisa que se termina.
+    this.barraVehiculo.setFillStyle(estado.restante < 1.5 ? HEX.rojo : this.colorVehiculo);
   }
 
   crearBotonTirar(w, h) {

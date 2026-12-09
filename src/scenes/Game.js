@@ -6,7 +6,6 @@ import {
   FUEGOS,
   LANZAMIENTO,
   PARTIDA,
-  POWERUPS,
   PUNTOS,
   SCROLL,
   SPAWN,
@@ -20,13 +19,22 @@ import { evento, EVENTOS } from '../services/analitica.js';
 import { getEfectosReducidos, vibrar, contarPartida } from '../services/storage.js';
 import { getSkinElegida } from '../services/skins.js';
 import { iniciarPartida } from '../services/api.js';
+import {
+  VEHICULOS,
+  IDS_VEHICULO,
+  GRACIA_TRAS_PERDER,
+  RADIO_LIMPIEZA,
+  RADIO_ONDA,
+  IMAN,
+  CADA_REGALO,
+} from '../config/vehiculos.js';
 
 import Player from '../objects/Player.js';
 import Cone from '../objects/Cone.js';
 import Branch from '../objects/Branch.js';
 import Obstacle, { TIPOS, tiposDisponibles, elegirTipo } from '../objects/Obstacle.js';
 import Pickup from '../objects/Pickup.js';
-import PowerUp, { TIPOS_PU } from '../objects/PowerUp.js';
+import Regalo from '../objects/Regalo.js';
 import Firework from '../objects/Firework.js';
 import Hud from '../objects/Hud.js';
 
@@ -60,7 +68,7 @@ export default class Game extends Phaser.Scene {
     this.pausado = false;
     this.ultimoLanzamiento = -999;
     this.comboMax = 1;
-    this.powerupsAgarrados = 0;
+    this.regalosAgarrados = 0;
     this.velocidadBase = SCROLL.inicial;
 
     // Efectos reducidos: sin sacudidas de cámara ni partículas de más.
@@ -68,8 +76,17 @@ export default class Game extends Phaser.Scene {
     this.efectosReducidos = getEfectosReducidos();
 
     /**
-     * Power-ups activos. Para cada uno guardamos cuánto le queda y cuánto
-     * duraba, que es lo que el HUD necesita para dibujar la barra.
+     * Vehículo puesto, o null si va volando normal. Sólo puede haber uno:
+     * las transformaciones son excluyentes.
+     * @type {{id:string, def:import('../config/vehiculos.js').Vehiculo,
+     *         restante:number, duracion:number} | null}
+     */
+    this.vehiculo = null;
+
+    /**
+     * Efectos con tiempo que no son vehículos (hoy: la gracia posterior a
+     * perder uno). Para cada uno guardamos cuánto le queda y cuánto
+     * duraba.
      * @type {Record<string, {restante:number, duracion:number}>}
      */
     this.activos = {};
@@ -80,7 +97,7 @@ export default class Game extends Phaser.Scene {
     this.tConito = 1.0;
     this.tCaja = 5.0;
     this.tArbol = 0.5;
-    this.tPowerUp = POWERUPS.cadaInicial * 0.55; // el primero llega temprano
+    this.tRegalo = CADA_REGALO.inicial * 0.55; // el primero llega temprano
     this.tFuego = FUEGOS.desdeSegundo;
 
     // --- recorrido por departamentos ---
@@ -214,9 +231,9 @@ export default class Game extends Phaser.Scene {
       runChildUpdate: false,
     });
 
-    this.powerups = this.physics.add.group({
-      classType: PowerUp,
-      maxSize: 6,
+    this.cajas = this.physics.add.group({
+      classType: Regalo,
+      maxSize: 4,
       runChildUpdate: false,
     });
 
@@ -239,8 +256,8 @@ export default class Game extends Phaser.Scene {
       if (!this.terminada && p.active) this.agarrarPickup(p);
     });
 
-    this.physics.add.overlap(this.jugador, this.powerups, (_j, pu) => {
-      if (!this.terminada && pu.active) this.agarrarPowerUp(pu);
+    this.physics.add.overlap(this.jugador, this.cajas, (_j, caja) => {
+      if (!this.terminada && caja.active) this.agarrarRegalo(caja);
     });
 
     this.physics.add.overlap(this.jugador, this.fuegos, (_j, f) => {
@@ -259,8 +276,14 @@ export default class Game extends Phaser.Scene {
     this.input.on('pointerdown', (p) => {
       audio.desbloquear();
       if (this.pausado || this.terminada) return;
-      if (esDerecha(p)) this.tirarCono();
-      else this.jugador.empujando = true;
+      if (esDerecha(p)) {
+        this.tirarCono();
+      } else {
+        // `empujando` es el estado (lo usa el jetpack) y `pulsar` es el
+        // flanco (lo usan el salto y el impulso). Hacen falta los dos.
+        this.jugador.empujando = true;
+        this.jugador.pulsar();
+      }
     });
 
     this.input.on('pointerup', (p) => {
@@ -300,7 +323,8 @@ export default class Game extends Phaser.Scene {
 
     if (!this.terminada) {
       this.tiempo += dt;
-      this.actualizarPowerUps(dt);
+      this.actualizarEfectos(dt);
+      this.actualizarVehiculo(dt);
       this.actualizarDificultad();
       this.actualizarCalor(dt);
       this.spawnear(dt);
@@ -311,7 +335,6 @@ export default class Game extends Phaser.Scene {
     this.actualizarTeclado();
     this.jugador.actualizar(dt);
     this.resolverConos();
-    if (this.tieneActivo('iman')) this.atraerConitos(dt);
 
     if (!this.terminada && this.tiempo >= PARTIDA.duracionMaxima) {
       this.terminar('amanecer');
@@ -326,11 +349,9 @@ export default class Game extends Phaser.Scene {
       SCROLL.rampaSegundos,
     );
 
-    // El turbo acelera el mundo entero. Como además te hace invulnerable,
-    // es puro puntaje: pasás más sucursales por segundo.
-    this.velocidad = this.tieneActivo('turbo')
-      ? this.velocidadBase * POWERUPS.turbo.multiplicadorVelocidad
-      : this.velocidadBase;
+    // Hay vehículos que aceleran el mundo entero (el trineo y el cohete).
+    // Es puro puntaje: pasás más sucursales por segundo.
+    this.velocidad = this.velocidadBase * (this.vehiculo?.def.velocidad ?? 1);
 
     // El cielo empieza a aclarar antes del final: avisa que se termina.
     if (this.tiempo >= PARTIDA.amanecerDesde) {
@@ -362,6 +383,15 @@ export default class Game extends Phaser.Scene {
     if (!this.teclaVolar || this.terminada) return;
     const apretada =
       this.teclaVolar.SPACE.isDown || this.teclaVolar.UP.isDown || this.teclaVolar.W.isDown;
+
+    // El flanco, para los vehículos que saltan o impulsan. Con `isDown`
+    // sólo, mantener la barra daría saltos en cada frame.
+    const reciente =
+      Phaser.Input.Keyboard.JustDown(this.teclaVolar.SPACE) ||
+      Phaser.Input.Keyboard.JustDown(this.teclaVolar.UP) ||
+      Phaser.Input.Keyboard.JustDown(this.teclaVolar.W);
+    if (reciente) this.jugador.pulsar();
+
     if (apretada) this.jugador.empujando = true;
     else if (!this.input.manager.pointers.some((p) => p.isDown && p.x <= this.scale.width * 0.5)) {
       this.jugador.empujando = false;
@@ -405,10 +435,10 @@ export default class Game extends Phaser.Scene {
       if (p.afuera()) p.guardar();
     }
 
-    for (const pu of this.powerups.getChildren()) {
-      if (!pu.active) continue;
-      pu.avanzar(dt, v, this.tiempo);
-      if (pu.afuera()) pu.guardar();
+    for (const caja of this.cajas.getChildren()) {
+      if (!caja.active) continue;
+      caja.avanzar(dt, v, this.tiempo);
+      if (caja.afuera()) caja.guardar();
     }
 
     for (const f of this.fuegos.getChildren()) {
@@ -474,12 +504,12 @@ export default class Game extends Phaser.Scene {
       this.tArbol = 2.4 + Math.random() * 2.5;
     }
 
-    this.tPowerUp -= dt;
-    if (this.tPowerUp <= 0) {
-      this.spawnPowerUp();
-      this.tPowerUp = rampa(
-        POWERUPS.cadaInicial,
-        POWERUPS.cadaFinal,
+    this.tRegalo -= dt;
+    if (this.tRegalo <= 0) {
+      this.spawnRegalo();
+      this.tRegalo = rampa(
+        CADA_REGALO.inicial,
+        CADA_REGALO.final,
         tiempo,
         SPAWN.rampaSegundos,
       );
@@ -535,7 +565,16 @@ export default class Game extends Phaser.Scene {
   }
 
   spawnObstaculo() {
-    const candidatos = tiposDisponibles(this.tiempo);
+    let candidatos = tiposDisponibles(this.tiempo);
+
+    // Con un vehículo que corre por el piso (duende, cascanueces, bola)
+    // una antena de 330 px es inesquivable: ni el salto más alto la pasa.
+    // Mientras dura la transformación salen los demás, que sí se saltan.
+    if (this.vehiculo?.def.suelo) {
+      const sinAntena = candidatos.filter((t) => t !== 'antena');
+      if (sinAntena.length) candidatos = sinAntena;
+    }
+
     let tipo = elegirTipo(candidatos);
 
     // Si justo hay una sucursal llegando, no ponemos una antena encima:
@@ -574,17 +613,12 @@ export default class Game extends Phaser.Scene {
     if (p) p.aparecer('caja', x);
   }
 
-  spawnPowerUp() {
-    // No repetimos el que ya está activo: agarrar un escudo teniendo
-    // escudo es un premio que no se siente.
-    const candidatos = TIPOS_PU.filter((t) => !this.tieneActivo(t));
-    if (!candidatos.length) return;
-
-    const tipo = Phaser.Utils.Array.GetRandom(candidatos);
+  /** La caja de regalo dorada, que da una transformación al azar. */
+  spawnRegalo() {
     const x = this.ancho + 90;
-    /** @type {PowerUp | null} */
-    const pu = this.powerups.get(x, 0);
-    if (pu) pu.aparecer(tipo, x);
+    /** @type {Regalo | null} */
+    const caja = this.cajas.get(x, 0);
+    if (caja) caja.aparecer(x);
   }
 
   spawnFuego() {
@@ -674,7 +708,7 @@ export default class Game extends Phaser.Scene {
   registrarAcierto(resultado, sucursal) {
     const perfecta = resultado === 'perfecta';
     const base = perfecta ? PUNTOS.perfecta : PUNTOS.buena;
-    const ganado = base * this.combo * (this.tieneActivo('doble') ? 2 : 1);
+    const ganado = base * this.combo * (this.vehiculo?.def.multiplicador ?? 1);
 
     this.puntaje += ganado;
     this.entregas += 1;
@@ -768,16 +802,28 @@ export default class Game extends Phaser.Scene {
   }
 
   destelloPerfecta(x, y) {
+    this.destellar(x, y, COLOR.dorado, 2.4);
+  }
+
+  /**
+   * Destello radial, para las entregas perfectas y las transformaciones.
+   *
+   * @param {number} x
+   * @param {number} y
+   * @param {string} color color CSS (los de brand.js)
+   * @param {number} escala a cuánto crece antes de apagarse
+   */
+  destellar(x, y, color, escala) {
     const brillo = this.add
       .image(x, y, 'tex-brillo')
       .setDepth(15)
       .setScale(0.4)
-      .setTint(HEX.dorado)
+      .setTint(parseInt(color.slice(1), 16))
       .setBlendMode(Phaser.BlendModes.ADD);
 
     this.tweens.add({
       targets: brillo,
-      scale: 2.4,
+      scale: escala,
       alpha: 0,
       duration: 420,
       ease: 'Quad.easeOut',
@@ -800,13 +846,15 @@ export default class Game extends Phaser.Scene {
       this.conitos += 1;
       this.puntaje += PUNTOS.conitoDorado;
       this.hud.setPuntaje(this.puntaje);
+      // La bola de nieve se agranda con cada cucurucho que junta.
+      this.jugador.crecer();
       audio.sfx('conito');
     }
     p.recoger();
   }
 
   // ======================================================================
-  // Power-ups
+  // Transformaciones
   // ======================================================================
 
   /** @param {string} tipo */
@@ -814,102 +862,304 @@ export default class Game extends Phaser.Scene {
     return (this.activos[tipo]?.restante ?? 0) > 0;
   }
 
-  /** @param {PowerUp} pu */
-  agarrarPowerUp(pu) {
-    const tipo = pu.tipo;
-    pu.recoger();
+  /**
+   * Efectos con tiempo que no son vehículos.
+   *
+   * Hoy el único es la gracia que queda después de perder un vehículo,
+   * pero la estructura se mantiene porque es lo que hace que la
+   * invulnerabilidad caduque sola.
+   *
+   * `for...in` y no `Object.entries`: esto corre a 60 fps y `entries`
+   * arma un array por clave en cada frame. Tampoco se puede cachear la
+   * lista de claves: `activos` arranca vacío y la gracia aparece recién
+   * en un choque. Cachearla en el primer frame dejaba la lista vacía
+   * para siempre y nada caducaba nunca — o sea, invulnerabilidad el
+   * resto de la partida.
+   */
+  actualizarEfectos(dt) {
+    for (const tipo in this.activos) {
+      const estado = this.activos[tipo];
+      if (estado.restante <= 0) continue;
+      estado.restante -= dt;
+      if (estado.restante <= 0) estado.restante = 0;
+    }
+  }
 
-    this.powerupsAgarrados += 1;
-    this.activarPowerUp(tipo);
+  /** @param {Regalo} caja */
+  agarrarRegalo(caja) {
+    caja.recoger();
+    this.regalosAgarrados += 1;
 
-    const etiquetas = {
-      doble: T.puDoble,
-      turbo: T.puTurbo,
-      iman: T.puIman,
-      escudo: T.puEscudo,
-    };
-    this.hud.flotante(pu.x, pu.y - 40, etiquetas[tipo], COLOR.dorado);
-    this.volarAlIndicador(tipo, pu.x, pu.y);
-    audio.sfx('powerup');
-    vibrar([18, 40, 18]);
+    // Nunca el que ya está puesto: agarrar un regalo y que no cambie
+    // nada es el peor premio posible.
+    const candidatos = IDS_VEHICULO.filter((id) => id !== this.vehiculo?.id);
+    const id = Phaser.Utils.Array.GetRandom(candidatos);
+
+    this.volarAlIndicador(caja.x, caja.y);
+    this.transformar(id);
   }
 
   /**
-   * La chapita del power-up vuela hasta su fila del HUD.
+   * Pone un vehículo.
    *
-   * Es la respuesta a "¿y esto dónde se ve?": el primer power-up que
-   * agarrás te enseña dónde mirar el tiempo que te queda, sin un tutorial.
+   * El orden importa: primero se limpia lo que haya cerca y después se
+   * transforma. Grido lo pidió en el punto 9 y además es de sentido
+   * común: aparecer dentro de una antena sería una muerte que el jugador
+   * no pudo evitar, y encima justo cuando acababa de ganar algo.
+   *
+   * @param {string} id
+   */
+  transformar(id) {
+    const def = VEHICULOS[id];
+    if (!def) return;
+
+    this.limpiarCerca(RADIO_LIMPIEZA);
+
+    // Los vehículos de piso no pasan una antena de 330 px ni con el
+    // salto más alto. `spawnObstaculo` deja de sacarlas mientras dura la
+    // transformación, pero las que ya venían en camino hay que sacarlas
+    // acá: si no, el jugador se come una que no podía esquivar.
+    if (def.suelo) this.limpiarTipo('antena');
+
+    // Si ya había uno puesto se cambia directo, sin pasar por el estado
+    // normal: `setVehiculo` deja al jugador consistente igual.
+    this.vehiculo = { id, def, restante: def.duracion, duracion: def.duracion };
+    this.jugador.setVehiculo(def);
+    this.hud.setVehiculo(this.vehiculo);
+
+    this.hud.flotante(
+      this.jugador.x,
+      this.jugador.y - 110,
+      T.transformacion(def.nombre),
+      def.color,
+    );
+    this.destellar(this.jugador.x, this.jugador.y, def.color, 2.8);
+
+    audio.sfx('powerup');
+    vibrar([18, 40, 18]);
+    evento(EVENTOS.transformacion, { tipo: id });
+  }
+
+  actualizarVehiculo(dt) {
+    const v = this.vehiculo;
+    if (!v) return;
+
+    v.restante -= dt;
+    if (v.restante <= 0) {
+      this.perderVehiculo(false);
+      return;
+    }
+
+    this.hud.setVehiculo(v);
+
+    if (v.def.iman) this.atraerConitos(dt);
+    if (v.def.autoEntrega) this.autoEntregar();
+    if (v.def.ondaAlCaer && this.jugador.consumirAterrizaje()) this.onda();
+  }
+
+  /**
+   * Se termina la transformación.
+   *
+   * @param {boolean} porGolpe true si lo rompió un obstáculo
+   */
+  perderVehiculo(porGolpe) {
+    if (!this.vehiculo) return;
+
+    this.vehiculo = null;
+    this.jugador.quitarVehiculo();
+    this.hud.setVehiculo(null);
+
+    if (!porGolpe) return;
+
+    // Un impacto rompe el vehículo y **no** termina la partida: es la
+    // regla central del punto 9. La gracia es para que el mismo
+    // obstáculo no lo mate en el frame siguiente.
+    this.activos.gracia = { restante: GRACIA_TRAS_PERDER, duracion: GRACIA_TRAS_PERDER };
+    this.hud.flotante(this.jugador.x, this.jugador.y - 110, T.vehiculoRoto, COLOR.celeste);
+    audio.sfx('choque');
+    this.sacudir(200, 0.009);
+    vibrar([30, 50, 30]);
+
+    // Se limpia un radio chico: el jugador vuelve al control normal de
+    // golpe y necesita un instante para reacomodar el dedo.
+    this.limpiarCerca(260);
+    this.parpadear(GRACIA_TRAS_PERDER);
+  }
+
+  /**
+   * Trineo supersónico: entrega sola al pasar por una sucursal.
+   *
+   * Gasta una conservadora igual que una entrega a mano. Si no queda
+   * stock no entrega: el trineo es un premio de puntaje, no una forma de
+   * saltearse la economía de la partida.
+   */
+  autoEntregar() {
+    if (this.conos <= 0) return;
+
+    const objetivo = this.sucursales.find(
+      (s) => s.estado === 'pendiente' && s.enRango(this.jugador.x),
+    );
+    if (!objetivo) return;
+
+    this.conos -= 1;
+    this.hud.setConos(this.conos);
+    objetivo.marcar('perfecta');
+    this.registrarAcierto('perfecta', objetivo);
+  }
+
+  /**
+   * La onda del Megacascanueces al aterrizar.
+   *
+   * Es lo que hace que valga la pena bajar a propósito en vez de quedarse
+   * arriba esperando que pase el tiempo.
+   */
+  onda() {
+    const y = this.suelo - 20;
+    this.limpiarCerca(RADIO_ONDA);
+    this.sacudir(220, 0.011);
+    vibrar(26);
+    audio.sfx('caja');
+
+    if (this.efectosReducidos) return;
+
+    const aro = this.add
+      .ellipse(this.jugador.x, y, 60, 24, 0xffffff, 0)
+      .setStrokeStyle(7, HEX.azulClaro, 0.95)
+      .setDepth(14);
+
+    this.tweens.add({
+      targets: aro,
+      scaleX: RADIO_ONDA / 22,
+      scaleY: RADIO_ONDA / 34,
+      alpha: 0,
+      duration: 420,
+      ease: 'Quad.easeOut',
+      onComplete: () => aro.destroy(),
+    });
+  }
+
+  /**
+   * Saca de pantalla los obstáculos que están a menos de `radio`.
+   *
+   * No los "mata" con puntaje: los desaparece con un puf. Es una válvula
+   * de seguridad, no una mecánica de puntos.
+   *
+   * @param {number} radio
+   */
+  limpiarCerca(radio) {
+    const jx = this.jugador.x;
+    const jy = this.jugador.y;
+    const r2 = radio * radio;
+
+    for (const o of this.obstaculos.getChildren()) {
+      if (!o.active) continue;
+      const dx = o.x - jx;
+      const dy = o.y - jy;
+      if (dx * dx + dy * dy > r2) continue;
+      this.puf(o.x, o.y);
+      o.guardar();
+    }
+
+    for (const f of this.fuegos.getChildren()) {
+      if (!f.active) continue;
+      const dx = f.x - jx;
+      const dy = f.y - jy;
+      if (dx * dx + dy * dy > r2) continue;
+      this.puf(f.x, f.y);
+      f.guardar();
+    }
+  }
+
+  /**
+   * Saca de pantalla todos los obstáculos de un tipo.
    *
    * @param {string} tipo
+   */
+  limpiarTipo(tipo) {
+    for (const o of this.obstaculos.getChildren()) {
+      if (!o.active || o.tipo !== tipo) continue;
+      // Puf sólo si está a la vista: hacer humo fuera de pantalla es
+      // gastar tweens en algo que nadie ve.
+      if (o.x < this.ancho) this.puf(o.x, o.y);
+      o.guardar();
+    }
+  }
+
+  /** Nubecita de humo donde estaba el obstáculo que se limpió. */
+  puf(x, y) {
+    if (this.efectosReducidos) return;
+
+    for (let i = 0; i < 3; i++) {
+      const c = this.add
+        .circle(x + Phaser.Math.Between(-16, 16), y + Phaser.Math.Between(-16, 16), 14, 0xffffff, 0.8)
+        .setDepth(14);
+      this.tweens.add({
+        targets: c,
+        scale: 2.2,
+        alpha: 0,
+        duration: Phaser.Math.Between(260, 400),
+        ease: 'Quad.easeOut',
+        onComplete: () => c.destroy(),
+      });
+    }
+  }
+
+  /**
+   * El personaje titila mientras es invulnerable.
+   *
+   * Sin esto, la gracia es invisible: el jugador no sabe si ya puede
+   * volver a chocar o no, y la mitad de las veces se queda quieto.
+   *
+   * @param {number} segundos
+   */
+  parpadear(segundos) {
+    const pasos = Math.max(2, Math.round(segundos / 0.12));
+    this.tweens.add({
+      targets: this.jugador,
+      alpha: 0.35,
+      duration: 120,
+      yoyo: true,
+      repeat: pasos - 1,
+      onComplete: () => this.jugador.setAlpha(1),
+    });
+  }
+
+  /**
+   * La caja vuela hasta el indicador del HUD.
+   *
+   * Es la respuesta a "¿y esto dónde se ve?": el primer regalo que
+   * agarrás te enseña dónde mirar el tiempo que te queda, sin tutorial.
+   *
    * @param {number} x
    * @param {number} y
    */
-  volarAlIndicador(tipo, x, y) {
+  volarAlIndicador(x, y) {
     if (this.efectosReducidos) return;
 
-    const destino = this.hud.posicionIndicador(tipo);
-    if (!destino) return;
-
-    const chapa = this.add
-      .image(x, y, `tex-pu-${tipo}`)
-      .setDisplaySize(64, 64)
-      .setDepth(120);
+    const destino = this.hud.posicionIndicador();
+    const chapa = this.add.image(x, y, 'tex-regalo').setDisplaySize(70, 70).setDepth(120);
 
     this.tweens.add({
       targets: chapa,
       x: destino.x,
       y: destino.y,
-      displayWidth: 38,
-      displayHeight: 38,
+      displayWidth: 40,
+      displayHeight: 40,
       duration: 420,
       ease: 'Cubic.easeIn',
       onComplete: () => chapa.destroy(),
     });
   }
 
-  /** @param {string} tipo */
-  activarPowerUp(tipo) {
-    const duracion = POWERUPS[tipo].duracion;
-    this.activos[tipo] = { restante: duracion, duracion };
-    if (tipo === 'escudo') this.jugador.setEscudo(true);
-    this.hud.setPowerUps(this.activos);
-  }
-
-  actualizarPowerUps(dt) {
-    let cambio = false;
-
-    // `for...in` y no `Object.entries`: esto corre a 60 fps y `entries`
-    // arma un array por clave en cada frame.
-    //
-    // Tampoco se puede cachear la lista de claves: `activos` arranca
-    // vacío y se le van agregando los power-ups cuando se agarran, y la
-    // gracia posterior al escudo aparece recién en un choque. Cachearla
-    // en el primer frame dejaba la lista vacía para siempre y nada
-    // caducaba nunca: el turbo quedaba pegado y la gracia te hacía
-    // invulnerable el resto de la partida.
-    for (const tipo in this.activos) {
-      const estado = this.activos[tipo];
-      if (estado.restante <= 0) continue;
-      estado.restante -= dt;
-      cambio = true;
-      if (estado.restante <= 0) {
-        estado.restante = 0;
-        if (tipo === 'escudo') this.jugador.setEscudo(false);
-      }
-    }
-
-    if (cambio) this.hud.setPowerUps(this.activos);
-  }
-
   /**
-   * Imán: los conitos dorados cercanos vienen solos.
+   * Imán de la bolsa mágica: los cucuruchos dorados cercanos vienen solos.
    *
    * Es movimiento directo y no fuerza de física porque los pickups no
    * tienen gravedad ni velocidad propia: los mueve `moverMundo`. Acá
    * simplemente los corremos hacia el jugador además de eso.
    */
   atraerConitos(dt) {
-    const { radio, fuerza } = POWERUPS.iman;
+    const { radio, fuerza } = IMAN;
     const jx = this.jugador.x;
     const jy = this.jugador.y;
 
@@ -921,7 +1171,7 @@ export default class Game extends Phaser.Scene {
       const d = Math.hypot(dx, dy);
       if (d > radio || d < 1) continue;
 
-      // Cuanto más cerca, más rápido: el conito "salta" a la mano.
+      // Cuanto más cerca, más rápido: el cucurucho "salta" a la mano.
       const paso = (fuerza * dt * (1 - d / radio)) + fuerza * dt * 0.35;
       p.x += (dx / d) * paso;
       p.y += (dy / d) * paso;
@@ -930,22 +1180,14 @@ export default class Game extends Phaser.Scene {
   }
 
   chocar() {
-    // El turbo te hace pasar por arriba de todo: es el power-up más
-    // poderoso y por eso es el más corto.
-    if (this.tieneActivo('turbo')) return;
+    const def = this.vehiculo?.def;
 
-    // El escudo de frío se gasta en un choque y te deja seguir.
-    if (this.tieneActivo('escudo')) {
-      this.activos.escudo.restante = 0;
-      this.jugador.setEscudo(false);
-      this.hud.setPowerUps(this.activos);
-      this.hud.flotante(this.jugador.x, this.jugador.y - 90, T.escudoAguanto, COLOR.celeste);
-      audio.sfx('powerup');
-      this.sacudir(180, 0.008);
-      vibrar([30, 50, 30]);
-      // Medio segundo de gracia, si no el mismo obstáculo te mata en el
-      // frame siguiente y el escudo no habría servido para nada.
-      this.activos.gracia = { restante: 0.6, duracion: 0.6 };
+    // El trineo y la bola de nieve pasan por arriba de todo.
+    if (def?.atraviesa) return;
+
+    // Cualquier otro vehículo se rompe de un golpe y deja seguir.
+    if (def) {
+      this.perderVehiculo(true);
       return;
     }
 
@@ -1059,7 +1301,9 @@ export default class Game extends Phaser.Scene {
         departamentos: [...this.departamentosVisitados],
         duracion: Math.round(this.tiempo),
         comboMax: this.comboMax,
-        powerups: this.powerupsAgarrados,
+        // La clave se llama `powerups` porque así se llama la métrica
+        // de la misión diaria, que ya está guardada en localStorage.
+        powerups: this.regalosAgarrados,
         token: this.token,
       });
     });

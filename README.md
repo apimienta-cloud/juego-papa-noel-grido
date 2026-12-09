@@ -20,7 +20,7 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 - Cucuruchos dorados como moneda del juego
 - Cinco obstáculos: chimenea, antena, globo, gaviota y nube
 - Fuegos artificiales con aviso previo, cohete y explosión
-- Cuatro power-ups: cucurucho doble, turbo del reno, imán y escudo de frío
+- Ocho transformaciones, cada una con su propio control, que salen de cajas de regalo doradas
 - Recorrido por departamentos con cartel de barrio en cada local
 - Mapa de Uruguay con la colección de departamentos y logro por completar los 19
 - Cinco mochilas desbloqueables (cuatro con cucuruchos, una por logro)
@@ -53,12 +53,12 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 - La mochila se hincha un 6% mientras apretás, para que el toque tenga respuesta
 - El local rebota al recibir el cono y la ranura larga un destello dorado en la entrega perfecta
 - Salpicón de helado cuando el cono erra el tiro
-- Las chapitas de power-up vuelan hasta su casillero del HUD
+- La caja de regalo vuela hasta el indicador del HUD
 - Pose de fin de partida según cómo perdiste: choque, derretido o amanecer
 - La mochila equipada flota al lado de Papá Noel en el menú
 - Partida calibrada a 60-90 s con un simulador del reloj de calor (`npm run balance`)
 - Medidor de FPS para probar en celulares reales, apagado salvo que se pida con `?qa=1`
-- El loop de 60 fps dejó de generar basura para el recolector (barra de calor, tinte y power-ups)
+- El loop de 60 fps dejó de generar basura para el recolector (barra de calor, tinte y efectos con tiempo)
 - En iOS la imagen se muestra a pantalla completa para guardarla a mano, que es el único camino que funciona ahí
 - El alto lógico se recalcula si el webview miente al arrancar, así no quedan franjas negras toda la sesión
 - Checklist de QA en dispositivos reales en [`QA.md`](QA.md)
@@ -70,6 +70,27 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 - La conservadora Grido cerrada reemplaza al cucurucho como lo que se tira
 - Sucursales 50% más grandes, con las zonas de entrega escaladas en la misma proporción
 - Globos y gaviotas sorteados con peso, ~18% menos frecuentes, sin cambiar la cantidad total de obstáculos
+
+**Ajustes del documento de Grido** (prioridad Media del punto 13: poderes)
+
+Los cuatro power-ups se fueron y en su lugar están las ocho transformaciones
+del punto 5. Lo que define a cada una no es el dibujo sino **qué hace el dedo**:
+
+| Vehículo | Control | Qué cambia |
+|---|---|---|
+| Trineo supersónico | vuela solo, el dedo no hace nada | atraviesa todo y entrega solo al pasar |
+| Rudolph | mantener baja, soltar sube | el control al revés |
+| Duende saltarín | tocar = saltar, con salto doble | corre por el piso, no vuela |
+| Megacascanueces | tocar = saltar | al aterrizar tira una onda que limpia |
+| Bola de nieve | brincos cortos | rueda, atraviesa todo y crece con lo que junta |
+| Cohete Grido | cada toque es un impulso | mantener no sirve |
+| Bolsa mágica | el control normal | imán de cucuruchos y entregas al doble |
+| Escudo de hielo | el control normal | aguanta un impacto |
+
+Y las reglas del punto 9: salen de **cajas de regalo doradas** al azar, duran
+de 10 a 15 segundos, limpian los obstáculos cercanos al aparecer, y **un
+impacto rompe el vehículo sin terminar la partida** — después quedan 0,9 s de
+invulnerabilidad con el personaje parpadeando.
 
 **Pendiente**
 
@@ -166,12 +187,16 @@ Pisá `src/data/sucursales.json` con la lista real y rebuildeá. El formato es:
 
 El juego sólo usa `nombre` (lo que se lee en el cartel del local) y `departamento`. `direccion`, `lat` y `lng` quedan reservados por si más adelante se suma un buscador de locales.
 
-### Ajustar power-ups y misiones
+### Ajustar transformaciones y misiones
 
-Las duraciones y la frecuencia de los power-ups están en `POWERUPS` dentro de
-`src/config/config.js`; los fuegos artificiales, en `FUEGOS` (ahí se toca
-cuánto dura el aviso antes de que entre el cohete, que es el número más
-sensible: menos de un segundo se siente injusto).
+Los ocho vehículos están en `src/config/vehiculos.js`: ahí se tocan la
+duración, el control de cada uno, la fuerza del salto de los que corren por
+el piso y cada cuánto sale una caja de regalo. Lo que define a un vehículo
+es `control` (qué hace el dedo apoyado en la pantalla), no el dibujo.
+
+Los fuegos artificiales están en `FUEGOS`, dentro de `src/config/config.js`
+(ahí se toca cuánto dura el aviso antes de que entre el cohete, que es el
+número más sensible: menos de un segundo se siente injusto).
 
 Las misiones son un catálogo en `src/services/misiones.js`. Cada una declara
 `metas` (tres niveles de dificultad) y un `modo`: `suma` acumula a lo largo

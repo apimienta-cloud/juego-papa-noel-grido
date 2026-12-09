@@ -1,41 +1,31 @@
 import Phaser from 'phaser';
 import { HITBOX, VISTA } from '../config/config.js';
 
-/** Los cuatro power-ups y su presentación. */
-export const PU = {
-  doble: { textura: 'tex-pu-doble', etiqueta: 'Cucurucho doble' },
-  turbo: { textura: 'tex-pu-turbo', etiqueta: 'Turbo' },
-  iman: { textura: 'tex-pu-iman', etiqueta: 'Imán' },
-  escudo: { textura: 'tex-pu-escudo', etiqueta: 'Escudo de frío' },
-};
-
-export const TIPOS_PU = Object.keys(PU);
-
 /**
- * Power-up flotando en el aire.
+ * Caja de regalo dorada: el objeto que activa una transformación.
+ *
+ * Es lo que pidió Grido en el punto 9: una sola caja, dorada, que da un
+ * vehículo al azar. Antes había cuatro power-ups distintos y había que
+ * aprenderse cuál era cuál; ahora el objeto es siempre el mismo y la
+ * sorpresa está en lo que te toca, que es bastante más gracioso y además
+ * se explica solo.
  *
  * Igual que los pickups, la hitbox es más grande que el sprite: pasar
- * cerca de un power-up y no agarrarlo es de las cosas que peor se sienten
+ * cerca de un regalo y no agarrarlo es de las cosas que peor se sienten
  * en un runner.
  */
-export default class PowerUp extends Phaser.Physics.Arcade.Image {
+export default class Regalo extends Phaser.Physics.Arcade.Image {
   constructor(scene, x, y) {
-    super(scene, x, y, 'tex-pu-doble');
+    super(scene, x, y, 'tex-regalo');
     this.setDepth(15);
   }
 
-  /**
-   * @param {keyof PU} tipo
-   * @param {number} x
-   */
-  aparecer(tipo, x) {
-    this.tipo = tipo;
-
+  /** @param {number} x */
+  aparecer(x) {
     const suelo = this.scene.scale.height - VISTA.margenSuelo;
     const y = Phaser.Math.Between(VISTA.techo + 110, suelo - 200);
 
     this.enableBody(true, x, y, true, true);
-    this.setTexture(PU[tipo].textura);
     this.setActive(true).setVisible(true);
     this.setScale(1).setAlpha(1).setAngle(0);
 
@@ -48,12 +38,14 @@ export default class PowerUp extends Phaser.Physics.Arcade.Image {
     this.yBase = y;
     this.fase = Math.random() * Math.PI * 2;
 
-    // Late un poco para destacarse de los conitos dorados.
+    // Late y se balancea: tiene que verse venir desde lejos y no
+    // confundirse con un cucurucho dorado, que es chico y quieto.
     this.scene.tweens.killTweensOf(this);
     this.latido = this.scene.tweens.add({
       targets: this,
-      scale: 1.12,
-      duration: 520,
+      scale: 1.14,
+      angle: 8,
+      duration: 560,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
@@ -77,7 +69,7 @@ export default class PowerUp extends Phaser.Physics.Arcade.Image {
     body.enable = false;
     this.scene.tweens.add({
       targets: this,
-      scale: 2.4,
+      scale: 2.6,
       alpha: 0,
       duration: 240,
       ease: 'Quad.easeOut',

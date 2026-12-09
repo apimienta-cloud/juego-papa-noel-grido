@@ -59,15 +59,12 @@ export const T = {
   sinConos: '¡Sin conservadoras!',
   recargaConos: '+Conservadoras',
 
-  // --- power-ups ---
-  puDoble: 'Cucurucho doble',
-  puDobleAyuda: 'Cada entrega vale doble',
-  puTurbo: 'Turbo del reno',
-  puTurboAyuda: 'Volás rápido y nada te toca',
-  puIman: 'Imán',
-  puImanAyuda: 'Los cucuruchos vienen solos',
-  puEscudo: 'Escudo de frío',
-  puEscudoAyuda: 'Aguantás un choque',
+  // --- transformaciones ---
+  // El nombre del vehículo sale de vehiculos.js, no de acá: ahí está
+  // junto al control que le corresponde, que es lo que hay que leer
+  // cuando se toca el balance.
+  transformacion: (nombre) => `¡${nombre}!`,
+  vehiculoRoto: '¡Se rompió el vehículo!',
   escudoAguanto: '¡Te salvó el escudo!',
 
   // --- misiones ---
