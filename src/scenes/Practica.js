@@ -84,10 +84,24 @@ export default class Practica extends Phaser.Scene {
     const margen = 34;
     const hueco = 14;
     const ancho = (w - margen * 2 - hueco) / 2;
-    const alto = 66;
-    const paso = alto + hueco;
     const y0 = h * 0.245;
     const filas = Math.ceil(lista.length / 2);
+
+    // Las fichas se achican si hacen falta muchas filas. Con los 19
+    // departamentos desbloqueados son diez filas, y a 66 px fijos la
+    // última quedaba encima del botón Volver: el toque llegaba a la
+    // ficha y no se podía salir de la pantalla. El piso es 48 px porque
+    // debajo de eso no entra la miniatura del hito.
+    //
+    // Hasta acá llega la grilla: debajo está Volver, con su zona
+    // sensible que arranca ~50 px arriba del centro del botón.
+    const fondo = h * 0.86 - y0;
+    const alto = Phaser.Math.Clamp(
+      Math.floor((fondo - hueco * (filas - 1)) / filas),
+      48,
+      66,
+    );
+    const paso = alto + hueco;
 
     // Velo detrás de toda la grilla. Con los 19 departamentos la última
     // fila cae justo encima de la ciudad del fondo, y sin esto las fichas
@@ -124,9 +138,11 @@ export default class Practica extends Phaser.Scene {
     // reconocer Los Dedos que leer "Maldonado".
     const clave = `tex-hito-${slugDepartamento(depto)}`;
     if (this.textures.exists(clave)) {
+      // La miniatura sigue al alto de la ficha, que es variable.
+      const altoHito = Math.min(48, alto - 12);
       this.add
         .image(x - ancho / 2 + 38, y, clave)
-        .setDisplaySize(62, 48)
+        .setDisplaySize((altoHito * 62) / 48, altoHito)
         .setAlpha(0.8)
         .setDepth(10);
     }

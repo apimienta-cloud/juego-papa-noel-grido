@@ -352,13 +352,26 @@ export default class Cupon extends Phaser.Scene {
       .setDepth(10);
 
     // --- QR ---
+    //
+    // El tamaño sale del hueco que queda entre la tarjeta del código y
+    // el texto de abajo, no de un 46% del ancho a secas: en el alto
+    // mínimo que soporta el juego (1150 px lógicos) un QR de 300 px se
+    // comía el "Mostralo en cualquier heladería Grido". El piso de 170
+    // es para que siga siendo escaneable de lejos por el del mostrador.
+    const yComoUsar = h * 0.545;
+    const cajaAbajo = cajaY + 75;
+    const hueco = yComoUsar - 36 - cajaAbajo - 20;
+    const lado = Math.max(170, Math.min(300, w * 0.46, hueco));
+
     const url = this.urlValidacion(cupon.codigo);
-    const lado = Math.min(300, w * 0.46);
     const clave = texturaQR(this, url, lado);
-    this.add.image(w / 2, h * 0.425, clave).setDisplaySize(lado, lado).setDepth(10);
+    this.add
+      .image(w / 2, cajaAbajo + 18 + lado / 2, clave)
+      .setDisplaySize(lado, lado)
+      .setDepth(10);
 
     this.add
-      .text(w / 2, h * 0.53, T.cuponComoUsar, estilo(20, COLOR.blanco, {
+      .text(w / 2, yComoUsar, T.cuponComoUsar, estilo(20, COLOR.blanco, {
         align: 'center',
         wordWrap: { width: w - 100 },
       }))
@@ -366,25 +379,28 @@ export default class Cupon extends Phaser.Scene {
       .setDepth(10);
 
     this.add
-      .text(w / 2, h * 0.565, T.cuponUnaVez, estilo(15, COLOR.blanco, { fontStyle: '400' }))
+      .text(w / 2, h * 0.582, T.cuponUnaVez, estilo(15, COLOR.blanco, { fontStyle: '400' }))
       .setOrigin(0.5)
       .setAlpha(0.65)
       .setDepth(10);
 
     // --- acciones ---
     this.aviso = this.add
-      .text(w / 2, h * 0.615, '', estilo(18, COLOR.verde))
+      .text(w / 2, h * 0.622, '', estilo(18, COLOR.verde))
       .setOrigin(0.5)
       .setDepth(10);
 
-    new Boton(this, w / 2, h * 0.68, T.cuponCopiar, () => this.copiarCodigo(), {
+    // Los dos botones separados por más de los 32 px de margen sensible
+    // que agrega Boton: pegados, un toque en el borde copiaba el código
+    // cuando el dedo apuntaba a guardar la imagen.
+    new Boton(this, w / 2, h * 0.668, T.cuponCopiar, () => this.copiarCodigo(), {
       ancho: 320,
       alto: 72,
       tamano: 26,
       fondo: COLOR.blanco,
     }).setDepth(10);
 
-    this.botonGuardar = new Boton(this, w / 2, h * 0.765, T.cuponGuardar, () => this.guardarImagen(), {
+    this.botonGuardar = new Boton(this, w / 2, h * 0.772, T.cuponGuardar, () => this.guardarImagen(), {
       ancho: 320,
       alto: 72,
       tamano: 26,

@@ -212,6 +212,48 @@ estuviera desde el principio, la mitad de la gente lo cierra antes de
 leer. Debajo sigue estando la mochila celeste, que es lo que queda
 después del momento.
 
+### Pasada general antes de la entrega
+
+Una revisión de punta a punta sobre el juego entero, no sobre lo último
+que se tocó. Lo que apareció:
+
+*Pausa en el celular.* No había. Se pausaba sola al perder el foco y con
+ESC o P en la computadora, pero en el teléfono —que es donde se va a
+jugar— no había forma de parar a mano, y el punto 11 del documento la
+pide en la interfaz. Ahora hay un botón arriba a la derecha, debajo del
+stock de conservadoras. Se come el toque para que el mismo dedo no tire
+una conservadora al vacío justo antes de pausar.
+
+*Tres pares de botones que se pisaban* en el alto mínimo que soporta el
+juego (1150 px lógicos): "Siguiente" con "Saltear" en el tutorial,
+"Copiar código" con "Guardar imagen" en el cupón, y la última fila de
+departamentos con "Volver" en la pantalla de práctica. El patrón es
+siempre el mismo: `Boton` agrega 32 px de zona sensible alrededor del
+dibujo, así que dos botones que se ven separados pueden compartir
+píxeles táctiles. En la práctica, además, la grilla ahora se achica sola
+cuando hay muchas filas: con los 19 departamentos desbloqueados tapaba
+el botón de salir.
+
+*El QR del cupón tapaba el "Mostralo en cualquier heladería Grido"* a
+1150 px de alto. El QR se dimensionaba como el 46% del ancho sin mirar
+el alto; ahora sale del hueco que queda entre la tarjeta del código y el
+texto, con un piso de 170 px para que siga siendo escaneable.
+
+*Récords, que no se encontraban.* La única puerta era un enlace adentro
+de Misiones. Ahora la línea del fin de partida que avisa del récord o la
+medalla también lleva ahí, que es el momento en que al jugador le
+importa. Se abre como capa encima del fin de partida y no lo reemplaza:
+montarlo de nuevo al volver contaría la partida dos veces, y además el
+jugador se quedaría sin el botón del cupón por haber tocado un texto con
+curiosidad.
+
+Lo que se midió y está bien: 723 kB transferidos en la primera carga
+(presupuesto: 3 MB), sin fugas en una partida de 90 segundos —objetos,
+tweens y cuerpos físicos se mantienen estables, la memoria oscila con el
+recolector—, ninguna pantalla con texto fuera de la pantalla ni botones
+superpuestos a 1150 y 1559 px de alto, y cero errores de consola
+recorriendo las quince pantallas con un perfil nuevo y con uno completo.
+
 **Pendiente**
 
 Del documento de Grido no queda nada: las tres prioridades del punto 13

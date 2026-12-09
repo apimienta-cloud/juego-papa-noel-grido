@@ -163,6 +163,24 @@ Marcá ✅ / ❌ y anotá el equipo al lado de cada ❌.
       ya desbloqueada en Mochilas
 - [ ] Pasa **una sola vez**: la partida siguiente no lo vuelve a mostrar
 
+### Pausa
+
+- [ ] El botón de pausa se ve arriba a la derecha durante toda la partida
+      y no lo tapan el combo ni las letras G-R-I-D-O
+- [ ] Tocarlo pausa **sin tirar una conservadora** (mirá el contador antes
+      y después)
+- [ ] "Seguir" retoma la partida donde estaba; "Salir" vuelve al menú
+- [ ] Minimizar el juego o atender una llamada también lo pausa
+
+### Lo que se pisaba (revisar en el celular más chico)
+
+- [ ] Tutorial: "Siguiente" y "Saltear" no comparten zona táctil
+- [ ] Cupón: "Copiar código" y "Guardar imagen" tampoco
+- [ ] Cupón: el QR no tapa el "Mostralo en cualquier heladería Grido",
+      y se escanea con la cámara del celular desde ~30 cm
+- [ ] Práctica con los 19 desbloqueados: la grilla entra entera y el
+      botón "Volver" se puede tocar
+
 ### Audio
 
 - [ ] No suena nada hasta el primer toque (así lo exigen iOS y Android)

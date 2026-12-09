@@ -29,6 +29,19 @@ export default class Records extends Phaser.Scene {
     super('Records');
   }
 
+  /**
+   * @param {{encima?:boolean}} [datos] `encima` la abre como capa arriba
+   *        del fin de partida, en vez de reemplazar la pantalla.
+   */
+  init(datos) {
+    this.encima = !!datos?.encima;
+
+    // Phaser no limpia los datos de la escena: un `scene.start('Records')`
+    // sin argumentos hereda los de la vez anterior y la pantalla se
+    // creería una capa cuando ya no hay nada debajo.
+    this.scene.settings.data = {};
+  }
+
   create() {
     const w = this.scale.width;
     const h = this.scale.height;
@@ -44,12 +57,28 @@ export default class Records extends Phaser.Scene {
     this.listaRecords(w, h);
     this.grillaMedallas(w, h);
 
-    new Boton(this, w / 2, h * 0.925, T.opcVolver, () => this.scene.start('Menu'), {
+    new Boton(this, w / 2, h * 0.925, T.opcVolver, () => this.volver(), {
       ancho: 220,
       alto: 68,
       tamano: 26,
       fondo: COLOR.blanco,
     }).setDepth(12);
+  }
+
+  /**
+   * Volver.
+   *
+   * Si se abrió como capa desde el fin de partida, se cierra y devuelve
+   * esa pantalla tal como estaba. Mandarla al menú sería perderle el
+   * cupón al jugador por haber tocado un texto con curiosidad.
+   */
+  volver() {
+    if (this.encima) {
+      this.scene.resume('GameOver');
+      this.scene.stop();
+      return;
+    }
+    this.scene.start('Menu');
   }
 
   /** El puntaje va arriba y grande: es el récord que todo el mundo mira. */

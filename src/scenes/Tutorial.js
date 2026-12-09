@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { COLOR, HEX, estilo } from '../config/brand.js';
-import { VISTA } from '../config/config.js';
 import { T } from '../config/texts.js';
 import { setTutorialVisto } from '../services/storage.js';
 import { audio } from '../services/audio.js';
@@ -88,7 +87,10 @@ export default class Tutorial extends Phaser.Scene {
     });
     this.boton.setDepth(12);
 
-    this.saltear = botonTexto(this, this.w / 2, this.h * 0.898, T.tutSaltear, () => this.terminar(), 18);
+    // 0,927 y no 0,898: la zona sensible de Boton es 32 px más alta que
+    // el dibujo, así que a 0,898 el borde de arriba de "Saltear" caía
+    // dentro del botón grande y un toque ahí avanzaba en vez de saltear.
+    this.saltear = botonTexto(this, this.w / 2, this.h * 0.927, T.tutSaltear, () => this.terminar(), 18);
     this.saltear.setDepth(12);
 
     // Toda la pantalla avanza, no sólo el botón: así quien ya entendió

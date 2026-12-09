@@ -23,8 +23,11 @@ const COLOR_TIBIO = Phaser.Display.Color.ValueToColor(HEX.dorado);
 const COLOR_CALIENTE = Phaser.Display.Color.ValueToColor(HEX.rojo);
 
 export default class Hud {
-  /** @param {Phaser.Scene} scene */
-  constructor(scene) {
+  /**
+   * @param {Phaser.Scene} scene
+   * @param {() => void} [alPausar] qué hacer al tocar el botón de pausa
+   */
+  constructor(scene, alPausar = () => {}) {
     this.scene = scene;
     const w = scene.scale.width;
     const h = scene.scale.height;
@@ -91,6 +94,7 @@ export default class Hud {
       this.etiquetaCalor,
     ]);
 
+    this.crearBotonPausa(w, alPausar);
     this.crearBotonTirar(w, h);
     this.crearLetrasGrido();
     this.crearPanelDepartamento(w);
@@ -235,6 +239,50 @@ export default class Hud {
     this.barraVehiculo.width = Math.max(1, this.anchoBarraVehiculo * t);
     // Se pone roja en el último segundo y medio: avisa que se termina.
     this.barraVehiculo.setFillStyle(estado.restante < 1.5 ? HEX.rojo : this.colorVehiculo);
+  }
+
+  /**
+   * Pausa.
+   *
+   * En desktop alcanzan ESC y P, pero en el celular —que es donde se va
+   * a jugar— no había forma de pausar a mano: sólo se pausaba sola al
+   * perder el foco. El punto 11 del documento de Grido pide pausa en la
+   * interfaz, y además hace falta para poder soltar el teléfono sin
+   * perder la partida.
+   *
+   * Va arriba a la derecha, debajo del stock de conservadoras, que es
+   * donde la gente la busca. El dibujo es chico para no tapar el juego,
+   * pero la zona sensible es de 88 px lógicos (~46 pt en un celular
+   * común): es un botón que se toca apurado y con el pulgar.
+   *
+   * `stopPropagation` es obligatorio: sin eso el mismo toque cae en el
+   * handler de la mitad derecha de la pantalla y tira una conservadora
+   * al vacío justo antes de pausar.
+   *
+   * @param {number} w
+   * @param {() => void} alPausar
+   */
+  crearBotonPausa(w, alPausar) {
+    const x = w - 50;
+    const y = 104;
+
+    const aro = this.scene.add
+      .circle(x, y, 23, 0x000000, 0.45)
+      .setStrokeStyle(2, HEX.blanco, 0.55);
+
+    const barra = (dx) =>
+      this.scene.add.rectangle(x + dx, y, 5, 18, 0xffffff, 0.85).setOrigin(0.5);
+
+    const zona = this.scene.add
+      .circle(x, y, 44, 0xffffff, 0)
+      .setInteractive({ useHandCursor: true });
+
+    zona.on('pointerdown', (_p, _x, _y, evento) => {
+      evento?.stopPropagation();
+      alPausar();
+    });
+
+    this.contenedor.add([aro, barra(-6), barra(6), zona]);
   }
 
   crearBotonTirar(w, h) {

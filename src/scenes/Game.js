@@ -185,7 +185,7 @@ export default class Game extends Phaser.Scene {
     this.construirMundo();
     this.construirInput();
 
-    this.hud = new Hud(this);
+    this.hud = new Hud(this, () => this.alternarPausa());
     this.hud.setConos(this.conos);
     this.hud.setCalor(this.calor);
 

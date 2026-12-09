@@ -563,7 +563,7 @@ export default class GameOver extends Phaser.Scene {
     const linea = this.lineaDeLogro(misiones, logros);
     if (!linea) return;
 
-    this.add
+    const texto = this.add
       .text(w / 2, y + 27, linea.texto, estilo(15, linea.color, {
         fontStyle: '400',
         align: 'center',
@@ -571,6 +571,17 @@ export default class GameOver extends Phaser.Scene {
       }))
       .setOrigin(0.5)
       .setDepth(10);
+
+    // La línea lleva a Récords y medallas. Sin esto, la única puerta a
+    // esa pantalla es un enlace adentro de Misiones, y el momento en que
+    // al jugador le importa es justo este: cuando le acaban de decir que
+    // superó una marca.
+    texto.setInteractive({ useHandCursor: true }).on('pointerup', () => {
+      // Como capa y no con `start`: el fin de partida tiene el cupón, y
+      // volver a montarlo después volvería a contar la partida.
+      this.scene.pause();
+      this.scene.launch('Records', { encima: true });
+    });
   }
 
   /**
