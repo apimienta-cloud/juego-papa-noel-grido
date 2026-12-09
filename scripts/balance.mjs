@@ -7,7 +7,7 @@
  *
  * Uso: node scripts/balance.mjs
  */
-import { CALOR, SPAWN, PARTIDA, PUNTOS, CUPON } from '../src/config/config.js';
+import { CALOR, SCROLL, SPAWN, PARTIDA, PUNTOS, CUPON } from '../src/config/config.js';
 
 const lerp = (a, b, t) => a + (b - a) * Math.min(1, Math.max(0, t));
 
@@ -33,6 +33,12 @@ function simular(skill) {
   while (t < PARTIDA.duracionMaxima) {
     const f = t / CALOR.rampaSegundos;
     calor += lerp(CALOR.subidaInicial, CALOR.subidaFinal, f) * dt;
+
+    // Puntos por distancia. No cambia quién sobrevive (la partida la
+    // termina el calor, no el puntaje), pero sí el puntaje con el que se
+    // llega al cupón, así que tiene que estar acá.
+    const velocidad = lerp(SCROLL.inicial, SCROLL.final, Math.min(1, t / SCROLL.rampaSegundos));
+    puntaje += ((velocidad * dt) / 100) * PUNTOS.porCienPx;
 
     if (t >= proximaSucursal) {
       const r = rnd();
@@ -68,13 +74,15 @@ const perfiles = [
   ['perfecto    ', { perfecta: 1.00, buena: 0.00 }],
 ];
 
+// El puntaje simulado es el piso: no cuenta coleccionables ni el bonus
+// por departamento abastecido, que en una partida real suman bastante.
 console.log('perfil         duracion   motivo      entregas   puntaje   partidas al cupon');
 for (const [nombre, skill] of perfiles) {
   const r = simular(skill);
   const marca = r.muerte >= 60 && r.muerte <= 90 ? ' <- en rango' : '';
   const partidas = r.puntaje > 0 ? Math.ceil(CUPON.umbral / r.puntaje) : Infinity;
   console.log(
-    `${nombre}   ${r.muerte.toFixed(1).padStart(5)} s   ${r.motivo.padEnd(10)}  ${String(r.entregas).padStart(3)}   ${String(r.puntaje).padStart(7)}   ${String(partidas).padStart(3)}${marca}`,
+    `${nombre}   ${r.muerte.toFixed(1).padStart(5)} s   ${r.motivo.padEnd(10)}  ${String(r.entregas).padStart(3)}   ${String(Math.round(r.puntaje)).padStart(7)}   ${String(partidas).padStart(3)}${marca}`,
   );
 }
 console.log(`

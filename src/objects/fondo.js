@@ -29,11 +29,13 @@ export function fondoNocturno(scene, op = {}) {
       .setDepth(1);
   }
 
+  // La misma rambla que la cuarta capa de la partida: el menú y el fin
+  // de partida tienen que verse como el mismo lugar que el juego.
   scene.add
-    .tileSprite(0, h - VISTA.margenSuelo - 200, w, 260, 'tex-skyline')
+    .tileSprite(0, h - VISTA.margenSuelo - 260, w, 300, 'tex-costa')
     .setOrigin(0, 0)
     .setDepth(2)
-    .setAlpha(0.75);
+    .setAlpha(0.8);
 
   if (op.piso !== false) {
     scene.add

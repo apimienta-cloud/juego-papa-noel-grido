@@ -18,7 +18,7 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 - Barra de calor (derretido) como reloj de la partida
 - Combos, puntaje, stock de conos y recargas
 - Cucuruchos dorados como moneda del juego
-- Cinco obstáculos: chimenea, antena, globo, gaviota y nube
+- Once obstáculos: chimenea, antena, globo, gaviota, nube, cometa, dron, pelota de playa, guirnalda, regalo que cae y avioneta
 - Fuegos artificiales con aviso previo, cohete y explosión
 - Ocho transformaciones, cada una con su propio control, que salen de cajas de regalo doradas
 - Recorrido por departamentos con cartel de barrio en cada local
@@ -92,11 +92,67 @@ de 10 a 15 segundos, limpian los obstáculos cercanos al aparecer, y **un
 impacto rompe el vehículo sin terminar la partida** — después quedan 0,9 s de
 invulnerabilidad con el personaje parpadeando.
 
+**Ajustes del documento de Grido** (resto de la prioridad Media)
+
+*Cuota por departamento (punto 8).* Cada departamento pide **3 sucursales**
+(o todas las que tenga, si tiene menos: Flores tiene una sola). El HUD muestra
+`01/19` arriba, el nombre del departamento y el contador `2/3`. El departamento
+cambia recién cuando la última sucursal de la cuota **sale de pantalla**, no
+cuando aparece: así el contador nunca se da vuelta con una entrega en el aire.
+Abastecerlo entero da 250 puntos y una celebración, y el mapa del final pinta
+los **abastecidos**, no los sobrevolados.
+
+*Seis obstáculos nuevos (punto 4).* Cometa que oscila lento y ancho, dron que
+cambia de altura a saltos, pelota de playa que pica contra el piso, guirnalda
+que cuelga desde arriba y obliga a bajar, regalo que cae girando y avioneta que
+entra al doble de velocidad **con aviso lateral previo**. Se suman de a poco:
+los primeros 12 segundos son chimenea y globo, y recién pasados los 55 están
+los once.
+
+*Ritmo y ventanas de reacción (punto 4).* El espacio entre obstáculos ahora se
+mide en **píxeles** y no en segundos, así la ventana de reacción crece con la
+velocidad en vez de achicarse por los dos lados. Y lleva ritmo: cinco a siete
+obstáculos apretados y un respiro corto. El promedio de obstáculos por partida
+no cambió.
+
+*Parallax de cinco capas (punto 7).* Cielo y nubes (0,05), cerros y mar (0,12),
+los hitos del departamento (0,30), la rambla con palmeras y luces (0,55) y los
+objetos de juego (1). Navidad uruguaya de verano, sin nieve.
+
+*Los 19 paisajes departamentales (punto 6).* Una silueta reconocible por
+departamento, dibujada por código: el Palacio Salvo y la Torre Antel, Los Dedos
+de Maldonado, el faro de Cabo Polonio, la chimenea del Anglo, el Castillo Mauá,
+la Plaza de Toros de Colonia, las Grutas del Palacio, el Toro de Paso de los
+Toros… Pasan en la tercera capa mientras volás por ese departamento.
+
+*Coleccionables y desglose de puntaje (punto 10).* Además del cucurucho
+dorado: helados de cuatro sabores, bastones de caramelo, estrellas y las letras
+**G-R-I-D-O**, que salen de a una, siempre la que falta, y juntar las cinco da
+600 puntos. Salen en formaciones de líneas, arcos, ondas, escaleras y racimos.
+El fin de partida muestra el puntaje separado por entregas, coleccionables y
+distancia.
+
+| Coleccionable | Puntos |
+|---|---|
+| Cucurucho dorado / helado de sabor | 10 |
+| Bastón de caramelo | 30 |
+| Estrella | 50 |
+| Letra de GRIDO | 60 |
+| G-R-I-D-O completo | 600 |
+| Cada 100 px recorridos | 2 |
+
 **Pendiente**
 
-Lo único que queda es lo que no se puede hacer desde una compu: pasar la
-checklist de [`QA.md`](QA.md) en celulares de verdad, sobre todo dentro del
-webview de Instagram.
+Del documento de Grido queda la prioridad **Baja** (misiones adicionales y
+recompensas secundarias) y una parte del punto 8: *"si se pierde, ofrecer
+reinicio inmediato desde el último departamento desbloqueado"* y *"permitir
+repetir departamentos desbloqueados"*. No está hecho porque hay que decidir
+antes si una partida empezada por la mitad cuenta para el récord, el ranking
+y el cupón — que es la pata comercial y el documento no la menciona.
+
+Y lo que no se puede hacer desde una compu: pasar la checklist de
+[`QA.md`](QA.md) en celulares de verdad, sobre todo dentro del webview de
+Instagram.
 
 Y lo que depende de Grido:
 

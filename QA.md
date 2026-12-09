@@ -83,6 +83,42 @@ Marcá ✅ / ❌ y anotá el equipo al lado de cada ❌.
 - [ ] La partida dura entre 60 y 90 segundos jugando normal
 - [ ] Cuando la barra de calor pasa el 75% se nota el aviso sin tener que mirarla
 
+### Obstáculos nuevos
+
+- [ ] La **avioneta** siempre avisa antes con el triángulo del borde derecho,
+      y el aviso aparece a la misma altura por la que después pasa
+- [ ] El **regalo que cae** (verde y rojo) no se confunde con la caja de
+      regalo dorada que da una transformación. Esto es lo primero que hay
+      que mirar: son los dos regalos del juego y hacen cosas opuestas
+- [ ] La **pelota de playa** se ve picar y se puede anticipar el rebote
+- [ ] El **dron** cambia de altura y se nota que es un cambio, no un vaivén
+- [ ] La **guirnalda** cuelga desde arriba y deja pasar por abajo sin pelearse
+      con una antena o una chimenea al mismo tiempo
+- [ ] La **cometa** se distingue del globo de lejos (la cola)
+- [ ] Se nota el ritmo: tramos apretados y después un respiro corto
+- [ ] En ningún momento queda un obstáculo inesquivable
+
+### Coleccionables y paisajes
+
+- [ ] Las letras **G-R-I-D-O** se ven venir y salen siempre de a una,
+      la que falta
+- [ ] La fila de letras del HUD se lee sobre cualquier fondo, y la que se
+      junta prende en dorado
+- [ ] Juntar las cinco festeja y se entiende que dio 600 puntos
+- [ ] El bastón y la estrella se notan distintos de un cucurucho más
+- [ ] Los helados de sabores no se confunden con los globos
+- [ ] Las formaciones (líneas, arcos, ondas) marcan caminos que se pueden
+      seguir sin chocar
+- [ ] Las cinco capas del fondo se leen separadas, sin que ninguna compita
+      con los obstáculos
+- [ ] El paisaje **cambia** al cambiar de departamento y se reconoce
+      (Montevideo, Maldonado y Río Negro son los más fáciles de chequear)
+- [ ] El contador `01/19` y la cuota `2/3` se leen de reojo
+- [ ] El departamento cambia recién cuando la última sucursal salió de
+      pantalla, nunca con una entrega en el aire
+- [ ] El fin de partida muestra el puntaje separado por entregas,
+      coleccionables y distancia, y los números cierran con el total
+
 ### Audio
 
 - [ ] No suena nada hasta el primer toque (así lo exigen iOS y Android)

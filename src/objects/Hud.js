@@ -92,8 +92,58 @@ export default class Hud {
     ]);
 
     this.crearBotonTirar(w, h);
+    this.crearLetrasGrido();
+    this.crearPanelDepartamento(w);
     this.crearCartelDepartamento(w, h);
     this.crearIndicadorVehiculo();
+  }
+
+  /**
+   * Las letras G-R-I-D-O que se van juntando (punto 10).
+   *
+   * Van adentro de la franja oscura de arriba y no sueltas sobre el
+   * juego: es información que se consulta de reojo y que tiene que
+   * leerse igual de bien sobre el cielo, sobre la ciudad o sobre un
+   * fogonazo. Apagadas quedan casi transparentes; la que se junta
+   * prende en dorado y pega un salto, que es el único momento en que
+   * esta fila pide que la miren.
+   */
+  crearLetrasGrido() {
+    const x0 = 26;
+    const paso = 28;
+    const y = 100;
+
+    this.letras = ['G', 'R', 'I', 'D', 'O'].map((letra, i) =>
+      this.scene.add
+        .text(x0 + i * paso, y, letra, estilo(23, COLOR.blanco))
+        .setOrigin(0, 0.5)
+        .setAlpha(0.28),
+    );
+    this.contenedor.add(this.letras);
+  }
+
+  /**
+   * @param {string[]} juntadas letras que ya tiene el jugador
+   */
+  setLetras(juntadas) {
+    this.letras.forEach((t) => {
+      const tiene = juntadas.includes(t.text);
+      const yaEstaba = t.alpha > 0.9;
+
+      t.setColor(tiene ? COLOR.dorado : COLOR.blanco);
+      t.setAlpha(tiene ? 1 : 0.28);
+
+      // El salto sólo cuando *recién* se junta, no en cada repintado.
+      if (tiene && !yaEstaba) {
+        this.scene.tweens.add({
+          targets: t,
+          scale: 1.5,
+          duration: 150,
+          yoyo: true,
+          ease: 'Quad.easeOut',
+        });
+      }
+    });
   }
 
   /**
@@ -213,6 +263,86 @@ export default class Hud {
       duration: 70,
       yoyo: true,
       ease: 'Quad.easeOut',
+    });
+  }
+
+  /**
+   * Panel del departamento, arriba a la derecha.
+   *
+   * Tres renglones, del punto 8: avance del recorrido (01/19), dónde
+   * estás, y cuántas sucursales llevás de la cuota. Va a la derecha para
+   * hacerle espejo al indicador de vehículo, que está a la izquierda: el
+   * centro de la pantalla queda libre, que es donde el jugador mira.
+   *
+   * El nombre va en una línea sola y se achica si no entra: "Treinta y
+   * Tres" es casi el doble de largo que "Salto" y no se puede dejar que
+   * se meta debajo del contador de conservadoras.
+   */
+  crearPanelDepartamento(w) {
+    const x = w - 24;
+    const y = VISTA.techo + 26;
+
+    this.avance = this.scene.add
+      .text(x, y, '', estilo(18, COLOR.dorado))
+      .setOrigin(1, 0.5)
+      .setDepth(100);
+
+    this.deptoActual = this.scene.add
+      .text(x, y + 28, '', estilo(23, COLOR.blanco))
+      .setOrigin(1, 0.5)
+      .setDepth(100);
+
+    this.cuotaIcono = this.scene.add
+      .image(x - 54, y + 58, 'conservadora')
+      .setDisplaySize(22, 25)
+      .setOrigin(0.5)
+      .setDepth(100);
+
+    this.cuotaTexto = this.scene.add
+      .text(x, y + 58, '', estilo(24, COLOR.blanco))
+      .setOrigin(1, 0.5)
+      .setDepth(100);
+
+    this.panelDepto = [this.avance, this.deptoActual, this.cuotaIcono, this.cuotaTexto];
+    this.panelDepto.forEach((o) => o.setVisible(false));
+    this.anchoMaxDepto = w * 0.42;
+  }
+
+  /**
+   * @param {string} nombre
+   * @param {number} indice 1-based
+   * @param {number} total
+   */
+  setDepartamento(nombre, indice, total) {
+    this.panelDepto.forEach((o) => o.setVisible(true));
+    this.avance.setText(T.hudAvance(indice, total));
+
+    this.deptoActual.setScale(1).setText(nombre.toUpperCase());
+    // Si el nombre no entra, se achica en vez de cortarse: un
+    // "TREINTA Y TR…" se lee peor que el nombre entero más chico.
+    if (this.deptoActual.width > this.anchoMaxDepto) {
+      this.deptoActual.setScale(this.anchoMaxDepto / this.deptoActual.width);
+    }
+  }
+
+  /**
+   * @param {number} hechas
+   * @param {number} cuota
+   */
+  setCuota(hechas, cuota) {
+    this.cuotaTexto.setText(T.hudCuota(hechas, cuota));
+    const completo = hechas >= cuota;
+    this.cuotaTexto.setColor(completo ? COLOR.dorado : COLOR.blanco);
+    if (!hechas) return;
+
+    // Un pulso en cada entrega: confirma que esa contó para la cuota.
+    this.scene.tweens.killTweensOf(this.cuotaTexto);
+    this.cuotaTexto.setScale(1.3);
+    this.scene.tweens.add({
+      targets: this.cuotaTexto,
+      scale: 1,
+      duration: 220,
+      ease: 'Back.easeOut',
     });
   }
 

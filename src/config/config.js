@@ -126,7 +126,30 @@ export const ENTREGA = {
 export const PUNTOS = {
   perfecta: 150,
   buena: 70,
+
+  // Coleccionables del punto 10, de menor a mayor. La jerarquía importa:
+  // si todos valieran parecido, juntar un bastón o una estrella no se
+  // sentiría distinto de juntar un cucurucho más.
   conitoDorado: 10,
+  helado: 10,
+  baston: 30,
+  estrella: 50,
+  letra: 60,
+  /** Las cinco letras de GRIDO en una misma partida. */
+  gridoCompleto: 600,
+
+  /**
+   * Puntos por cada 100 px recorridos.
+   *
+   * El documento pide diferenciar puntaje por distancia, coleccionables y
+   * entregas, así que la distancia ahora puntúa — pero poco a propósito:
+   * a 400 px/s son 8 puntos por segundo, unos 600 en una partida larga,
+   * contra los 6.000 y pico que hace un jugador promedio entregando. El
+   * juego es de repartir, no de aguantar; si la distancia pagara como en
+   * un runner clásico, la estrategia ganadora sería esquivar sucursales.
+   */
+  porCienPx: 2,
+
   /** El multiplicador sube de a uno por entrega acertada seguida. */
   comboMaximo: 8,
 };
@@ -135,11 +158,70 @@ export const PUNTOS = {
 export const SPAWN = {
   sucursalInicial: 3.2,
   sucursalFinal: 4.6, // se espacian: cuesta más llegar a ellas
-  obstaculoInicial: 2.6,
-  obstaculoFinal: 1.1, // se amontonan
   pickupConos: 7.5,
   conitoDorado: 1.8,
+  /**
+   * Segundos entre letras de GRIDO (más hasta 4 al azar).
+   *
+   * Espaciadas a propósito: juntar las cinco tiene que costar una partida
+   * entera. Si salieran seguido serían un coleccionable más.
+   */
+  letraGrido: 9,
   rampaSegundos: 90,
+};
+
+/**
+ * Espacio entre obstáculos, en **píxeles**.
+ *
+ * Grido pidió en el punto 4 "ventanas de reacción que aumenten en
+ * distancia al subir la velocidad". Antes esto era tiempo: el intervalo
+ * bajaba de 2,6 s a 1,1 s mientras la velocidad subía de 320 a 560 px/s,
+ * así que el hueco se achicaba por los dos lados y al final de la partida
+ * quedaban 600 px entre obstáculos. Ahora se fija la distancia y el
+ * tiempo sale de dividirla por la velocidad: el hueco crece, y lo que se
+ * acorta es sólo el tiempo que la velocidad te deja para usarlo
+ * (2,6 s al principio, 1,8 s al final).
+ *
+ * Y el ritmo: adentro de una ráfaga los obstáculos vienen más apretados
+ * y después viene un respiro de más del doble. El promedio queda igual
+ * que una lluvia pareja, pero una lluvia pareja cansa y lo que se
+ * recuerda de un runner son las ráfagas.
+ */
+export const ESPACIO = {
+  obstaculoInicial: 840,
+  obstaculoFinal: 900,
+  /** Cuántos obstáculos seguidos antes de un respiro. */
+  rafaga: [5, 7],
+  /**
+   * Multiplicadores sobre el hueco base.
+   *
+   * Elegidos para que el promedio quede en 1: la cantidad total de
+   * obstáculos por partida no cambia, cambia cómo están repartidos. Y el
+   * respiro es corto a propósito — el documento pide "tramos **breves**
+   * de descanso", no una pausa en la que el jugador suelte el teléfono.
+   */
+  apreton: 0.82,
+  respiro: 1.9,
+};
+
+/**
+ * Recorrido por departamentos.
+ *
+ * Grido pidió en el punto 8 una cuota de sucursales por departamento y un
+ * contador tipo 3/5. La cuota es de equilibrio de juego, no la cantidad
+ * real: Montevideo tiene seis locales cargados y Flores uno, y si cada
+ * departamento mandara los suyos el recorrido sería Montevideo durante
+ * medio minuto. Se manda `cuota`, o todos los que haya si son menos.
+ *
+ * Con 3 y una sucursal cada 3,2–4,6 s, un departamento dura entre 10 y 14
+ * segundos: entran siete u ocho en una partida de 90 s. Que no entren los
+ * 19 es a propósito — el mapa se completa entre varias partidas, que es
+ * lo que hace volver.
+ */
+export const DEPARTAMENTO = {
+  cuota: 3,
+  /** Puntos por abastecer todas las sucursales de un departamento. */
+  bonus: 250,
 };
 
 /** Duración máxima de la partida: a los 90 s amanece. */

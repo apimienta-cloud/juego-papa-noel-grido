@@ -49,8 +49,10 @@ export default class GameOver extends Phaser.Scene {
 
   /**
    * @param {{puntaje:number, motivo:string, entregas:number, perfectas:number,
-   *          conitos:number, departamentos:string[], duracion:number,
-   *          comboMax:number, powerups:number}} datos
+   *          conitos:number, departamentos:string[], completos:string[],
+   *          duracion:number, comboMax:number, powerups:number,
+   *          desglose:{distancia:number, coleccion:number, entrega:number},
+   *          gridos:number}} datos
    */
   init(datos) {
     this.datos = datos;
@@ -66,7 +68,13 @@ export default class GameOver extends Phaser.Scene {
     // los de esta partida, si no el logro se vería una partida tarde.
     const esRecord = guardarRecord(d.puntaje);
     const antesLos19 = estaDesbloqueada('celeste');
-    const todosLosDeptos = sumarDepartamentos(d.departamentos);
+    // El mapa pinta los departamentos **abastecidos enteros**, no los
+    // sobrevolados: es lo que pide el punto 8 del documento de Grido y es
+    // lo que hace que completar el mapa signifique algo. Los sobrevolados
+    // (`d.departamentos`) siguen siendo los que cuentan para el resumen
+    // de la partida y para el texto de compartir.
+    const completos = d.completos ?? [];
+    const todosLosDeptos = sumarDepartamentos(completos);
     if (d.conitos > 0) sumarConitos(d.conitos);
 
     // Las misiones se evalúan con el resumen de la partida y pagan sus
@@ -95,7 +103,7 @@ export default class GameOver extends Phaser.Scene {
     // El mapa se agrega solo a la escena en su constructor; acá sólo hay
     // que decirle en qué capa va.
     const anchoMapa = Math.min(300, w * 0.42);
-    new MapaUruguay(this, w / 2, h * 0.49, anchoMapa, todosLosDeptos, d.departamentos)
+    new MapaUruguay(this, w / 2, h * 0.49, anchoMapa, todosLosDeptos, completos)
       .setDepth(9);
 
     this.personaje(w, h, d.motivo);
@@ -360,6 +368,8 @@ export default class GameOver extends Phaser.Scene {
   }
 
   estadisticas(w, h, d) {
+    this.desglosePuntaje(w, h, d);
+
     const y = h * 0.295;
     const filas = [
       [String(d.entregas), 'entregas'],
@@ -376,6 +386,33 @@ export default class GameOver extends Phaser.Scene {
         .setAlpha(0.6)
         .setDepth(10);
     });
+  }
+
+  /**
+   * De dónde salió el puntaje, como pide el punto 10 del documento.
+   *
+   * Va en una sola línea chica debajo del número grande: no es para
+   * estudiarlo, es para que el jugador entienda de un vistazo que
+   * entregar paga mucho más que volar, y que la próxima vez convenga
+   * desviarse a una sucursal en vez de esquivarla.
+   */
+  desglosePuntaje(w, h, d) {
+    const g = d.desglose;
+    if (!g) return;
+
+    const partes = [
+      `${g.entrega} ${T.puntosEntrega.toLowerCase()}`,
+      `${g.coleccion} ${T.puntosColeccion.toLowerCase()}`,
+      `${g.distancia} ${T.puntosDistancia.toLowerCase()}`,
+    ];
+
+    this.add
+      .text(w / 2, h * 0.258, partes.join('   ·   '), estilo(13, COLOR.blanco, {
+        fontStyle: '400',
+      }))
+      .setOrigin(0.5)
+      .setAlpha(0.55)
+      .setDepth(10);
   }
 
   /**

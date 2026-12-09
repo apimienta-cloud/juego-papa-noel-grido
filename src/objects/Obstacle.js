@@ -4,16 +4,23 @@ import { HITBOX, VISTA } from '../config/config.js';
 /**
  * Catálogo de obstáculos.
  *
- * `anclaje` dice dónde aparece cada uno:
+ * `anclaje` dice de dónde cuelga cada uno:
  *   'suelo' — sale del piso hacia arriba (antena, chimenea);
- *   'aire'  — aparece a una altura al azar dentro de `banda`.
+ *   'techo' — cuelga desde arriba hacia abajo (guirnalda);
+ *   'aire'  — aparece a una altura al azar dentro de `banda`;
+ *   'alto'  — entra por arriba de la pantalla (el regalo que cae).
  *
- * `vel` es un multiplicador sobre la velocidad de scroll: la gaviota viene
- * de frente y por eso se mueve más rápido que el mundo.
+ * `movimiento` dice qué hace mientras viene:
+ *   (nada)    va derecho, con el vaivén de `flota` si lo tiene;
+ *   'escalon' cambia de altura cada tanto y se queda ahí (dron);
+ *   'rebota'  pica contra el piso (pelota de playa);
+ *   'cae'     cae con gravedad propia (regalo).
  *
- * Los fuegos artificiales con aviso previo quedan para la fase 2: necesitan
- * su propia máquina de estados (aviso → carga → explosión) y acá queríamos
- * primero el núcleo jugable.
+ * `vel` es un multiplicador sobre la velocidad de scroll: la gaviota y la
+ * avioneta vienen de frente y por eso se mueven más rápido que el mundo.
+ *
+ * `aviso` marca los que entran demasiado rápido como para verlos venir:
+ * la escena les pone un triángulo en el borde derecho antes de soltarlos.
  */
 export const TIPOS = {
   antena: {
@@ -48,16 +55,93 @@ export const TIPOS = {
     vel: 0.85,
     banda: [0.1, 0.5],
   },
+
+  // --- los del punto 4 del documento de Grido ---
+
+  // Oscila mucho y despacio: hay que leerle el ritmo, no la posición.
+  cometa: {
+    textura: 'tex-cometa',
+    anclaje: 'aire',
+    vel: 1,
+    banda: [0.2, 0.7],
+    flota: 120,
+    ritmo: 1.05,
+  },
+
+  // Cambia de altura a saltos, así que no alcanza con elegir un carril.
+  dron: {
+    textura: 'tex-dron',
+    anclaje: 'aire',
+    vel: 1.15,
+    banda: [0.14, 0.76],
+    movimiento: 'escalon',
+  },
+
+  // Pica contra el piso: es el único obstáculo que ocupa el suelo y el
+  // aire alternadamente.
+  pelota: {
+    textura: 'tex-pelota',
+    anclaje: 'aire',
+    vel: 1.1,
+    banda: [0.25, 0.55],
+    movimiento: 'rebota',
+  },
+
+  // Rápida y de frente. Sin el aviso sería injusta.
+  avioneta: {
+    textura: 'tex-avioneta',
+    anclaje: 'aire',
+    vel: 2,
+    banda: [0.12, 0.55],
+    aviso: true,
+  },
+
+  // Cuelga desde arriba y obliga a bajar, que es lo contrario de lo que
+  // pide todo el resto del juego.
+  guirnalda: {
+    textura: 'tex-guirnalda',
+    anclaje: 'techo',
+    vel: 1,
+    ancho: 150,
+    altoMin: 240,
+    altoMax: 420,
+  },
+
+  // Cae girando. Es verde y rojo y no se parece a la caja dorada que da
+  // una transformación: si alguna vez se confunden, hay que separarlos
+  // más todavía.
+  regalo: {
+    textura: 'tex-regalo-obs',
+    anclaje: 'alto',
+    vel: 1,
+    movimiento: 'cae',
+    gira: 220, // grados por segundo
+  },
 };
+
+/**
+ * Segundos de aviso antes de soltar un obstáculo rápido.
+ *
+ * Un poco menos que el del fuego artificial (1,3 s), porque la avioneta
+ * va en línea recta y a una altura fija: se esquiva con un movimiento,
+ * no hay que calcular dónde va a explotar.
+ */
+export const AVISO_RAPIDO = 0.9;
+
+/** Gravedad de los que caen o rebotan, en px/s². */
+const GRAVEDAD = 1500;
+
+/** Velocidad con la que la pelota sale del piso: la deja picar ~260 px. */
+const REBOTE = 880;
 
 /**
  * Cada cuánto sale cada tipo, en peso relativo.
  *
  * Grido pidió bajar globos y gaviotas entre 15% y 20% sin aflojar la
- * dificultad general. Con sorteo parejo cada tipo salía 1 de 5 (20%);
- * con estos pesos el globo y la gaviota bajan a ~16,4% y ese 7% se
- * reparte entre chimenea, antena y nube, que pasan a ~22,4%. Sale la
- * misma cantidad de obstáculos: cambia la mezcla.
+ * dificultad general, así que esos dos van por debajo de 1. La avioneta y
+ * el regalo van bajos por otro motivo: son los dos más agresivos (uno
+ * viene al doble de velocidad, el otro aparece arriba y cae encima), y
+ * en cantidad cansan.
  */
 const PESO = {
   chimenea: 1,
@@ -65,6 +149,12 @@ const PESO = {
   nube: 1,
   globo: 0.82,
   gaviota: 0.82,
+  cometa: 0.9,
+  dron: 0.9,
+  pelota: 0.85,
+  guirnalda: 0.8,
+  avioneta: 0.5,
+  regalo: 0.6,
 };
 
 /**
@@ -85,11 +175,26 @@ export function elegirTipo(candidatos) {
   return candidatos[candidatos.length - 1];
 }
 
-/** Tipos disponibles según cuánto lleva la partida (en segundos). */
+/**
+ * Tipos disponibles según cuánto lleva la partida (en segundos).
+ *
+ * El vocabulario se abre de a poco: los primeros doce segundos tienen que
+ * poder jugarse sin saber nada, y cada tramo agrega una idea nueva —
+ * primero altura, después movimiento, después los que piden anticipar.
+ */
 export function tiposDisponibles(segundos) {
   if (segundos < 12) return ['chimenea', 'globo'];
-  if (segundos < 30) return ['chimenea', 'globo', 'antena', 'gaviota'];
-  return ['chimenea', 'globo', 'antena', 'gaviota', 'nube'];
+  if (segundos < 24) return ['chimenea', 'globo', 'antena', 'gaviota'];
+  if (segundos < 38) {
+    return ['chimenea', 'globo', 'antena', 'gaviota', 'nube', 'cometa', 'pelota'];
+  }
+  if (segundos < 55) {
+    return [
+      'chimenea', 'globo', 'antena', 'gaviota', 'nube',
+      'cometa', 'pelota', 'dron', 'guirnalda',
+    ];
+  }
+  return Object.keys(TIPOS);
 }
 
 export default class Obstacle extends Phaser.Physics.Arcade.Image {
@@ -101,8 +206,9 @@ export default class Obstacle extends Phaser.Physics.Arcade.Image {
   /**
    * @param {string} tipo clave de TIPOS
    * @param {number} x
+   * @param {number} [yForzada] altura fija, para los patrones
    */
-  aparecer(tipo, x) {
+  aparecer(tipo, x, yForzada) {
     const def = TIPOS[tipo];
     this.tipo = tipo;
     this.def = def;
@@ -114,14 +220,24 @@ export default class Obstacle extends Phaser.Physics.Arcade.Image {
     this.setTexture(def.textura);
     this.setActive(true).setVisible(true);
     this.setAngle(0);
+    this.setScale(1);
+    this.vy = 0;
 
     if (def.anclaje === 'suelo') {
       this.setOrigin(0.5, 1);
       this.y = suelo;
+    } else if (def.anclaje === 'techo') {
+      // Largo al azar: una guirnalda siempre igual se esquiva de memoria.
+      this.setOrigin(0.5, 0);
+      this.setDisplaySize(def.ancho, Phaser.Math.Between(def.altoMin, def.altoMax));
+      this.y = VISTA.techo;
+    } else if (def.anclaje === 'alto') {
+      this.setOrigin(0.5, 0.5);
+      this.y = VISTA.techo - 80;
     } else {
       this.setOrigin(0.5, 0.5);
       const [min, max] = def.banda;
-      this.y = Phaser.Math.Between(
+      this.y = yForzada ?? Phaser.Math.Between(
         VISTA.techo + alturaVista * min * 0.5,
         suelo * max,
       );
@@ -129,6 +245,8 @@ export default class Obstacle extends Phaser.Physics.Arcade.Image {
 
     this.yBase = this.y;
     this.fase = Math.random() * Math.PI * 2;
+    this.tPaso = 0;
+    this.yObjetivo = this.y;
 
     const body = /** @type {Phaser.Physics.Arcade.Body} */ (this.body);
     body.setAllowGravity(false);
@@ -149,13 +267,67 @@ export default class Obstacle extends Phaser.Physics.Arcade.Image {
    */
   avanzar(dt, velocidad, tiempo) {
     this.x -= velocidad * this.def.vel * dt;
-    if (this.def.flota) {
-      this.y = this.yBase + Math.sin(tiempo * 2 + this.fase) * this.def.flota;
+
+    switch (this.def.movimiento) {
+      case 'escalon':
+        this.moverAEscalones(dt);
+        break;
+      case 'rebota':
+        this.rebotar(dt);
+        break;
+      case 'cae':
+        this.caer(dt);
+        break;
+      default:
+        if (this.def.flota) {
+          const ritmo = this.def.ritmo ?? 2;
+          this.y = this.yBase + Math.sin(tiempo * ritmo + this.fase) * this.def.flota;
+        }
     }
   }
 
+  /**
+   * Dron: cada tanto elige una altura nueva dentro de su banda y se va
+   * hacia ahí. Los escalones son lo que lo hace distinto del globo —
+   * un vaivén se anticipa, un escalón hay que verlo.
+   */
+  moverAEscalones(dt) {
+    this.tPaso -= dt;
+    if (this.tPaso <= 0) {
+      this.tPaso = Phaser.Math.FloatBetween(0.7, 1.3);
+      const alturaVista = this.scene.scale.height;
+      const suelo = alturaVista - VISTA.margenSuelo;
+      const [min, max] = this.def.banda;
+      this.yObjetivo = Phaser.Math.Between(
+        VISTA.techo + alturaVista * min * 0.5,
+        suelo * max,
+      );
+    }
+    this.y = Phaser.Math.Linear(this.y, this.yObjetivo, Math.min(1, dt * 3.2));
+  }
+
+  /** Pelota de playa: pica contra el piso y vuelve a subir siempre igual. */
+  rebotar(dt) {
+    this.vy += GRAVEDAD * dt;
+    this.y += this.vy * dt;
+
+    const piso = this.scene.scale.height - VISTA.margenSuelo - this.displayHeight * 0.5;
+    if (this.y >= piso) {
+      this.y = piso;
+      this.vy = -REBOTE;
+    }
+  }
+
+  /** Regalo: cae girando y se pierde abajo. */
+  caer(dt) {
+    this.vy += GRAVEDAD * 0.6 * dt;
+    this.y += this.vy * dt;
+    if (this.def.gira) this.setAngle(this.angle + this.def.gira * dt);
+  }
+
   afuera() {
-    return this.x < -this.displayWidth;
+    // Los que caen salen por abajo antes de salir por la izquierda.
+    return this.x < -this.displayWidth || this.y > this.scene.scale.height + 120;
   }
 
   guardar() {

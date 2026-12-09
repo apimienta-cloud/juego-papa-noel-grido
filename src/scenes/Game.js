@@ -3,6 +3,8 @@ import Phaser from 'phaser';
 import {
   CALOR,
   CONOS,
+  DEPARTAMENTO,
+  ESPACIO,
   FUEGOS,
   LANZAMIENTO,
   PARTIDA,
@@ -12,7 +14,7 @@ import {
   VISTA,
 } from '../config/config.js';
 import { COLOR, HEX, estilo } from '../config/brand.js';
-import { T } from '../config/texts.js';
+import { T, slugDepartamento } from '../config/texts.js';
 import { armarRecorrido } from '../services/sucursales.js';
 import { audio } from '../services/audio.js';
 import { evento, EVENTOS } from '../services/analitica.js';
@@ -32,8 +34,13 @@ import {
 import Player from '../objects/Player.js';
 import Cone from '../objects/Cone.js';
 import Branch from '../objects/Branch.js';
-import Obstacle, { TIPOS, tiposDisponibles, elegirTipo } from '../objects/Obstacle.js';
-import Pickup from '../objects/Pickup.js';
+import Obstacle, {
+  TIPOS,
+  tiposDisponibles,
+  elegirTipo,
+  AVISO_RAPIDO,
+} from '../objects/Obstacle.js';
+import Pickup, { COLECCIONABLES, LETRAS_GRIDO } from '../objects/Pickup.js';
 import Regalo from '../objects/Regalo.js';
 import Firework from '../objects/Firework.js';
 import Hud from '../objects/Hud.js';
@@ -59,6 +66,20 @@ export default class Game extends Phaser.Scene {
     this.velocidad = SCROLL.inicial;
     this.calor = CALOR.inicial;
     this.puntaje = 0;
+    /**
+     * Puntaje separado por origen, que es lo que pide el punto 10:
+     * "diferenciar puntuación por distancia, coleccionables y entregas".
+     * La suma de los tres es `this.puntaje`.
+     */
+    this.puntosDistancia = 0;
+    this.puntosColeccion = 0;
+    this.puntosEntrega = 0;
+    /** Píxeles recorridos. Puntúa de a poco (ver PUNTOS.porCienPx). */
+    this.distancia = 0;
+    /** Letras de GRIDO juntadas en esta partida, en orden. */
+    this.letras = [];
+    /** Cuántas veces se completó GRIDO (se puede más de una vez). */
+    this.gridos = 0;
     this.combo = 1;
     this.conos = CONOS.inicial;
     this.conitos = 0;
@@ -94,17 +115,30 @@ export default class Game extends Phaser.Scene {
     // Acumuladores de spawn, en segundos.
     this.tSucursal = 1.0;
     this.tObstaculo = 2.2;
+    /** Obstáculos que faltan para el próximo respiro. */
+    this.hastaElRespiro = 4;
     this.tConito = 1.0;
     this.tCaja = 5.0;
     this.tArbol = 0.5;
+    this.tHito = 1.2;
+    this.tLetra = 6.5;
     this.tRegalo = CADA_REGALO.inicial * 0.55; // el primero llega temprano
     this.tFuego = FUEGOS.desdeSegundo;
 
     // --- recorrido por departamentos ---
+    //
+    // Cada departamento manda una cuota de sucursales (punto 8) y recién
+    // cuando la última se fue de pantalla se pasa al siguiente.
     this.recorrido = armarRecorrido();
     this.indiceDepto = 0;
     this.indiceSucursal = 0;
     this.departamentosVisitados = new Set();
+    /** Los que se abastecieron enteros: son los que pinta el mapa. */
+    this.departamentosCompletos = new Set();
+    this.cuota = 0;
+    this.enviadasDepto = 0;
+    this.entregasDepto = 0;
+    this.vivasDepto = 0;
 
     this.construirFondo();
     this.construirMundo();
@@ -114,7 +148,7 @@ export default class Game extends Phaser.Scene {
     this.hud.setConos(this.conos);
     this.hud.setCalor(this.calor);
 
-    this.anunciarDeptoActual();
+    this.entrarAlDepartamento();
 
     // El audio ya quedó desbloqueado en el menú (hubo un toque para
     // llegar hasta acá), pero lo pedimos de nuevo por si se entró
@@ -190,12 +224,29 @@ export default class Game extends Phaser.Scene {
       });
     }
 
-    // Silueta de ciudad al fondo.
-    this.skyline = this.add
-      .tileSprite(0, suelo - 220, ancho, 260, 'tex-skyline')
+    // Capa 1 (sigue): nubes finas, lo más lento de todo.
+    this.nubesFondo = this.add
+      .tileSprite(0, 140, ancho, 200, 'tex-nubes')
       .setOrigin(0, 0)
-      .setDepth(3)
-      .setAlpha(0.9);
+      .setDepth(3);
+
+    // Capa 2: cerros y mar. Casi plana de color a propósito.
+    this.lejania = this.add
+      .tileSprite(0, suelo - 420, ancho, 280, 'tex-lejania')
+      .setOrigin(0, 0)
+      .setDepth(4)
+      .setAlpha(0.95);
+
+    // Capa 3: los hitos del departamento. No es un tileSprite porque
+    // cada departamento tiene el suyo y entran de a uno (ver spawnHito).
+    this.hitos = [];
+
+    // Capa 4: la rambla. Edificios, palmeras y luces de Navidad.
+    this.costa = this.add
+      .tileSprite(0, suelo - 280, ancho, 300, 'tex-costa')
+      .setOrigin(0, 0)
+      .setDepth(6)
+      .setAlpha(0.92);
 
     // Suelo.
     this.piso = this.add
@@ -323,6 +374,7 @@ export default class Game extends Phaser.Scene {
 
     if (!this.terminada) {
       this.tiempo += dt;
+      this.acumularDistancia(dt);
       this.actualizarEfectos(dt);
       this.actualizarVehiculo(dt);
       this.actualizarDificultad();
@@ -339,6 +391,36 @@ export default class Game extends Phaser.Scene {
     if (!this.terminada && this.tiempo >= PARTIDA.duracionMaxima) {
       this.terminar('amanecer');
     }
+  }
+
+  /**
+   * Puntos por avanzar.
+   *
+   * Se acumulan en píxeles y se cobran de a 100 para no sumar decimales
+   * sesenta veces por segundo: el marcador tiene que moverse en números
+   * redondos, no titilar.
+   */
+  acumularDistancia(dt) {
+    this.distancia += this.velocidad * dt;
+    const cobrables = Math.floor(this.distancia / 100);
+    if (cobrables <= 0) return;
+
+    this.distancia -= cobrables * 100;
+    this.sumarPuntos(cobrables * PUNTOS.porCienPx, 'distancia');
+    this.hud.setPuntaje(this.puntaje);
+  }
+
+  /**
+   * Única puerta de entrada al puntaje.
+   *
+   * @param {number} n
+   * @param {'distancia'|'coleccion'|'entrega'} origen
+   */
+  sumarPuntos(n, origen) {
+    this.puntaje += n;
+    if (origen === 'distancia') this.puntosDistancia += n;
+    else if (origen === 'coleccion') this.puntosColeccion += n;
+    else this.puntosEntrega += n;
   }
 
   actualizarDificultad() {
@@ -398,9 +480,31 @@ export default class Game extends Phaser.Scene {
     }
   }
 
+  /**
+   * Las cinco capas del parallax, del punto 7.
+   *
+   * Las velocidades están elegidas para que la separación entre capas se
+   * note: 0,05 / 0,12 / 0,30 / 0,55 / 1. Si dos capas vecinas van a
+   * velocidades parecidas, el ojo las lee como una sola y el fondo se
+   * aplana — que es lo que pasaba antes con el skyline solo.
+   */
   moverFondo(dt) {
-    this.piso.tilePositionX += this.velocidad * dt;
-    this.skyline.tilePositionX += this.velocidad * 0.3 * dt;
+    const v = this.velocidad;
+
+    this.piso.tilePositionX += v * dt;                 // capa 5, con el juego
+    this.costa.tilePositionX += v * 0.55 * dt;         // capa 4
+    this.lejania.tilePositionX += v * 0.12 * dt;       // capa 2
+    this.nubesFondo.tilePositionX += v * 0.05 * dt;    // capa 1
+
+    // Capa 3: los hitos, que son sprites sueltos.
+    for (let i = this.hitos.length - 1; i >= 0; i--) {
+      const h = this.hitos[i];
+      h.x -= v * 0.3 * dt;
+      if (h.x < -h.displayWidth) {
+        h.destroy();
+        this.hitos.splice(i, 1);
+      }
+    }
 
     for (const e of this.estrellas) {
       e.x -= this.velocidad * 0.06 * dt;
@@ -420,6 +524,7 @@ export default class Game extends Phaser.Scene {
       if (s.afuera()) {
         s.destroy();
         this.sucursales.splice(i, 1);
+        this.sacarSucursal();
       }
     }
 
@@ -466,30 +571,30 @@ export default class Game extends Phaser.Scene {
 
     this.tSucursal -= dt;
     if (this.tSucursal <= 0) {
-      this.spawnSucursal();
-      this.tSucursal = rampa(
-        SPAWN.sucursalInicial,
-        SPAWN.sucursalFinal,
-        tiempo,
-        SPAWN.rampaSegundos,
-      );
+      // Si la cuota está completa no sale ninguna y se reintenta enseguida:
+      // esperar el intervalo entero dejaría un hueco de cuatro segundos
+      // justo en la transición de departamento.
+      this.tSucursal = this.spawnSucursal()
+        ? rampa(SPAWN.sucursalInicial, SPAWN.sucursalFinal, tiempo, SPAWN.rampaSegundos)
+        : 0.25;
     }
 
     this.tObstaculo -= dt;
     if (this.tObstaculo <= 0) {
       this.spawnObstaculo();
-      this.tObstaculo = rampa(
-        SPAWN.obstaculoInicial,
-        SPAWN.obstaculoFinal,
-        tiempo,
-        SPAWN.rampaSegundos,
-      );
+      this.tObstaculo = this.proximoObstaculo();
     }
 
     this.tConito -= dt;
     if (this.tConito <= 0) {
-      this.spawnConitos();
+      this.spawnFormacion();
       this.tConito = SPAWN.conitoDorado + Math.random() * 1.2;
+    }
+
+    this.tLetra -= dt;
+    if (this.tLetra <= 0) {
+      this.spawnLetra();
+      this.tLetra = SPAWN.letraGrido + Math.random() * 4;
     }
 
     this.tCaja -= dt;
@@ -502,6 +607,15 @@ export default class Game extends Phaser.Scene {
     if (this.tArbol <= 0) {
       this.spawnArbol();
       this.tArbol = 2.4 + Math.random() * 2.5;
+    }
+
+    this.tHito -= dt;
+    if (this.tHito <= 0) {
+      this.spawnHito();
+      // Espaciados: a 0,3 de la velocidad del mundo cada hito tarda unos
+      // nueve segundos en cruzar la pantalla, así que más seguidos se
+      // pisarían entre ellos.
+      this.tHito = 5.5 + Math.random() * 1.8;
     }
 
     this.tRegalo -= dt;
@@ -531,37 +645,165 @@ export default class Game extends Phaser.Scene {
     }
   }
 
-  /** Siguiente sucursal del recorrido, avanzando de departamento cuando toca. */
+  /**
+   * Empieza el departamento en el que está parado el recorrido.
+   *
+   * La cuota se topea con las sucursales que el departamento tenga
+   * cargadas: Flores tiene una sola y pedirle tres sería pedirle que
+   * repita el mismo local.
+   */
+  entrarAlDepartamento() {
+    const tramo = this.recorrido[this.indiceDepto];
+    if (!tramo) return;
+
+    this.indiceSucursal = 0;
+    this.enviadasDepto = 0;
+    this.entregasDepto = 0;
+    this.vivasDepto = 0;
+    this.cuota = Math.min(DEPARTAMENTO.cuota, tramo.sucursales.length);
+
+    this.departamentosVisitados.add(tramo.departamento);
+    this.hud?.anunciarDepartamento(tramo.departamento);
+    this.hud?.setDepartamento(
+      tramo.departamento,
+      this.indiceDepto + 1,
+      this.recorrido.length,
+    );
+    this.hud?.setCuota(0, this.cuota);
+  }
+
+  /** Siguiente sucursal del departamento actual, o null si ya no quedan. */
   proximaSucursal() {
-    if (!this.recorrido.length) return null;
-
-    let tramo = this.recorrido[this.indiceDepto];
-    if (this.indiceSucursal >= tramo.sucursales.length) {
-      this.indiceDepto = (this.indiceDepto + 1) % this.recorrido.length;
-      this.indiceSucursal = 0;
-      tramo = this.recorrido[this.indiceDepto];
-      this.anunciarDeptoActual();
-    }
-
-    const s = tramo.sucursales[this.indiceSucursal];
-    this.indiceSucursal += 1;
+    const tramo = this.recorrido[this.indiceDepto];
+    if (!tramo) return null;
+    const s = tramo.sucursales[this.indiceSucursal] ?? null;
+    if (s) this.indiceSucursal += 1;
     return s;
   }
 
-  anunciarDeptoActual() {
-    const tramo = this.recorrido[this.indiceDepto];
-    if (!tramo) return;
-    this.departamentosVisitados.add(tramo.departamento);
-    this.hud?.anunciarDepartamento(tramo.departamento);
+  /**
+   * Se fue una sucursal de pantalla.
+   *
+   * Si era la última de la cuota, recién ahí se cambia de departamento.
+   * Hacerlo al mandar la última sería más simple, pero entonces el cartel
+   * del departamento nuevo saldría con el local del anterior todavía
+   * entrando a pantalla, y el contador se iría a 0/3 justo cuando el
+   * jugador está por tirarle a una sucursal que sí contaba.
+   */
+  sacarSucursal() {
+    this.vivasDepto = Math.max(0, this.vivasDepto - 1);
+    if (this.vivasDepto > 0 || this.enviadasDepto < this.cuota) return;
+    this.cerrarDepartamento();
   }
 
+  cerrarDepartamento() {
+    const tramo = this.recorrido[this.indiceDepto];
+    if (tramo && this.entregasDepto >= this.cuota) {
+      this.celebrarDepartamento(tramo.departamento);
+    }
+
+    this.indiceDepto = (this.indiceDepto + 1) % this.recorrido.length;
+    this.entrarAlDepartamento();
+  }
+
+  /** Departamento abastecido entero: es lo que pinta el mapa del final. */
+  celebrarDepartamento(nombre) {
+    this.departamentosCompletos.add(nombre);
+    this.sumarPuntos(DEPARTAMENTO.bonus, 'entrega');
+    this.hud.setPuntaje(this.puntaje);
+
+    const y = this.alto * 0.48;
+    this.hud.flotante(this.ancho / 2, y, T.deptoCompleto(nombre), COLOR.dorado);
+    this.hud.flotante(this.ancho / 2, y + 48, `+${DEPARTAMENTO.bonus}`, COLOR.blanco);
+    this.destellar(this.ancho / 2, y, COLOR.dorado, 4);
+    audio.sfx('logro');
+    vibrar([20, 60, 20]);
+  }
+
+  /**
+   * @returns {boolean} si efectivamente salió una sucursal
+   */
   spawnSucursal() {
+    // La cuota del departamento ya está mandada: se espera a que la
+    // última salga de pantalla, y de eso se encarga `sacarSucursal`.
+    if (this.enviadasDepto >= this.cuota) return false;
+
     const datos = this.proximaSucursal();
-    if (!datos) return;
+    if (!datos) return false;
+
     const x = this.ancho + 170;
     this.sucursales.push(new Branch(this, x, datos));
+    this.enviadasDepto += 1;
+    this.vivasDepto += 1;
     // Ventana sin obstáculos de suelo, para que el local sea alcanzable.
     this.xLibreHasta = x + 230;
+    return true;
+  }
+
+  /**
+   * Cuánto falta para el próximo obstáculo, en segundos.
+   *
+   * El hueco está en píxeles (ver `ESPACIO` en config.js) y el tiempo
+   * sale de dividirlo por la velocidad, así la ventana de reacción se
+   * mide en distancia como pidió Grido. Encima lleva ritmo: cuatro a
+   * seis obstáculos apretados y después un respiro.
+   */
+  proximoObstaculo() {
+    const hueco = rampa(
+      ESPACIO.obstaculoInicial,
+      ESPACIO.obstaculoFinal,
+      this.tiempo,
+      SPAWN.rampaSegundos,
+    );
+    const base = hueco / Math.max(1, this.velocidadBase);
+
+    this.hastaElRespiro -= 1;
+    if (this.hastaElRespiro > 0) return base * ESPACIO.apreton;
+
+    const [min, max] = ESPACIO.rafaga;
+    this.hastaElRespiro = Phaser.Math.Between(min, max);
+    return base * ESPACIO.respiro;
+  }
+
+  /**
+   * Amenaza rápida con aviso lateral, del punto 4.
+   *
+   * La avioneta entra al doble de la velocidad del mundo. Sin el
+   * triángulo parpadeando antes, matar con ella no sería dificultad
+   * sino trampa: el jugador no llega a verla entrar.
+   *
+   * @param {string} tipo
+   */
+  avisarYSoltar(tipo) {
+    const [min, max] = TIPOS[tipo].banda;
+    const y = Phaser.Math.Between(
+      VISTA.techo + this.alto * min * 0.5,
+      this.suelo * max,
+    );
+
+    const aviso = this.add
+      .image(this.ancho - 42, y, 'tex-aviso')
+      .setDisplaySize(58, 54)
+      .setDepth(18);
+
+    this.tweens.add({
+      targets: aviso,
+      alpha: 0.2,
+      duration: 160,
+      yoyo: true,
+      repeat: -1,
+    });
+
+    this.time.delayedCall(AVISO_RAPIDO * 1000, () => {
+      this.tweens.killTweensOf(aviso);
+      aviso.destroy();
+      if (this.terminada) return;
+
+      const x = this.ancho + 140;
+      /** @type {Obstacle | null} */
+      const o = this.obstaculos.get(x, 0);
+      if (o) o.aparecer(tipo, x, y);
+    });
   }
 
   spawnObstaculo() {
@@ -586,24 +828,141 @@ export default class Game extends Phaser.Scene {
       else return;
     }
 
+    // Los rápidos no entran de una: primero avisan.
+    if (TIPOS[tipo].aviso) {
+      this.avisarYSoltar(tipo);
+      return;
+    }
+
     /** @type {Obstacle | null} */
     const o = this.obstaculos.get(x, 0);
     if (o) o.aparecer(tipo, x);
   }
 
-  /** Los conitos dorados salen en arcos, como en cualquier runner. */
-  spawnConitos() {
-    const cantidad = Phaser.Math.Between(3, 6);
-    const baseY = Phaser.Math.Between(VISTA.techo + 140, this.suelo - 220);
+  /**
+   * Formaciones de coleccionables: líneas, curvas y ondas (punto 10).
+   *
+   * La forma no es decoración. Una fila recta marca un carril seguro, un
+   * arco invita a subir y bajar, una onda hace que el pulgar lleve un
+   * ritmo. Es el otro pedido del punto 4: "coleccionables que señalen
+   * trayectorias seguras". Por eso una formación nunca se dibuja sobre un
+   * obstáculo ya puesto — se corre de altura hasta encontrar lugar.
+   */
+  spawnFormacion() {
+    const formas = ['linea', 'arco', 'onda', 'escalera', 'racimo'];
+    const forma = formas[Phaser.Math.Between(0, formas.length - 1)];
+    const cantidad = forma === 'racimo' ? 5 : Phaser.Math.Between(4, 7);
+    const paso = 62;
     const x0 = this.ancho + 60;
 
+    const margen = 150;
+    const baseY = Phaser.Math.Between(VISTA.techo + margen, this.suelo - 220);
+    const sube = Math.random() < 0.5 ? 1 : -1;
+
     for (let i = 0; i < cantidad; i++) {
+      const t = i / (cantidad - 1 || 1);
+      let dx = i * paso;
+      let dy = 0;
+
+      switch (forma) {
+        case 'arco':
+          dy = -Math.sin(t * Math.PI) * 100;
+          break;
+        case 'onda':
+          dy = -Math.sin(t * Math.PI * 2) * 85 * sube;
+          break;
+        case 'escalera':
+          dy = (t - 0.5) * 150 * sube;
+          break;
+        case 'racimo': {
+          // Rombo: cuatro alrededor de uno.
+          const puntos = [[0, 0], [paso, -56], [paso, 56], [paso * 2, 0], [paso, 0]];
+          dx = puntos[i][0];
+          dy = puntos[i][1];
+          break;
+        }
+        default: // 'linea'
+          dy = 0;
+      }
+
       /** @type {Pickup | null} */
       const p = this.pickups.get(x0, baseY);
       if (!p) break;
-      const arco = Math.sin((i / (cantidad - 1 || 1)) * Math.PI) * 90;
-      p.aparecer('conito', x0 + i * 62, baseY - arco);
+
+      const y = Phaser.Math.Clamp(baseY + dy, VISTA.techo + 70, this.suelo - 110);
+      p.aparecer(this.saborDeLaFormacion(i, cantidad), x0 + dx, y);
     }
+  }
+
+  /**
+   * Qué coleccionable va en cada lugar de una formación.
+   *
+   * Casi todo es cucurucho, que es la moneda del juego. Lo que cambia es
+   * la punta: a veces el del medio es un bastón o una estrella, y así la
+   * formación tiene un lugar que vale la pena ir a buscar en vez de ser
+   * cinco cosas iguales en fila.
+   *
+   * @param {number} i
+   * @param {number} total
+   * @returns {keyof typeof COLECCIONABLES}
+   */
+  saborDeLaFormacion(i, total) {
+    const medio = Math.floor((total - 1) / 2);
+    if (i === medio) {
+      const r = Math.random();
+      if (r < 0.14) return 'estrella';
+      if (r < 0.34) return 'baston';
+    }
+    return Math.random() < 0.3 ? 'helado' : 'conito';
+  }
+
+  /**
+   * Suelta la próxima letra que falta de G-R-I-D-O.
+   *
+   * Sale siempre la que falta, nunca una repetida: perseguir una letra
+   * concreta es lo que hace que el jugador se desvíe y arriesgue, que es
+   * de lo que se trata. Cuando están las cinco, el juego festeja y
+   * arranca otra vuelta.
+   */
+  spawnLetra() {
+    const falta = LETRAS_GRIDO.find((l) => !this.letras.includes(l));
+    if (!falta) return;
+
+    const x = this.ancho + 90;
+    /** @type {Pickup | null} */
+    const p = this.pickups.get(x, 0);
+    if (!p) return;
+
+    // Lejos del piso y del techo: la letra tiene que verse venir.
+    const y = Phaser.Math.Between(VISTA.techo + 130, this.suelo - 200);
+    p.aparecer('letra', x, y, falta);
+  }
+
+  /** Suma una letra y, si se completó GRIDO, lo festeja. */
+  juntarLetra(letra) {
+    if (!letra || this.letras.includes(letra)) return;
+    this.letras.push(letra);
+    this.hud.setLetras(this.letras);
+
+    if (this.letras.length < LETRAS_GRIDO.length) return;
+
+    this.gridos += 1;
+    this.sumarPuntos(PUNTOS.gridoCompleto, 'coleccion');
+    this.hud.setPuntaje(this.puntaje);
+
+    const y = this.alto * 0.34;
+    this.hud.flotante(this.ancho / 2, y, T.gridoCompleto, COLOR.dorado);
+    this.hud.flotante(this.ancho / 2, y + 54, `+${PUNTOS.gridoCompleto}`, COLOR.dorado);
+    this.destellar(this.ancho / 2, y, COLOR.dorado, 4.5);
+    audio.sfx('logro');
+    vibrar([0, 30, 60, 30, 60, 60]);
+
+    // Se vacía para poder volver a juntarlas: una partida larga puede
+    // completar GRIDO más de una vez y eso tiene que premiar.
+    this.letras = [];
+    this.time.delayedCall(900, () => {
+      if (!this.terminada) this.hud.setLetras(this.letras);
+    });
   }
 
   spawnCaja() {
@@ -625,6 +984,29 @@ export default class Game extends Phaser.Scene {
     /** @type {Firework | null} */
     const f = this.fuegos.get(this.ancho + 120, 0);
     if (f) f.aparecer();
+  }
+
+  /**
+   * Suelta el paisaje del departamento en el que estamos.
+   *
+   * Es lo que hace que los 19 departamentos se distingan a ojo y no sólo
+   * por el cartel: en Maldonado pasan Los Dedos, en Río Negro la chimenea
+   * del Anglo, en Colonia el faro y la Plaza de Toros.
+   */
+  spawnHito() {
+    const tramo = this.recorrido[this.indiceDepto];
+    if (!tramo) return;
+
+    const clave = `tex-hito-${slugDepartamento(tramo.departamento)}`;
+    if (!this.textures.exists(clave)) return;
+
+    const h = this.add
+      .image(this.ancho + 240, this.suelo - 262, clave)
+      .setOrigin(0.5, 1)
+      .setDepth(5)
+      .setScale(1.25)
+      .setAlpha(0.92);
+    this.hitos.push(h);
   }
 
   spawnArbol() {
@@ -710,8 +1092,10 @@ export default class Game extends Phaser.Scene {
     const base = perfecta ? PUNTOS.perfecta : PUNTOS.buena;
     const ganado = base * this.combo * (this.vehiculo?.def.multiplicador ?? 1);
 
-    this.puntaje += ganado;
+    this.sumarPuntos(ganado, 'entrega');
     this.entregas += 1;
+    this.entregasDepto += 1;
+    this.hud.setCuota(this.entregasDepto, this.cuota);
     if (perfecta) this.perfectas += 1;
 
     this.calor = Math.max(
@@ -842,14 +1226,32 @@ export default class Game extends Phaser.Scene {
       this.hud.setConos(this.conos);
       this.hud.flotante(p.x, p.y - 30, T.recargaConos, COLOR.celeste);
       audio.sfx('caja');
-    } else {
-      this.conitos += 1;
-      this.puntaje += PUNTOS.conitoDorado;
-      this.hud.setPuntaje(this.puntaje);
-      // La bola de nieve se agranda con cada cucurucho que junta.
-      this.jugador.crecer();
-      audio.sfx('conito');
+      p.recoger();
+      return;
     }
+
+    const def = COLECCIONABLES[p.tipo] ?? COLECCIONABLES.conito;
+    this.sumarPuntos(def.puntos, 'coleccion');
+    this.hud.setPuntaje(this.puntaje);
+
+    // `conitos` es la métrica de misiones y del resumen: cuenta todo lo
+    // que se junta volando, no sólo los cucuruchos dorados.
+    this.conitos += 1;
+    // La bola de nieve se agranda con cada coleccionable que junta.
+    this.jugador.crecer();
+
+    if (p.tipo === 'letra') {
+      this.juntarLetra(p.dato);
+      audio.sfx('logro');
+    } else {
+      audio.sfx('conito');
+      // Los que valen más lo dicen: sin el número no se nota la
+      // diferencia entre un cucurucho y una estrella.
+      if (def.puntos > PUNTOS.conitoDorado) {
+        this.hud.flotante(p.x, p.y - 26, `+${def.puntos}`, COLOR.dorado);
+      }
+    }
+
     p.recoger();
   }
 
@@ -1152,7 +1554,7 @@ export default class Game extends Phaser.Scene {
   }
 
   /**
-   * Imán de la bolsa mágica: los cucuruchos dorados cercanos vienen solos.
+   * Imán de la bolsa mágica: todo lo que se junta y esté cerca viene solo.
    *
    * Es movimiento directo y no fuerza de física porque los pickups no
    * tienen gravedad ni velocidad propia: los mueve `moverMundo`. Acá
@@ -1164,7 +1566,10 @@ export default class Game extends Phaser.Scene {
     const jy = this.jugador.y;
 
     for (const p of this.pickups.getChildren()) {
-      if (!p.active || p.tipo !== 'conito') continue;
+      // Todo lo que se junta volando, menos la caja de stock: esa es
+      // una decisión del jugador (gastar altura por recargar) y el imán
+      // no tiene por qué tomarla.
+      if (!p.active || p.tipo === 'caja') continue;
 
       const dx = jx - p.x;
       const dy = jy - p.y;
@@ -1299,8 +1704,18 @@ export default class Game extends Phaser.Scene {
         perfectas: this.perfectas,
         conitos: this.conitos,
         departamentos: [...this.departamentosVisitados],
+        // Los completos son los que pinta el mapa: el documento pide
+        // colorear los departamentos *abastecidos*, no los sobrevolados.
+        completos: [...this.departamentosCompletos],
         duracion: Math.round(this.tiempo),
         comboMax: this.comboMax,
+        // Puntaje desglosado, como pide el punto 10.
+        desglose: {
+          distancia: Math.round(this.puntosDistancia),
+          coleccion: Math.round(this.puntosColeccion),
+          entrega: Math.round(this.puntosEntrega),
+        },
+        gridos: this.gridos,
         // La clave se llama `powerups` porque así se llama la métrica
         // de la misión diaria, que ya está guardada en localStorage.
         powerups: this.regalosAgarrados,

@@ -72,19 +72,32 @@ Para reemplazar cualquiera por arte final: cargá una imagen con la misma clave 
 | Clave | Tamaño | Qué es | Nota para diseño |
 |---|---|---|---|
 | `tex-suelo` | 720×180 | Franja de suelo | Tileable en horizontal |
-| `tex-skyline` | 720×260 | Silueta de ciudad | Tileable en horizontal |
+| `tex-nubes` | 720×200 | Capa 1 del parallax: nubes de noche | Tileable en horizontal |
+| `tex-lejania` | 720×280 | Capa 2: cerros, mar y médanos | Tileable; horizonte en y=200 |
+| `tex-costa` | 720×300 | Capa 4: rambla, edificios, palmeras y luces | Tileable; vereda en y=268 |
+| `tex-hito-<departamento>` | 300×230 | Capa 3: el paisaje del departamento (19 texturas) | Silueta, base en y=206. La clave sale de `slugDepartamento()` |
 | `tex-antena` | 78×330 | Obstáculo de suelo | Origen abajo-centro |
 | `tex-chimenea` | 96×240 | Obstáculo de suelo | Origen abajo-centro |
 | `tex-globo` | 92×132 | Obstáculo aéreo | |
 | `tex-gaviota` | 96×52 | Obstáculo aéreo, viene más rápido | De frente, silueta clara |
 | `tex-nube` | 230×120 | Obstáculo aéreo, viene más lento | |
+| `tex-cometa` | 120×230 | Obstáculo aéreo que oscila lento y ancho | Rombo con cola de moñitos |
+| `tex-dron` | 160×90 | Obstáculo aéreo que cambia de altura a saltos | |
+| `tex-pelota` | 120×120 | Pelota de playa: pica contra el piso | |
+| `tex-avioneta` | 200×90 | Obstáculo rápido, entra con aviso lateral | De frente, apunta a la izquierda |
+| `tex-guirnalda` | 170×420 | Cuelga desde arriba y obliga a bajar | Origen arriba-centro; el alto se sortea |
+| `tex-regalo-obs` | 110×110 | Regalo que cae girando | **Verde y rojo**: no se puede parecer a `tex-regalo` |
 | `tex-conito-dorado` | 52×66 | Moneda del juego | |
+| `tex-helado-0..3` | 90×90 | Cucuruchos de sabor (dulce de leche, frutilla, menta, chocolate) | Mismo valor que el dorado |
+| `tex-baston` | 90×130 | Bastón de caramelo | Vale 30 |
+| `tex-estrella-grande` | 90×90 | Estrella de juntar | Vale 50; no confundir con `tex-estrella` del fondo |
+| `tex-letra-g/r/i/d/o` | 96×96 | Las cinco letras de GRIDO | Se arman con `RenderTexture` porque llevan texto |
 | `tex-bocha` | 20×20 | Bocha que escupe el jetpack | Se dibuja blanca; el emisor la tiñe con los sabores |
 | `tex-gota` | 18×26 | Gota de sudor del freezer | Sale cuando la barra de calor pasa el 72% |
 | `tex-caja-conos` | 84×72 | Recarga de stock | |
 | `tex-estrella` | 8×8 | Estrella de fondo | |
 | `tex-brillo` | 128×128 | Destello de entrega perfecta y aura del escudo | Radial, blanco, se tiñe en runtime |
-| `tex-regalo` | 120×120 | Caja de regalo dorada: activa una transformación | |
+| `tex-regalo` | 120×120 | Caja de regalo **dorada**: activa una transformación | Late en el lugar y tiene halo, al revés que `tex-regalo-obs` |
 | `tex-veh-trineo` | 300×150 | Trineo supersónico | Reemplaza al personaje; trae su propio Papá Noel |
 | `tex-veh-rudolph` | 300×170 | Rudolph | idem |
 | `tex-veh-duende` | 150×220 | Duende saltarín | idem |
@@ -93,7 +106,7 @@ Para reemplazar cualquiera por arte final: cargá una imagen con la misma clave 
 | `tex-veh-cohete` | 150×300 | Cohete Grido | idem |
 | `tex-veh-bolsa` | 130×160 | Bolsa mágica | Reemplaza a la mochila, no al personaje |
 | `tex-veh-hielo` | 110×110 | Escudo de hielo | Sólo el ícono del HUD: en la partida es el aura |
-| `tex-aviso` | 64×58 | Triángulo de alerta del fuego artificial | Parpadea en el borde derecho |
+| `tex-aviso` | 64×58 | Triángulo de alerta del fuego artificial y de la avioneta | Parpadea en el borde derecho |
 | `tex-cohete` | 58×26 | Cohete del fuego artificial | Apunta a la izquierda |
 | `tex-pixel` | 1×1 | Base de barras | No tocar |
 

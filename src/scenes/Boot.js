@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { HEX } from '../config/brand.js';
+import { COLOR, FUENTE, HEX } from '../config/brand.js';
+import { slugDepartamento } from '../config/texts.js';
 
 /**
  * Boot: genera por código todas las texturas que no vienen de un archivo.
@@ -12,6 +13,18 @@ import { HEX } from '../config/brand.js';
  *
  * Nomenclatura: todas las claves generadas acá arrancan con `tex-`.
  */
+/**
+ * Hojas de una palmera, como desplazamientos desde la copa.
+ *
+ * Lo que hace que una palmera se lea como palmera es que las hojas
+ * **caen**: salen de la copa, se abren y las puntas terminan más abajo
+ * que el arranque. Con las puntas para arriba quedaba un moño verde
+ * flotando, que fue exactamente lo que pasó la primera vez.
+ */
+const HOJAS_PALMERA = [
+  [-56, 6], [-44, -16], [-20, -30], [20, -30], [44, -16], [56, 6],
+];
+
 export default class Boot extends Phaser.Scene {
   constructor() {
     super('Boot');
@@ -19,7 +32,8 @@ export default class Boot extends Phaser.Scene {
 
   create() {
     this.texSuelo();
-    this.texSkyline();
+    this.texCapasFondo();
+    this.texHitos();
     this.texEstrella();
     this.texAntena();
     this.texChimenea();
@@ -28,6 +42,8 @@ export default class Boot extends Phaser.Scene {
     this.texNube();
     this.texConitoDorado();
     this.texCajaConos();
+    this.texColeccionables();
+    this.texObstaculosNuevos();
     this.texVehiculos();
     this.texAviso();
     this.texCohete();
@@ -72,36 +88,6 @@ export default class Boot extends Phaser.Scene {
     }
 
     g.generateTexture('tex-suelo', W, H);
-    g.destroy();
-  }
-
-  /** Silueta de ciudad para el parallax, tileable. */
-  texSkyline() {
-    const W = 720;
-    const H = 260;
-    const g = this.g();
-
-    // Alturas elegidas a mano para que el tile cierre sin salto feo.
-    const edificios = [
-      [0, 150, 86], [86, 96, 64], [150, 190, 72], [222, 120, 58],
-      [280, 164, 80], [360, 110, 54], [414, 200, 70], [484, 140, 62],
-      [546, 176, 66], [612, 108, 56], [668, 150, 52],
-    ];
-
-    for (const [x, alto, ancho] of edificios) {
-      g.fillStyle(0x090633, 1);
-      g.fillRect(x, H - alto, ancho, alto);
-
-      // Ventanas encendidas: la ciudad se siente viva de noche.
-      g.fillStyle(0xffd98a, 0.75);
-      for (let vy = H - alto + 14; vy < H - 16; vy += 22) {
-        for (let vx = x + 10; vx < x + ancho - 12; vx += 18) {
-          if ((vx + vy) % 7 < 4) g.fillRect(vx, vy, 7, 10);
-        }
-      }
-    }
-
-    g.generateTexture('tex-skyline', W, H);
     g.destroy();
   }
 
@@ -334,6 +320,1094 @@ export default class Boot extends Phaser.Scene {
 
     g.generateTexture('tex-caja-conos', W, H);
     g.destroy();
+  }
+
+  /**
+   * Los seis obstáculos que pidió Grido en el punto 4.
+   *
+   * Cada uno tiene una silueta distinta a propósito: a 400 px/s el
+   * jugador no lee el dibujo, lee la forma y el color, y si dos
+   * obstáculos se parecen va a esquivar el que no era.
+   */
+  texObstaculosNuevos() {
+    this.texCometa();
+    this.texDron();
+    this.texPelota();
+    this.texAvioneta();
+    this.texGuirnalda();
+    this.texRegaloQueCae();
+  }
+
+  /** Cometa: rombo con cola. Oscila mucho, así que se lee por el movimiento. */
+  texCometa() {
+    const W = 120;
+    const H = 230;
+    const g = this.g();
+
+    // Rombo en cuatro cuartos, como las cometas de papel.
+    const cx = 60;
+    const cy = 64;
+    const ax = 44;
+    const ay = 58;
+    g.fillStyle(HEX.rojo, 1);
+    g.fillTriangle(cx, cy - ay, cx - ax, cy, cx, cy);
+    g.fillStyle(HEX.dorado, 1);
+    g.fillTriangle(cx, cy - ay, cx + ax, cy, cx, cy);
+    g.fillStyle(HEX.celeste, 1);
+    g.fillTriangle(cx, cy + ay, cx - ax, cy, cx, cy);
+    g.fillStyle(HEX.blanco, 1);
+    g.fillTriangle(cx, cy + ay, cx + ax, cy, cx, cy);
+
+    // Varillas.
+    g.lineStyle(3, 0x6b4426, 0.9);
+    g.beginPath();
+    g.moveTo(cx, cy - ay); g.lineTo(cx, cy + ay);
+    g.moveTo(cx - ax, cy); g.lineTo(cx + ax, cy);
+    g.strokePath();
+
+    // Cola con moñitos: es lo que la distingue del globo de lejos.
+    g.lineStyle(4, HEX.crema, 0.95);
+    g.beginPath();
+    g.moveTo(cx, cy + ay);
+    for (let i = 1; i <= 7; i++) {
+      g.lineTo(cx + (i % 2 ? 16 : -16), cy + ay + i * 14);
+    }
+    g.strokePath();
+    g.fillStyle(HEX.rojoSonrisa, 1);
+    for (let i = 2; i <= 6; i += 2) {
+      g.fillCircle(cx + (i % 2 ? 16 : -16), cy + ay + i * 14, 6);
+    }
+
+    g.generateTexture('tex-cometa', W, H);
+    g.destroy();
+  }
+
+  /** Dron: cuatro hélices y una luz. Cambia de altura a saltos. */
+  texDron() {
+    const W = 160;
+    const H = 90;
+    const g = this.g();
+
+    // Brazos.
+    g.lineStyle(7, 0x3b4160, 1);
+    g.beginPath();
+    g.moveTo(34, 30); g.lineTo(126, 58);
+    g.moveTo(126, 30); g.lineTo(34, 58);
+    g.strokePath();
+
+    // Hélices: óvalos aplastados, como se ven girando.
+    g.fillStyle(0x9aa3b2, 0.85);
+    for (const [x, y] of [[30, 26], [130, 26], [30, 62], [130, 62]]) {
+      g.fillEllipse(x, y, 52, 12);
+    }
+    g.fillStyle(0x2b2f45, 1);
+    for (const [x, y] of [[30, 26], [130, 26], [30, 62], [130, 62]]) {
+      g.fillCircle(x, y, 7);
+    }
+
+    // Cuerpo.
+    g.fillStyle(HEX.azul, 1);
+    g.fillRoundedRect(54, 28, 52, 32, 10);
+    g.fillStyle(HEX.rojo, 1);
+    g.fillCircle(80, 68, 8);
+    g.fillStyle(HEX.blanco, 0.9);
+    g.fillRect(62, 34, 36, 7);
+
+    g.generateTexture('tex-dron', W, H);
+    g.destroy();
+  }
+
+  /** Pelota de playa: franjas de colores. Rebota contra el piso. */
+  texPelota() {
+    const S = 120;
+    const g = this.g();
+    const r = 56;
+
+    g.fillStyle(HEX.blanco, 1);
+    g.fillCircle(60, 60, r);
+
+    // Gajos. Se dibujan como triángulos desde el centro: a esta escala
+    // se leen igual que los gajos curvos y cuestan la mitad.
+    const colores = [HEX.rojo, HEX.dorado, HEX.celeste, HEX.verde];
+    for (let i = 0; i < 8; i += 2) {
+      g.fillStyle(colores[(i / 2) % colores.length], 1);
+      const a0 = (i * Math.PI) / 4;
+      const a1 = ((i + 1) * Math.PI) / 4;
+      g.fillTriangle(
+        60, 60,
+        60 + Math.cos(a0) * r, 60 + Math.sin(a0) * r,
+        60 + Math.cos(a1) * r, 60 + Math.sin(a1) * r,
+      );
+    }
+
+    g.fillStyle(HEX.blanco, 1);
+    g.fillCircle(60, 60, 13);
+    g.fillStyle(0xffffff, 0.45);
+    g.fillCircle(42, 40, 11);
+
+    g.generateTexture('tex-pelota', S, S);
+    g.destroy();
+  }
+
+  /** Avioneta: viene rápido y de frente, por eso lleva aviso previo. */
+  texAvioneta() {
+    const W = 200;
+    const H = 90;
+    const g = this.g();
+
+    // Alas primero, para que el fuselaje las tape al medio.
+    g.fillStyle(0xd23b3b, 1);
+    g.fillTriangle(96, 44, 142, 10, 150, 44);
+    g.fillTriangle(96, 46, 142, 80, 150, 46);
+
+    // Fuselaje, apuntando a la izquierda (viene de frente).
+    g.fillStyle(HEX.crema, 1);
+    g.fillRoundedRect(22, 32, 150, 28, 14);
+    g.fillStyle(HEX.rojo, 1);
+    g.fillTriangle(164, 10, 190, 46, 164, 46);
+
+    // Cabina y ventanas.
+    g.fillStyle(HEX.azulClaro, 1);
+    g.fillRoundedRect(38, 36, 44, 16, 8);
+    g.fillStyle(0x2b2f45, 1);
+    for (let i = 0; i < 3; i++) g.fillCircle(100 + i * 18, 44, 5);
+
+    // Hélice.
+    g.fillStyle(0x3b4160, 1);
+    g.fillRect(16, 16, 7, 60);
+    g.fillCircle(20, 46, 9);
+
+    g.generateTexture('tex-avioneta', W, H);
+    g.destroy();
+  }
+
+  /** Guirnalda: cuelga desde arriba y obliga a bajar. */
+  texGuirnalda() {
+    const W = 170;
+    const H = 420;
+    const g = this.g();
+
+    // Cable con panza, como cuelga una guirnalda de verdad.
+    g.lineStyle(6, 0x1f5e3d, 1);
+    g.beginPath();
+    g.moveTo(26, 0);
+    for (let i = 1; i <= 10; i++) {
+      const t = i / 10;
+      g.lineTo(26 + Math.sin(t * Math.PI * 1.6) * 44, t * H);
+    }
+    g.strokePath();
+
+    // Lamparitas alternando los colores de la marca.
+    const colores = [HEX.rojo, HEX.dorado, HEX.celeste, HEX.verde, HEX.blanco];
+    for (let i = 1; i <= 10; i++) {
+      const t = i / 10;
+      const x = 26 + Math.sin(t * Math.PI * 1.6) * 44;
+      const y = t * H - 10;
+      g.fillStyle(colores[i % colores.length], 0.3);
+      g.fillCircle(x, y + 14, 22);
+      g.fillStyle(colores[i % colores.length], 1);
+      g.fillCircle(x, y + 14, 13);
+      g.fillStyle(0x2b2f45, 1);
+      g.fillRect(x - 5, y - 2, 10, 9);
+    }
+
+    // Ramitas de pino, para que no sea sólo un cable con puntos.
+    g.fillStyle(0x1f5e3d, 1);
+    for (let i = 1; i <= 9; i++) {
+      const t = i / 10;
+      const x = 26 + Math.sin(t * Math.PI * 1.6) * 44;
+      const y = t * H - 10;
+      g.fillTriangle(x - 30, y, x + 30, y, x, y + 16);
+    }
+
+    g.generateTexture('tex-guirnalda', W, H);
+    g.destroy();
+  }
+
+  /**
+   * Regalo que cae.
+   *
+   * Importante: **no** se parece a la caja de regalo dorada que da una
+   * transformación. Esta es verde y roja, sin halo ni brillos, y cae
+   * girando. La dorada late en el lugar y tiene halo. Si alguna vez se
+   * confunden, lo primero que hay que tocar es esto.
+   */
+  texRegaloQueCae() {
+    const S = 110;
+    const g = this.g();
+
+    g.fillStyle(0x1f7a3a, 1);
+    g.fillRoundedRect(12, 22, 86, 76, 6);
+    g.fillStyle(0x176030, 1);
+    g.fillRect(12, 22, 86, 11);
+
+    g.fillStyle(HEX.rojoSonrisa, 1);
+    g.fillRect(45, 22, 20, 76);
+    g.fillRect(12, 48, 86, 18);
+
+    // Moño chato, nada de brillos.
+    g.fillStyle(HEX.rojo, 1);
+    g.fillCircle(38, 18, 14);
+    g.fillCircle(72, 18, 14);
+    g.fillStyle(0xa8002b, 1);
+    g.fillCircle(55, 20, 9);
+
+    g.generateTexture('tex-regalo-obs', S, S);
+    g.destroy();
+  }
+
+  // ------------------------------------------------------------------
+  // Coleccionables
+  // ------------------------------------------------------------------
+
+  /**
+   * Lo que se junta volando, del punto 10.
+   *
+   * El cucurucho dorado sigue siendo la moneda del juego. Lo que se suma
+   * acá es variedad con jerarquía: el bastón y la estrella valen más y
+   * salen menos, los helados de sabores valen lo mismo que el cucurucho y
+   * están para que una formación no sea una fila de clones, y las letras
+   * G-R-I-D-O son el premio gordo — juntar las cinco en una partida es un
+   * objetivo que se persigue, no algo que pasa.
+   */
+  texColeccionables() {
+    this.texBaston();
+    this.texHelados();
+    this.texEstrellaGrande();
+    this.texLetrasGrido();
+  }
+
+  /** Bastón de caramelo. Vale más que un cucurucho y sale menos. */
+  texBaston() {
+    const W = 90;
+    const H = 130;
+    const g = this.g();
+
+    // Caña: palo recto más el gancho de arriba.
+    g.lineStyle(26, HEX.blanco, 1);
+    g.beginPath();
+    g.moveTo(52, 124);
+    g.lineTo(52, 56);
+    g.arc(32, 56, 20, 0, Math.PI, true);
+    g.lineTo(12, 76);
+    g.strokePath();
+
+    // Rayas rojas en diagonal. Se dibujan cortas y seguidas: a este
+    // tamaño una espiral de verdad no se distingue de esto.
+    g.lineStyle(7, HEX.rojo, 1);
+    for (let i = 0; i < 6; i++) {
+      const y = 62 + i * 12;
+      g.beginPath();
+      g.moveTo(40, y);
+      g.lineTo(64, y - 9);
+      g.strokePath();
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI * (0.15 + i * 0.22);
+      g.beginPath();
+      g.moveTo(32 - Math.cos(a) * 9, 56 - Math.sin(a) * 9);
+      g.lineTo(32 - Math.cos(a) * 31, 56 - Math.sin(a) * 31);
+      g.strokePath();
+    }
+
+    g.generateTexture('tex-baston', W, H);
+    g.destroy();
+  }
+
+  /**
+   * Cucuruchos de sabores.
+   *
+   * Mismo valor que el dorado: están para que una fila de coleccionables
+   * no sea una fila de clones. Los sabores son los de Grido.
+   */
+  texHelados() {
+    const sabores = [
+      [0xf2a65a, 0xd98236], // dulce de leche
+      [0xf06b8a, 0xd44a6b], // frutilla
+      [0x8fd4a8, 0x5fae7e], // menta granizada
+      [0x7a4a2e, 0x5c3420], // chocolate
+    ];
+
+    sabores.forEach(([claro, oscuro], i) => {
+      const S = 90;
+      const g = this.g();
+
+      // Barquillo.
+      g.fillStyle(0xd9a35f, 1);
+      g.fillTriangle(27, 46, 63, 46, 45, 84);
+      g.lineStyle(2, 0xb07f3f, 0.8);
+      for (let k = -2; k <= 2; k++) {
+        g.beginPath();
+        g.moveTo(45 + k * 9, 46);
+        g.lineTo(45 + k * 4, 80);
+        g.strokePath();
+      }
+
+      // Dos bochas, la de abajo más oscura para que se separen.
+      g.fillStyle(oscuro, 1);
+      g.fillCircle(45, 42, 20);
+      g.fillStyle(claro, 1);
+      g.fillCircle(45, 26, 17);
+      g.fillStyle(0xffffff, 0.35);
+      g.fillCircle(39, 20, 6);
+
+      g.generateTexture(`tex-helado-${i}`, S, S);
+      g.destroy();
+    });
+  }
+
+  /** Estrella de juntar. Más grande y más sólida que las del cielo. */
+  texEstrellaGrande() {
+    const S = 90;
+    const g = this.g();
+    const puntas = 5;
+    const cx = 45;
+    const cy = 45;
+
+    const estrella = (radio, interior, color, alfa) => {
+      g.fillStyle(color, alfa);
+      g.beginPath();
+      for (let i = 0; i < puntas * 2; i++) {
+        const r = i % 2 ? interior : radio;
+        const a = (i * Math.PI) / puntas - Math.PI / 2;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        if (i === 0) g.moveTo(x, y);
+        else g.lineTo(x, y);
+      }
+      g.closePath();
+      g.fillPath();
+    };
+
+    estrella(42, 19, HEX.dorado, 0.28);
+    estrella(33, 14, HEX.dorado, 1);
+    estrella(20, 8, 0xfff0bd, 1);
+
+    g.generateTexture('tex-estrella-grande', S, S);
+    g.destroy();
+  }
+
+  /**
+   * Las cinco letras de GRIDO.
+   *
+   * Van por RenderTexture y no por Graphics porque hay que dibujar texto:
+   * un Graphics no sabe de tipografías, y dibujar las letras a mano con
+   * polígonos sería mucho trabajo para algo que la fuente ya resuelve.
+   */
+  texLetrasGrido() {
+    const S = 96;
+
+    for (const letra of ['G', 'R', 'I', 'D', 'O']) {
+      // Disco: el mismo para todas, pero hay que redibujarlo porque cada
+      // RenderTexture se queda con su propio dibujo.
+      const g = this.g();
+      g.fillStyle(HEX.dorado, 0.25);
+      g.fillCircle(48, 48, 46);
+      g.fillStyle(HEX.rojo, 1);
+      g.fillCircle(48, 48, 36);
+      g.fillStyle(HEX.dorado, 1);
+      g.fillCircle(48, 48, 31);
+      g.fillStyle(0xffffff, 0.3);
+      g.fillEllipse(40, 32, 30, 16);
+
+      const texto = this.add
+        .text(48, 47, letra, {
+          fontFamily: FUENTE.familia,
+          fontSize: '46px',
+          fontStyle: FUENTE.bold,
+          color: COLOR.rojo,
+        })
+        .setOrigin(0.5);
+
+      const rt = this.add.renderTexture(0, 0, S, S).setVisible(false);
+      rt.draw(g, 0, 0);
+      rt.draw(texto, 48, 47);
+      rt.saveTexture(`tex-letra-${letra.toLowerCase()}`);
+
+      texto.destroy();
+      g.destroy();
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Parallax
+  // ------------------------------------------------------------------
+
+  /**
+   * Las capas del fondo, del punto 7.
+   *
+   * Grido pidió cinco capas y "Navidad uruguaya y veraniega: sol, playas,
+   * cerros, palmeras, luces", sin nieve. El juego pasa de noche porque el
+   * reloj de la partida es el calor y Papá Noel se derrite, así que lo
+   * veraniego se cuenta con la costa, los médanos y las palmeras, no con
+   * un cielo de mediodía.
+   *
+   * Las tres que se repiten en loop son tileables: el borde derecho tiene
+   * que cerrar con el izquierdo o se ve el corte cada vez que da la
+   * vuelta. Por eso ninguna forma cruza x=0 ni x=720.
+   */
+  texCapasFondo() {
+    this.texNubes();
+    this.texLejania();
+    this.texCosta();
+  }
+
+  /** Capa 1: nubes finas de noche. Es la que se mueve más despacio. */
+  texNubes() {
+    const W = 720;
+    const H = 200;
+    const g = this.g();
+
+    const nube = (x, y, e, alfa) => {
+      g.fillStyle(0x3a2f7a, alfa);
+      g.fillEllipse(x, y, 150 * e, 34 * e);
+      g.fillEllipse(x - 42 * e, y + 6 * e, 90 * e, 26 * e);
+      g.fillEllipse(x + 46 * e, y + 5 * e, 100 * e, 24 * e);
+      g.fillStyle(0x4a3d95, alfa * 0.8);
+      g.fillEllipse(x + 6 * e, y - 9 * e, 96 * e, 20 * e);
+    };
+
+    nube(130, 50, 1, 0.5);
+    nube(360, 118, 1.25, 0.38);
+    nube(560, 44, 0.85, 0.44);
+    nube(250, 166, 0.7, 0.3);
+    nube(640, 150, 1, 0.26);
+
+    g.generateTexture('tex-nubes', W, H);
+    g.destroy();
+  }
+
+  /**
+   * Capa 2: el paisaje lejano. Cerros y mar.
+   *
+   * Va casi plano de color: a esta distancia lo único que tiene que hacer
+   * es dar profundidad y no competir con los obstáculos, que son lo que
+   * el jugador tiene que ver.
+   */
+  texLejania() {
+    const W = 720;
+    const H = 280;
+    const g = this.g();
+
+    // Mar, abajo del todo, con unas rayas de reflejo.
+    g.fillStyle(0x16125e, 1);
+    g.fillRect(0, 196, W, H - 196);
+    g.fillStyle(0x241c86, 0.8);
+    for (let i = 0; i < 26; i++) {
+      const x = (i * 97) % (W - 60);
+      g.fillRect(x, 208 + (i % 5) * 13, 46, 3);
+    }
+
+    // Cerros: tres tandas, la de atrás más clara.
+    const cerro = (x, ancho, alto, color) => {
+      g.fillStyle(color, 1);
+      g.fillTriangle(x - ancho / 2, 200, x + ancho / 2, 200, x, 200 - alto);
+    };
+
+    for (const [x, a, h] of [[90, 230, 92], [300, 280, 118], [520, 250, 96], [690, 200, 74]]) {
+      cerro(x, a, h, 0x2a2168);
+    }
+    for (const [x, a, h] of [[180, 190, 66], [420, 230, 84], [620, 180, 58]]) {
+      cerro(x, a, h, 0x1e1856);
+    }
+
+    // Médanos: la franja veraniega que pidió el documento.
+    g.fillStyle(0x3b3372, 1);
+    g.beginPath();
+    g.moveTo(0, 200);
+    for (let x = 0; x <= W; x += 60) {
+      g.lineTo(x, 200 - Math.sin((x / W) * Math.PI * 4) * 9);
+    }
+    g.lineTo(W, 230);
+    g.lineTo(0, 230);
+    g.closePath();
+    g.fillPath();
+
+    g.generateTexture('tex-lejania', W, H);
+    g.destroy();
+  }
+
+  /**
+   * Capa 4: la costa cercana. Palmeras, ramblas y luces de Navidad.
+   *
+   * Reemplaza al skyline plano que había: ahí estaba la ciudad y nada
+   * más, y el documento pide que se lea la Navidad uruguaya de verano.
+   */
+  texCosta() {
+    const W = 720;
+    const H = 300;
+    const g = this.g();
+    const base = 268;
+
+    // Edificios de la rambla. Alturas a mano para que el tile cierre.
+    const edificios = [
+      [20, 150, 74], [96, 96, 58], [160, 186, 66], [232, 120, 54],
+      [292, 164, 78], [376, 108, 50], [432, 196, 68], [506, 138, 58],
+      [570, 172, 62], [638, 112, 52],
+    ];
+    for (const [x, alto, ancho] of edificios) {
+      g.fillStyle(0x191263, 1);
+      g.fillRect(x, base - alto, ancho, alto);
+      // Ventanas encendidas: son las que dan vida al fondo de noche.
+      g.fillStyle(0xffd98a, 0.75);
+      for (let fy = base - alto + 14; fy < base - 16; fy += 22) {
+        for (let fx = x + 9; fx < x + ancho - 10; fx += 18) {
+          if ((fx + fy) % 3) g.fillRect(fx, fy, 7, 9);
+        }
+      }
+    }
+
+    // Palmeras entre los edificios.
+    const palmera = (x, alto) => {
+      // Tronco en un tono que despegue de los edificios: en el azul más
+      // oscuro desaparecía y las hojas quedaban flotando solas.
+      g.fillStyle(0x4a4170, 1);
+      for (let i = 0; i < alto; i += 11) {
+        g.fillRect(x - 6 + Math.sin(i / 26) * 5, base - alto + i, 12, 10);
+      }
+      g.fillStyle(0x1b6b43, 1);
+      for (const [dx, dy] of HOJAS_PALMERA) {
+        g.fillTriangle(
+          x - 4, base - alto - 2,
+          x + dx, base - alto + dy,
+          x + dx * 0.78, base - alto + dy + 20,
+        );
+      }
+      g.fillStyle(0x2fa84f, 0.9);
+      g.fillEllipse(x, base - alto - 4, 22, 14);
+      g.fillStyle(0xe0a85a, 1);
+      g.fillCircle(x - 8, base - alto + 10, 5);
+      g.fillCircle(x + 6, base - alto + 13, 5);
+    };
+
+    palmera(72, 104);
+    palmera(266, 122);
+    palmera(356, 96);
+    palmera(486, 116);
+    palmera(676, 104);
+
+    // Rambla y arena.
+    g.fillStyle(0x2b2f45, 1);
+    g.fillRect(0, base, W, 14);
+    g.fillStyle(0x4a4170, 1);
+    g.fillRect(0, base + 14, W, H - base - 14);
+
+    // Guirnalda de luces colgada de punta a punta.
+    const colores = [0xe62a29, 0xffc72c, 0x5ab4f0, 0x2fa84f];
+    g.lineStyle(3, 0x120d4a, 0.9);
+    g.beginPath();
+    g.moveTo(0, 26);
+    for (let x = 0; x <= W; x += 40) {
+      g.lineTo(x, 26 + Math.sin((x / W) * Math.PI * 6) * 14);
+    }
+    g.strokePath();
+    for (let x = 20; x < W; x += 40) {
+      const y = 26 + Math.sin((x / W) * Math.PI * 6) * 14;
+      const c = colores[(x / 20) % colores.length];
+      g.fillStyle(c, 0.35);
+      g.fillCircle(x, y + 10, 11);
+      g.fillStyle(c, 1);
+      g.fillCircle(x, y + 10, 5.5);
+    }
+
+    g.generateTexture('tex-costa', W, H);
+    g.destroy();
+  }
+
+  // ------------------------------------------------------------------
+  // Hitos departamentales
+  // ------------------------------------------------------------------
+
+  /**
+   * Un paisaje reconocible por departamento, del punto 6.
+   *
+   * Son siluetas, no ilustraciones: van en la tercera capa del parallax,
+   * de noche y moviéndose, así que lo único que se lee es el contorno.
+   * Por eso cada departamento tiene **una forma que no se parece a
+   * ninguna otra** — el Palacio Salvo tiene su cúpula escalonada, Los
+   * Dedos son cinco dedos saliendo de la arena, el Anglo es una chimenea
+   * larguísima. Si hiciera falta mirar dos veces para saber dónde estás,
+   * la silueta está mal.
+   *
+   * Si mañana Grido encarga ilustraciones de verdad, se reemplaza la
+   * textura `tex-hito-<departamento>` y no se toca nada más.
+   */
+  texHitos() {
+    const PIEDRA = 0x241c86;
+    const PIEDRA_OSCURA = 0x191263;
+    const LUZ = 0xffd98a;
+    const AGUA = 0x16125e;
+    const VERDE = 0x1b6b43;
+
+    const W = 300;
+    const H = 230;
+    const BASE = 206;
+
+    /** @param {string} nombre @param {(g:any, h:any)=>void} dibujo */
+    const hito = (nombre, dibujo) => {
+      const g = this.g();
+
+      // Herramientas compartidas. Cada departamento es una combinación
+      // de estas pocas formas, que es lo que les da aire de familia.
+      const h = {
+        cerro: (x, ancho, alto, color = PIEDRA) => {
+          g.fillStyle(color, 1);
+          g.fillTriangle(x - ancho / 2, BASE, x + ancho / 2, BASE, x, BASE - alto);
+        },
+        loma: (x, ancho, alto, color = PIEDRA) => {
+          g.fillStyle(color, 1);
+          g.fillEllipse(x, BASE, ancho, alto * 2);
+          g.fillRect(x - ancho / 2, BASE - 2, ancho, 4);
+        },
+        torre: (x, ancho, alto, color = PIEDRA) => {
+          g.fillStyle(color, 1);
+          g.fillRect(x - ancho / 2, BASE - alto, ancho, alto);
+        },
+        ventanas: (x, ancho, alto, paso = 20) => {
+          g.fillStyle(LUZ, 0.7);
+          for (let fy = BASE - alto + 12; fy < BASE - 12; fy += paso) {
+            for (let fx = x - ancho / 2 + 7; fx < x + ancho / 2 - 8; fx += 16) {
+              if ((fx + fy) % 3) g.fillRect(fx, fy, 6, 8);
+            }
+          }
+        },
+        palmera: (x, alto) => {
+          g.fillStyle(0x3b3372, 1);
+          for (let i = 0; i < alto; i += 10) {
+            g.fillRect(x - 5 + Math.sin(i / 24) * 4, BASE - alto + i, 10, 9);
+          }
+          g.fillStyle(VERDE, 1);
+          for (const [dx, dy] of HOJAS_PALMERA) {
+            g.fillTriangle(
+              x - 3, BASE - alto - 2,
+              x + dx * 0.82, BASE - alto + dy,
+              x + dx * 0.64, BASE - alto + dy + 17,
+            );
+          }
+          g.fillStyle(0x2fa84f, 0.9);
+          g.fillEllipse(x, BASE - alto - 4, 20, 12);
+        },
+        pino: (x, alto) => {
+          g.fillStyle(PIEDRA_OSCURA, 1);
+          g.fillRect(x - 3, BASE - 22, 6, 22);
+          g.fillStyle(VERDE, 1);
+          for (let i = 0; i < 3; i++) {
+            const y = BASE - 18 - i * (alto / 4);
+            const a = (alto / 3) * (1 - i * 0.22);
+            g.fillTriangle(x - a / 2, y, x + a / 2, y, x, y - alto / 2.4);
+          }
+        },
+        agua: (altoAgua = 26) => {
+          g.fillStyle(AGUA, 1);
+          g.fillRect(0, BASE, W, altoAgua);
+          g.fillStyle(0x3b3372, 0.8);
+          for (let i = 0; i < 9; i++) {
+            g.fillRect((i * 71) % (W - 50), BASE + 6 + (i % 3) * 7, 40, 3);
+          }
+        },
+        // Puente de vigas: tablero, pilares y una ménsula en cada pilar.
+        // Nada de arcos — un arco hay que recortarlo del fondo y acá el
+        // fondo es el cielo, así que lo único que quedaba era un redondel
+        // flotando arriba del tablero.
+        puente: (x0, x1, alto, tramos) => {
+          const paso = (x1 - x0) / tramos;
+          g.fillStyle(PIEDRA, 1);
+          g.fillRect(x0, BASE - alto, x1 - x0, 13);
+          for (let i = 0; i <= tramos; i++) {
+            const x = x0 + i * paso;
+            g.fillRect(x - 7, BASE - alto, 14, alto);
+            g.fillTriangle(x - 24, BASE - alto + 13, x + 24, BASE - alto + 13, x, BASE - alto + 34);
+          }
+          // Baranda.
+          g.fillStyle(PIEDRA_OSCURA, 1);
+          for (let x = x0 + 8; x < x1; x += 16) g.fillRect(x, BASE - alto - 11, 4, 11);
+          g.fillStyle(PIEDRA, 1);
+          g.fillRect(x0, BASE - alto - 14, x1 - x0, 4);
+        },
+        faro: (x, alto, ancho = 26) => {
+          g.fillStyle(PIEDRA, 1);
+          g.fillTriangle(x - ancho / 2 - 5, BASE, x + ancho / 2 + 5, BASE, x, BASE - alto);
+          g.fillStyle(PIEDRA_OSCURA, 1);
+          g.fillRect(x - ancho / 2 + 3, BASE - alto - 16, ancho - 6, 16);
+          g.fillStyle(LUZ, 1);
+          g.fillCircle(x, BASE - alto - 8, 7);
+          g.fillStyle(LUZ, 0.28);
+          g.fillCircle(x, BASE - alto - 8, 22);
+        },
+        g,
+        PIEDRA,
+        PIEDRA_OSCURA,
+        LUZ,
+        AGUA,
+        VERDE,
+        BASE,
+        W,
+      };
+
+      dibujo(g, h);
+      g.generateTexture(`tex-hito-${slugDepartamento(nombre)}`, W, H);
+      g.destroy();
+    };
+
+    // --- Montevideo: Palacio Salvo y la Torre de las Telecomunicaciones.
+    hito('Montevideo', (g, h) => {
+      h.torre(70, 54, 86); h.ventanas(70, 54, 86);
+      // Antel: el escalonado de un lado es su marca.
+      g.fillStyle(PIEDRA, 1);
+      g.fillRect(224, BASE - 150, 46, 150);
+      g.fillRect(256, BASE - 118, 26, 118);
+      h.ventanas(247, 46, 150);
+      // Salvo: cuerpo, cúpula escalonada y aguja.
+      h.torre(150, 62, 112);
+      h.ventanas(150, 62, 112);
+      g.fillStyle(PIEDRA, 1);
+      g.fillRect(132, BASE - 136, 36, 26);
+      g.fillRect(140, BASE - 156, 20, 22);
+      g.fillRect(146, BASE - 184, 8, 30);
+      g.fillStyle(LUZ, 1);
+      g.fillCircle(150, BASE - 188, 5);
+    });
+
+    // --- Canelones: El Águila de Atlántida sobre la costa.
+    hito('Canelones', (g, h) => {
+      h.agua(24);
+      h.loma(60, 150, 40);
+      h.pino(28, 70); h.pino(104, 60);
+      // Peña y cabeza del águila, mirando al mar.
+      g.fillStyle(PIEDRA, 1);
+      g.fillRect(170, BASE - 54, 92, 54);
+      g.fillEllipse(216, BASE - 78, 86, 56);
+      g.fillStyle(PIEDRA_OSCURA, 1);
+      g.fillTriangle(254, BASE - 92, 292, BASE - 76, 254, BASE - 62);
+      g.fillStyle(LUZ, 0.9);
+      g.fillCircle(240, BASE - 92, 5);
+    });
+
+    // --- Maldonado: Los Dedos saliendo de la arena.
+    hito('Maldonado', (g, h) => {
+      h.agua(24);
+      // Edificios de Punta, atrás.
+      for (const [x, a] of [[232, 120], [262, 92], [288, 136]]) {
+        h.torre(x, 22, a); h.ventanas(x, 22, a, 18);
+      }
+      // Médano del que salen.
+      g.fillStyle(0x3b3372, 1);
+      g.fillEllipse(104, BASE + 4, 210, 56);
+      // Los cinco dedos: gruesos, separados y con el del medio bien más
+      // largo. Flacos parecían un gráfico de barras.
+      const largos = [64, 92, 116, 90, 60];
+      largos.forEach((largo, i) => {
+        const x = 46 + i * 29;
+        const inclinacion = (i - 2) * 4;
+        g.fillStyle(PIEDRA, 1);
+        g.fillRoundedRect(x - 13 + inclinacion, BASE - largo, 26, largo + 16, 13);
+        // Uña, para que se lean como dedos y no como columnas.
+        g.fillStyle(0x3b3372, 1);
+        g.fillEllipse(x + inclinacion, BASE - largo + 13, 15, 11);
+      });
+    });
+
+    // --- Rocha: el faro de Cabo Polonio, palmares y lobos.
+    hito('Rocha', (g, h) => {
+      h.agua(26);
+      h.faro(96, 128, 30);
+      h.palmera(190, 92);
+      h.palmera(248, 76);
+      // Lobos marinos sobre la roca.
+      g.fillStyle(PIEDRA_OSCURA, 1);
+      g.fillEllipse(44, BASE - 12, 70, 30);
+      g.fillEllipse(30, BASE - 22, 34, 20);
+      g.fillEllipse(58, BASE - 20, 30, 18);
+    });
+
+    // --- Lavalleja: el Cerro Arequita y el Salto del Penitente.
+    hito('Lavalleja', (g, h) => {
+      h.cerro(70, 170, 112, PIEDRA_OSCURA);
+      h.loma(196, 210, 78);
+      // La corona de piedra del Arequita.
+      g.fillStyle(PIEDRA, 1);
+      g.fillRect(44, BASE - 118, 54, 20);
+      // La cascada.
+      g.fillStyle(0x6fb6e8, 0.75);
+      g.fillRect(206, BASE - 72, 14, 72);
+      g.fillStyle(0x6fb6e8, 0.4);
+      g.fillEllipse(213, BASE - 4, 56, 16);
+    });
+
+    // --- Treinta y Tres: la Quebrada de los Cuervos.
+    hito('Treinta y Tres', (g, h) => {
+      // Dos paredones y el río al fondo: la quebrada es el hueco.
+      g.fillStyle(PIEDRA, 1);
+      g.fillRect(0, BASE - 148, 104, 148);
+      g.fillRect(196, BASE - 156, 104, 156);
+      g.fillStyle(PIEDRA_OSCURA, 1);
+      g.fillTriangle(104, BASE - 148, 104, BASE, 150, BASE);
+      g.fillTriangle(196, BASE - 156, 196, BASE, 150, BASE);
+      g.fillStyle(0x2a2168, 1);
+      g.fillRect(104, BASE - 60, 92, 60);
+      g.fillStyle(0x6fb6e8, 0.5);
+      g.fillRect(126, BASE - 18, 48, 6);
+      // Cuervos.
+      g.fillStyle(PIEDRA_OSCURA, 1);
+      for (const [x, y] of [[138, 52], [170, 38], [112, 34]]) {
+        g.fillTriangle(x - 10, y, x, y - 6, x + 10, y);
+      }
+    });
+
+    // --- Cerro Largo: el puente internacional de Río Branco.
+    hito('Cerro Largo', (g, h) => {
+      h.agua(30);
+      h.puente(10, 290, 86, 5);
+      g.fillStyle(PIEDRA_OSCURA, 1);
+      g.fillRect(140, BASE - 128, 10, 42);
+      g.fillRect(150, BASE - 128, 10, 42);
+      g.fillStyle(LUZ, 0.9);
+      g.fillCircle(145, BASE - 132, 5);
+    });
+
+    // --- Rivera: la Plaza Internacional y los cerros.
+    hito('Rivera', (g, h) => {
+      h.loma(40, 220, 76);
+      h.loma(262, 200, 62);
+      // Las dos ciudades pegadas, que es de lo que se trata la frontera:
+      // a la izquierda Rivera, a la derecha Santana do Livramento.
+      for (const [x, a, an] of [[22, 66, 46], [68, 50, 38], [214, 58, 42], [258, 74, 48]]) {
+        g.fillStyle(PIEDRA_OSCURA, 1);
+        g.fillRect(x, BASE - a, an, a);
+        g.fillStyle(LUZ, 0.65);
+        for (let fy = BASE - a + 12; fy < BASE - 12; fy += 18) {
+          for (let fx = x + 8; fx < x + an - 8; fx += 14) g.fillRect(fx, fy, 5, 7);
+        }
+      }
+      // El obelisco de la Plaza Internacional, con las dos banderas.
+      g.fillStyle(PIEDRA, 1);
+      g.fillTriangle(138, BASE - 22, 172, BASE - 22, 155, BASE - 150);
+      g.fillRect(118, BASE - 22, 74, 22);
+      g.fillRect(104, BASE - 8, 102, 8);
+      // Mástiles.
+      g.fillStyle(PIEDRA_OSCURA, 1);
+      g.fillRect(96, BASE - 118, 4, 96);
+      g.fillRect(210, BASE - 118, 4, 96);
+      g.fillStyle(LUZ, 0.9);
+      g.fillTriangle(100, BASE - 118, 100, BASE - 86, 136, BASE - 102);
+      g.fillTriangle(210, BASE - 118, 210, BASE - 86, 174, BASE - 102);
+    });
+
+    // --- Artigas: amatistas.
+    hito('Artigas', (g, h) => {
+      h.loma(230, 180, 54);
+      // Geoda abierta: el hueco morado es lo que la hace reconocible.
+      g.fillStyle(PIEDRA, 1);
+      g.fillEllipse(110, BASE - 46, 170, 118);
+      g.fillStyle(0x5a2a9e, 1);
+      g.fillEllipse(118, BASE - 46, 112, 84);
+      g.fillStyle(0x8b4fd6, 1);
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2;
+        const x = 118 + Math.cos(a) * 36;
+        const y = BASE - 46 + Math.sin(a) * 26;
+        g.fillTriangle(x - 10, y + 12, x + 10, y + 12, x, y - 16);
+      }
+      g.fillStyle(0xc49bf5, 1);
+      g.fillTriangle(106, BASE - 36, 130, BASE - 36, 118, BASE - 76);
+    });
+
+    // --- Salto: la represa de Salto Grande y los cítricos.
+    hito('Salto', (g, h) => {
+      h.agua(30);
+      // Muro con compuertas.
+      g.fillStyle(PIEDRA, 1);
+      g.fillRect(20, BASE - 92, 260, 92);
+      g.fillStyle(PIEDRA_OSCURA, 1);
+      for (let i = 0; i < 6; i++) g.fillRect(36 + i * 42, BASE - 72, 26, 72);
+      g.fillStyle(0x6fb6e8, 0.65);
+      for (let i = 0; i < 6; i++) g.fillRect(40 + i * 42, BASE - 34, 18, 34);
+      g.fillStyle(LUZ, 0.9);
+      for (let i = 0; i < 6; i++) g.fillCircle(49 + i * 42, BASE - 84, 4);
+      // Naranjo.
+      g.fillStyle(VERDE, 1);
+      g.fillCircle(286, BASE - 36, 30);
+      g.fillStyle(0xe8871e, 1);
+      g.fillCircle(276, BASE - 42, 5);
+      g.fillCircle(294, BASE - 28, 5);
+    });
+
+    // --- Paysandú: la basílica y el puente General Artigas.
+    hito('Paysandú', (g, h) => {
+      h.agua(24);
+      h.puente(176, 300, 70, 3);
+      // Basílica: dos torres y la cúpula.
+      h.torre(70, 60, 92);
+      g.fillStyle(PIEDRA, 1);
+      g.fillRect(30, BASE - 118, 22, 118);
+      g.fillRect(88, BASE - 118, 22, 118);
+      g.fillTriangle(24, BASE - 118, 58, BASE - 118, 41, BASE - 146);
+      g.fillTriangle(82, BASE - 118, 116, BASE - 118, 99, BASE - 146);
+      g.fillEllipse(70, BASE - 92, 56, 48);
+      g.fillStyle(LUZ, 1);
+      g.fillCircle(70, BASE - 124, 5);
+      h.ventanas(70, 50, 80, 24);
+    });
+
+    // --- Río Negro: la chimenea del Frigorífico Anglo.
+    hito('Río Negro', (g, h) => {
+      h.agua(22);
+      // Galpones.
+      g.fillStyle(PIEDRA, 1);
+      g.fillRect(20, BASE - 56, 130, 56);
+      g.fillRect(150, BASE - 42, 90, 42);
+      h.ventanas(85, 130, 56, 22);
+      // La chimenea: altísima y flaca, no hay otra igual en el juego.
+      g.fillStyle(PIEDRA_OSCURA, 1);
+      g.fillRect(186, BASE - 188, 22, 188);
+      g.fillRect(180, BASE - 196, 34, 12);
+      g.fillStyle(0x3a2f7a, 0.6);
+      g.fillEllipse(206, BASE - 212, 54, 26);
+      g.fillEllipse(238, BASE - 232, 42, 20);
+    });
+
+    // --- Soriano: el Castillo Mauá.
+    hito('Soriano', (g, h) => {
+      h.torre(140, 150, 76);
+      h.ventanas(140, 150, 76, 24);
+      // Almenas.
+      g.fillStyle(PIEDRA, 1);
+      for (let i = 0; i < 7; i++) g.fillRect(68 + i * 22, BASE - 90, 13, 16);
+      // Torreón.
+      g.fillRect(196, BASE - 124, 42, 124);
+      for (let i = 0; i < 3; i++) g.fillRect(198 + i * 15, BASE - 138, 10, 16);
+      g.fillStyle(LUZ, 0.8);
+      g.fillRect(210, BASE - 110, 10, 14);
+      // Viñedo.
+      g.fillStyle(VERDE, 1);
+      for (let i = 0; i < 4; i++) g.fillCircle(26 + i * 16, BASE - 14, 10);
+    });
+
+    // --- Colonia: el faro, la muralla y la Plaza de Toros.
+    hito('Colonia', (g, h) => {
+      h.agua(22);
+      h.faro(72, 96, 32);
+      // Muralla.
+      g.fillStyle(PIEDRA, 1);
+      g.fillRect(104, BASE - 44, 84, 44);
+      for (let i = 0; i < 5; i++) g.fillRect(106 + i * 18, BASE - 56, 11, 14);
+      // Plaza de Toros: anillo con arcos.
+      g.fillStyle(PIEDRA, 1);
+      g.fillRect(206, BASE - 70, 88, 70);
+      g.fillStyle(PIEDRA_OSCURA, 1);
+      for (let i = 0; i < 4; i++) g.fillCircle(222 + i * 21, BASE - 26, 8);
+      g.fillStyle(PIEDRA, 1);
+      g.fillRect(206, BASE - 82, 88, 14);
+    });
+
+    // --- San José: el Teatro Macció.
+    hito('San José', (g, h) => {
+      h.loma(260, 160, 48);
+      // Fachada con columnas y frontón: la silueta de un teatro clásico.
+      g.fillStyle(PIEDRA, 1);
+      g.fillRect(40, BASE - 104, 150, 104);
+      g.fillTriangle(30, BASE - 104, 200, BASE - 104, 115, BASE - 144);
+      g.fillStyle(PIEDRA_OSCURA, 1);
+      for (let i = 0; i < 5; i++) g.fillRect(56 + i * 28, BASE - 86, 14, 86);
+      g.fillStyle(LUZ, 0.75);
+      for (let i = 0; i < 4; i++) g.fillCircle(70 + i * 28, BASE - 96, 5);
+      g.fillStyle(LUZ, 1);
+      g.fillCircle(115, BASE - 124, 6);
+    });
+
+    // --- Flores: las Grutas del Palacio.
+    hito('Flores', (g, h) => {
+      h.loma(250, 180, 50);
+      // Techo de piedra apoyado en columnas: así se ven las grutas.
+      g.fillStyle(PIEDRA, 1);
+      g.fillRect(10, BASE - 104, 210, 34);
+      g.fillStyle(PIEDRA_OSCURA, 1);
+      g.fillRect(10, BASE - 70, 210, 70);
+      g.fillStyle(PIEDRA, 1);
+      for (let i = 0; i < 5; i++) {
+        const x = 26 + i * 46;
+        g.fillRect(x, BASE - 70, 18, 70);
+        g.fillEllipse(x + 9, BASE - 70, 30, 18);
+      }
+      g.fillStyle(0x0d0838, 1);
+      g.fillEllipse(115, BASE - 18, 120, 36);
+    });
+
+    // --- Florida: la Piedra Alta y la catedral.
+    hito('Florida', (g, h) => {
+      h.agua(24);
+      // Catedral. Va corrida hacia adentro: pegada al borde se veía
+      // cortada cuando el hito entra en pantalla.
+      g.fillStyle(PIEDRA, 1);
+      g.fillRect(200, BASE - 86, 60, 86);
+      g.fillRect(218, BASE - 122, 24, 40);
+      g.fillTriangle(212, BASE - 122, 248, BASE - 122, 230, BASE - 150);
+      h.ventanas(230, 56, 80, 24);
+      g.fillStyle(LUZ, 1);
+      g.fillCircle(230, BASE - 154, 5);
+      // La Piedra Alta: una laja grande al borde del río.
+      g.fillStyle(PIEDRA_OSCURA, 1);
+      g.fillRect(24, BASE - 66, 140, 66);
+      g.fillStyle(PIEDRA, 1);
+      g.fillRect(24, BASE - 74, 140, 14);
+      g.fillRect(40, BASE - 90, 92, 18);
+      g.fillStyle(0x3b3372, 0.9);
+      g.fillRect(24, BASE - 46, 140, 6);
+      g.fillRect(24, BASE - 26, 140, 5);
+    });
+
+    // --- Durazno: los puentes sobre el Yí y el monumento a Colón.
+    hito('Durazno', (g, h) => {
+      h.agua(32);
+      h.puente(20, 220, 76, 4);
+      // Playa de agua dulce.
+      g.fillStyle(0x4a4170, 1);
+      g.fillRect(0, BASE, W, 10);
+      // Monumento.
+      g.fillStyle(PIEDRA, 1);
+      g.fillRect(252, BASE - 72, 26, 72);
+      g.fillRect(244, BASE - 80, 42, 10);
+      g.fillStyle(PIEDRA_OSCURA, 1);
+      g.fillCircle(265, BASE - 96, 15);
+      g.fillStyle(LUZ, 0.8);
+      g.fillCircle(265, BASE - 112, 4);
+    });
+
+    // --- Tacuarembó: el Cerro Batoví y el Toro de Paso de los Toros.
+    hito('Tacuarembó', (g, h) => {
+      h.loma(70, 200, 52);
+      // Batoví: cerro de cima plana, muy particular.
+      g.fillStyle(PIEDRA, 1);
+      g.fillTriangle(30, BASE, 150, BASE, 118, BASE - 118);
+      g.fillTriangle(90, BASE - 118, 146, BASE - 118, 118, BASE - 136);
+      g.fillStyle(PIEDRA_OSCURA, 1);
+      g.fillRect(92, BASE - 122, 54, 10);
+      // El toro de Paso de los Toros. Grande, con lomo, cogote y cuernos
+      // bien abiertos: chico y redondo parecía una oveja.
+      g.fillStyle(PIEDRA_OSCURA, 1);
+      g.fillEllipse(218, BASE - 56, 130, 68);
+      // Lomo y anca.
+      g.fillEllipse(182, BASE - 74, 58, 46);
+      // Patas.
+      for (const x of [172, 196, 238, 262]) g.fillRect(x, BASE - 34, 15, 34);
+      // Pezuñas.
+      g.fillStyle(PIEDRA, 1);
+      for (const x of [172, 196, 238, 262]) g.fillRect(x, BASE - 8, 15, 8);
+      // Cogote y cabeza.
+      g.fillStyle(PIEDRA_OSCURA, 1);
+      g.fillTriangle(250, BASE - 92, 288, BASE - 62, 250, BASE - 44);
+      g.fillEllipse(282, BASE - 86, 52, 44);
+      g.fillEllipse(296, BASE - 72, 34, 26);
+      // Cuernos.
+      g.fillStyle(PIEDRA, 1);
+      g.fillTriangle(262, BASE - 104, 274, BASE - 102, 254, BASE - 128);
+      g.fillTriangle(298, BASE - 104, 288, BASE - 102, 300, BASE - 132);
+      // Cola y ojo.
+      g.fillStyle(PIEDRA_OSCURA, 1);
+      g.fillRect(156, BASE - 78, 7, 52);
+      g.fillStyle(LUZ, 0.95);
+      g.fillCircle(290, BASE - 88, 5);
+    });
   }
 
   // ------------------------------------------------------------------

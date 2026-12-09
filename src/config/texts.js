@@ -51,6 +51,11 @@ export const T = {
   hudCalor: 'CALOR',
   hudCombo: (x) => `x${x}`,
   hudDepartamento: (nombre) => `Volando sobre ${nombre}`,
+  /** Avance del recorrido: 01/19. Con cero adelante, que ocupa siempre lo mismo. */
+  hudAvance: (n, total) => `${String(n).padStart(2, '0')}/${total}`,
+  hudCuota: (hechas, cuota) => `${hechas}/${cuota}`,
+  deptoCompleto: (nombre) => `¡${nombre} abastecido!`,
+  deptoProximo: (nombre) => `Próximo destino: ${nombre}`,
 
   // --- feedback de entrega ---
   entregaPerfecta: '¡ENTREGA PERFECTA!',
@@ -65,6 +70,10 @@ export const T = {
   // cuando se toca el balance.
   transformacion: (nombre) => `¡${nombre}!`,
   vehiculoRoto: '¡Se rompió el vehículo!',
+  gridoCompleto: '¡G-R-I-D-O completo!',
+  puntosDistancia: 'Por distancia',
+  puntosColeccion: 'Por coleccionables',
+  puntosEntrega: 'Por entregas',
   escudoAguanto: '¡Te salvó el escudo!',
 
   // --- misiones ---
@@ -210,6 +219,26 @@ export const T = {
   errorGenerico: 'Algo salió mal. Probá de nuevo en un rato.',
   errorSinConexion: 'No hay conexión. Fijate el wifi o los datos.',
 };
+
+/**
+ * Nombre de departamento a clave de textura.
+ *
+ * "Treinta y Tres" -> "treintaytres", "Paysandú" -> "paysandu". Lo usan
+ * el Boot (para generar los hitos) y la partida (para pedirlos), así que
+ * tiene que vivir en un solo lado: si las dos puntas lo calcularan por
+ * su cuenta, un acento de más dejaría un departamento sin paisaje y
+ * nadie se daría cuenta hasta verlo en pantalla.
+ *
+ * @param {string} nombre
+ * @returns {string}
+ */
+export function slugDepartamento(nombre) {
+  return nombre
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z]/g, '');
+}
 
 /** Los 19 departamentos, en el orden en que se recorren por defecto. */
 export const DEPARTAMENTOS = [
