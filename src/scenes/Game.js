@@ -56,6 +56,31 @@ export default class Game extends Phaser.Scene {
     super('Game');
   }
 
+  /**
+   * Modo práctica (punto 8: "permitir repetir departamentos desbloqueados").
+   *
+   * Una partida de práctica arranca en el departamento que el jugador
+   * eligió y **no cuenta para nada**: ni récord, ni ranking, ni cupón, ni
+   * misiones, ni cucuruchos. Es a propósito. Si contara, el ranking
+   * dejaría de comparar partidas equivalentes — alguien que arranca en el
+   * departamento 15 ya viene con medio recorrido hecho — y el cupón, que
+   * es la pata comercial de todo esto, se podría farmear eligiendo el
+   * departamento más fácil. Practicar sirve para aprender un tramo, no
+   * para puntuar.
+   *
+   * @param {{practica?:boolean, desde?:string}} [datos]
+   */
+  init(datos) {
+    this.practica = !!datos?.practica;
+    this.desde = typeof datos?.desde === 'string' ? datos.desde : '';
+
+    // Phaser **no** limpia los datos de la escena: `scene.start('Game')`
+    // sin argumentos reusa los de la vez anterior. Sin esta línea, salir
+    // de una práctica y darle a JUGAR arrancaba otra práctica, y el
+    // jugador no tenía forma de volver a una carrera que cuente.
+    this.scene.settings.data = {};
+  }
+
   create() {
     this.ancho = this.scale.width;
     this.alto = this.scale.height;
@@ -91,6 +116,9 @@ export default class Game extends Phaser.Scene {
     this.comboMax = 1;
     this.regalosAgarrados = 0;
     this.velocidadBase = SCROLL.inicial;
+    // Se inicializa acá y no en `pedirToken()`: en práctica no se pide
+    // ninguno, y el resumen no tiene por qué llevar un `undefined`.
+    this.token = '';
 
     // Efectos reducidos: sin sacudidas de cámara ni partículas de más.
     // Se lee una sola vez por partida; cambiarlo en medio no tiene sentido.
@@ -129,7 +157,7 @@ export default class Game extends Phaser.Scene {
     //
     // Cada departamento manda una cuota de sucursales (punto 8) y recién
     // cuando la última se fue de pantalla se pasa al siguiente.
-    this.recorrido = armarRecorrido();
+    this.recorrido = armarRecorrido(Math.random, this.desde);
     this.indiceDepto = 0;
     this.indiceSucursal = 0;
     this.departamentosVisitados = new Set();
@@ -156,11 +184,29 @@ export default class Game extends Phaser.Scene {
     audio.desbloquear();
     audio.musica(true);
 
-    this.pedirToken();
+    // En práctica no se pide token: el token existe para que el backend
+    // pueda firmar un cupón, y una partida de práctica no emite ninguno.
+    if (this.practica) this.carteraDePractica();
+    else this.pedirToken();
 
-    evento(EVENTOS.inicioPartida, { partida: contarPartida() });
+    evento(EVENTOS.inicioPartida, { partida: contarPartida(), practica: this.practica });
 
     this.events.once('shutdown', () => this.limpiar());
+  }
+
+  /**
+   * Cartelito fijo de práctica.
+   *
+   * Tiene que estar a la vista toda la partida y no sólo al arrancar: si
+   * alguien hace un récord practicando y recién se entera al final de que
+   * no contaba, la bronca es nuestra.
+   */
+  carteraDePractica() {
+    this.add
+      .text(this.ancho / 2, VISTA.techo + 22, T.practicaCartel, estilo(15, COLOR.dorado))
+      .setOrigin(0.5)
+      .setDepth(101)
+      .setAlpha(0.85);
   }
 
   /**
@@ -1720,6 +1766,11 @@ export default class Game extends Phaser.Scene {
         // de la misión diaria, que ya está guardada en localStorage.
         powerups: this.regalosAgarrados,
         token: this.token,
+        practica: this.practica,
+        /** Dónde arrancó: es lo que repite el "de nuevo" de una práctica. */
+        desde: this.desde,
+        /** Dónde quedó la carrera: es el "seguir desde acá" del final. */
+        deptoFinal: this.recorrido[this.indiceDepto]?.departamento ?? '',
       });
     });
   }

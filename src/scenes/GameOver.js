@@ -6,6 +6,10 @@ import {
   guardarRecord,
   getRecord,
   sumarDepartamentos,
+  getDepartamentos,
+  sumarDesbloqueados,
+  getUltimoDepto,
+  setUltimoDepto,
   sumarConitos,
   getAlias,
   getDepartamentoPropio,
@@ -52,7 +56,8 @@ export default class GameOver extends Phaser.Scene {
    *          conitos:number, departamentos:string[], completos:string[],
    *          duracion:number, comboMax:number, powerups:number,
    *          desglose:{distancia:number, coleccion:number, entrega:number},
-   *          gridos:number}} datos
+   *          gridos:number, practica:boolean, desde:string,
+   *          deptoFinal:string}} datos
    */
   init(datos) {
     this.datos = datos;
@@ -63,10 +68,16 @@ export default class GameOver extends Phaser.Scene {
     const h = this.scale.height;
     const d = this.datos;
 
+    // Una partida de práctica no deja rastro: no toca el récord, ni la
+    // colección, ni los cucuruchos, ni las misiones, ni el ranking, ni el
+    // cupón. Arranca por la mitad del recorrido, así que no es comparable
+    // con una carrera entera — y el cupón, que es la pata comercial, se
+    // podría farmear eligiendo el departamento más cómodo.
+    this.practica = !!d.practica;
+
     // Persistimos antes de dibujar, así lo que se muestra ya es lo guardado.
     // El orden importa: los 19 departamentos se chequean después de sumar
     // los de esta partida, si no el logro se vería una partida tarde.
-    const esRecord = guardarRecord(d.puntaje);
     const antesLos19 = estaDesbloqueada('celeste');
     // El mapa pinta los departamentos **abastecidos enteros**, no los
     // sobrevolados: es lo que pide el punto 8 del documento de Grido y es
@@ -74,25 +85,37 @@ export default class GameOver extends Phaser.Scene {
     // (`d.departamentos`) siguen siendo los que cuentan para el resumen
     // de la partida y para el texto de compartir.
     const completos = d.completos ?? [];
-    const todosLosDeptos = sumarDepartamentos(completos);
-    if (d.conitos > 0) sumarConitos(d.conitos);
 
-    // Las misiones se evalúan con el resumen de la partida y pagan sus
-    // conitos ahí mismo.
-    const misiones = registrarPartida({
-      perfectas: d.perfectas,
-      entregas: d.entregas,
-      departamentos: d.departamentos.length,
-      comboMax: d.comboMax ?? 1,
-      conitos: d.conitos,
-      puntaje: d.puntaje,
-      powerups: d.powerups ?? 0,
-      duracion: d.duracion,
-    });
+    let esRecord = false;
+    let todosLosDeptos = getDepartamentos();
+    let misiones = { completadas: [], conitosGanados: 0 };
 
-    const logroNuevo = !antesLos19 && estaDesbloqueada('celeste');
+    if (!this.practica) {
+      esRecord = guardarRecord(d.puntaje);
+      todosLosDeptos = sumarDepartamentos(completos);
+      // Los sobrevolados son los que habilitan la práctica: llegar
+      // desbloquea, abastecer pinta el mapa.
+      sumarDesbloqueados(d.departamentos);
+      setUltimoDepto(d.deptoFinal);
+      if (d.conitos > 0) sumarConitos(d.conitos);
 
-    this.medir(d, misiones, esRecord);
+      // Las misiones se evalúan con el resumen de la partida y pagan sus
+      // conitos ahí mismo.
+      misiones = registrarPartida({
+        perfectas: d.perfectas,
+        entregas: d.entregas,
+        departamentos: d.departamentos.length,
+        comboMax: d.comboMax ?? 1,
+        conitos: d.conitos,
+        puntaje: d.puntaje,
+        powerups: d.powerups ?? 0,
+        duracion: d.duracion,
+      });
+    }
+
+    const logroNuevo = !this.practica && !antesLos19 && estaDesbloqueada('celeste');
+
+    if (!this.practica) this.medir(d, misiones, esRecord);
 
     fondoNocturno(this, { estrellas: 40, piso: false });
 
@@ -107,15 +130,15 @@ export default class GameOver extends Phaser.Scene {
       .setDepth(9);
 
     this.personaje(w, h, d.motivo);
-    this.recompensas(w, h, d, misiones);
-    this.bloqueCupon(w, h, d);
+
+    if (this.practica) this.avisoDePractica(w, h);
+    else {
+      this.recompensas(w, h, d, misiones);
+      this.bloqueCupon(w, h, d);
+    }
 
     // --- botones ---
-    new Boton(this, w / 2, h * 0.872, T.finDeNuevo, () => this.scene.start('Game'), {
-      ancho: 300,
-      alto: 80,
-      tamano: 30,
-    }).setDepth(10);
+    this.botonera(w, h);
 
     botonTexto(this, w * 0.2, h * 0.937, T.finMenu, () => this.scene.start('Menu'), 20).setDepth(10);
 
@@ -131,10 +154,97 @@ export default class GameOver extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(10);
 
+    // `enviarPartida` ya corta solo sin token, y una práctica nunca pide
+    // uno: el backend no se entera de que existió.
     this.enviarPartida(d);
 
     if (logroNuevo) this.celebrarLogro(w, h);
     else if (misiones.completadas.length > 0) audio.sfx('logro');
+  }
+
+  /**
+   * Repetir.
+   *
+   * Una práctica se repite desde donde **arrancó**, no desde donde
+   * terminó: si practicaste Maldonado y moriste en Rocha, volver a
+   * empezar en Rocha te deja sin forma de volver a practicar Maldonado.
+   */
+  deNuevo() {
+    if (this.practica) {
+      this.scene.start('Game', {
+        practica: true,
+        desde: this.datos.desde || this.datos.deptoFinal,
+      });
+      return;
+    }
+    // Explícito: ver el comentario de `Game.init` sobre por qué un
+    // `scene.start('Game')` pelado hereda los datos de la partida anterior.
+    this.scene.start('Game', { practica: false, desde: '' });
+  }
+
+  /**
+   * El botón de volver a jugar y, si hay dónde, el "seguir desde acá"
+   * que pide el punto 8.
+   *
+   * Los dos van **en la misma fila** y no uno debajo del otro. En el alto
+   * mínimo que soporta el juego (1150 px lógicos) entre el botón grande y
+   * la fila de pestañas de abajo no quedan ni veinte píxeles: una tercera
+   * fila ahí se superpone con las dos.
+   *
+   * El atajo no aparece en una práctica (ya estás practicando) ni cuando
+   * quedaste en Montevideo, que es donde arranca cualquier carrera: sería
+   * un botón que no hace nada.
+   */
+  botonera(w, h) {
+    const depto = this.practica ? '' : this.datos.deptoFinal || getUltimoDepto();
+    const hayAtajo = !!depto && depto !== 'Montevideo';
+    const y = h * 0.872;
+
+    if (!hayAtajo) {
+      new Boton(this, w / 2, y, T.finDeNuevo, () => this.deNuevo(), {
+        ancho: 300,
+        alto: 80,
+        tamano: 30,
+      }).setDepth(10);
+      return;
+    }
+
+    // El hueco entre los dos tiene que ser mayor que los 32 px de margen
+    // sensible que Boton agrega alrededor: si no, las zonas táctiles se
+    // pisan en el medio y un dedo que apunta a JUGAR DE NUEVO arranca una
+    // práctica, que no cuenta para nada. Con 0,43 de ancho y los centros
+    // en los cuartos quedan 50 px de aire.
+    const ancho = w * 0.43;
+
+    new Boton(this, w * 0.25, y, T.finDeNuevo, () => this.deNuevo(), {
+      ancho,
+      alto: 80,
+      tamano: 23,
+    }).setDepth(10);
+
+    // El atajo va en blanco: es la acción secundaria, y el dorado tiene
+    // que seguir siendo el "jugar otra vez" que cuenta para el cupón.
+    new Boton(
+      this,
+      w * 0.75,
+      y,
+      T.practicaSeguir(depto),
+      () => this.scene.start('Game', { practica: true, desde: depto }),
+      { ancho, alto: 80, tamano: 18, fondo: COLOR.blanco },
+    ).setDepth(10);
+  }
+
+  /** Cartel de "esto no contó", en el lugar donde iría el cupón. */
+  avisoDePractica(w, h) {
+    this.add
+      .text(w / 2, h * 0.79, T.finPractica, estilo(17, COLOR.dorado, {
+        fontStyle: '400',
+        align: 'center',
+        wordWrap: { width: w - 110 },
+      }))
+      .setOrigin(0.5)
+      .setAlpha(0.85)
+      .setDepth(10);
   }
 
   /**

@@ -71,6 +71,26 @@ export const T = {
   transformacion: (nombre) => `¡${nombre}!`,
   vehiculoRoto: '¡Se rompió el vehículo!',
   gridoCompleto: '¡G-R-I-D-O completo!',
+
+  // --- práctica (punto 8) ---
+  practicaCartel: 'PRÁCTICA · no cuenta para el récord',
+  practicaTitulo: 'Practicar',
+  practicaBajada:
+    'Elegí un departamento que ya hayas visitado.\n' +
+    'Las partidas de práctica no cuentan para el récord,\n' +
+    'el ranking ni el cupón.',
+  practicaVacio: 'Todavía no llegaste a ningún departamento.\n¡Jugá una partida y volvé!',
+  /**
+   * Dos renglones a propósito: "Seguir desde Tacuarembó" en una sola
+   * línea no entra en medio botón sin achicar la tipografía hasta que
+   * deja de leerse.
+   *
+   * @param {string} depto
+   */
+  practicaSeguir: (depto) => `Seguir desde
+${depto}`,
+  finPractica: 'Partida de práctica: no cuenta para el récord ni para el cupón',
+  menuPracticar: 'Practicar',
   puntosDistancia: 'Por distancia',
   puntosColeccion: 'Por coleccionables',
   puntosEntrega: 'Por entregas',

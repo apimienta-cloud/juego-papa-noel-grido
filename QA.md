@@ -119,6 +119,26 @@ Marcá ✅ / ❌ y anotá el equipo al lado de cada ❌.
 - [ ] El fin de partida muestra el puntaje separado por entregas,
       coleccionables y distancia, y los números cierran con el total
 
+### Práctica
+
+- [ ] Después de la primera partida aparece **Practicar** en el menú
+      (antes no tiene que estar)
+- [ ] La grilla de departamentos entra entera en pantalla **sin scrollear**
+- [ ] Tocar un departamento arranca ahí, y el cartel del nombre lo confirma
+- [ ] El cartel `PRÁCTICA · no cuenta para el récord` se ve toda la partida
+      y no tapa el `01/19` ni el nombre del departamento
+- [ ] Hacer un puntaje más alto que el récord practicando **no** cambia el
+      récord, ni suma cucuruchos, ni pinta el mapa, ni completa misiones
+- [ ] El fin de una práctica dice que no contó, y no ofrece el cupón
+- [ ] JUGAR DE NUEVO después de una práctica vuelve al departamento donde
+      **arrancó** la práctica, no donde terminó
+- [ ] **Importante:** salir de una práctica al menú y darle a JUGAR arranca
+      una partida normal (desde Montevideo, con cartel de práctica apagado).
+      Si arranca otra práctica, está el bug de los datos de escena de Phaser
+- [ ] En una carrera normal, el fin de partida muestra **Seguir desde X**
+      al lado de JUGAR DE NUEVO, y los dos se tocan sin que el dedo falle
+- [ ] Si perdiste en Montevideo, el **Seguir desde** no aparece
+
 ### Audio
 
 - [ ] No suena nada hasta el primer toque (así lo exigen iOS y Android)

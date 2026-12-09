@@ -93,6 +93,8 @@ export const CLAVES = {
   dispositivo: 'dispositivo',
   consentimiento: 'consentimiento',
   partidas: 'partidas',
+  desbloqueados: 'deptos-desbloqueados',
+  ultimoDepto: 'ultimo-depto',
 };
 
 /** @returns {number} */
@@ -124,6 +126,50 @@ export function sumarDepartamentos(nuevos) {
   const lista = [...todos];
   guardar(CLAVES.departamentos, lista);
   return lista;
+}
+
+/**
+ * Departamentos **desbloqueados**: los que el jugador llegó a sobrevolar
+ * alguna vez, aunque no los haya abastecido.
+ *
+ * Es una lista distinta de `departamentos`, que son los abastecidos
+ * enteros y los únicos que pinta el mapa. Llegar desbloquea la práctica;
+ * abastecer pinta el mapa. Si fueran la misma lista, practicar un
+ * departamento lo pintaría sin haberlo completado nunca.
+ *
+ * @returns {string[]}
+ */
+export function getDesbloqueados() {
+  const v = leer(CLAVES.desbloqueados, []);
+  return Array.isArray(v) ? v.filter((d) => typeof d === 'string') : [];
+}
+
+/** @param {string[]} nuevos */
+export function sumarDesbloqueados(nuevos) {
+  const todos = new Set(getDesbloqueados());
+  nuevos.forEach((d) => todos.add(d));
+  const lista = [...todos];
+  guardar(CLAVES.desbloqueados, lista);
+  return lista;
+}
+
+/**
+ * El departamento en el que terminó la última carrera de verdad.
+ *
+ * Es lo que ofrece el "seguir desde acá" del fin de partida. Sólo lo
+ * escriben las partidas que cuentan: una de práctica no mueve de lugar
+ * el punto al que llegaste.
+ *
+ * @returns {string}
+ */
+export function getUltimoDepto() {
+  const v = leer(CLAVES.ultimoDepto, '');
+  return typeof v === 'string' ? v : '';
+}
+
+/** @param {string} nombre */
+export function setUltimoDepto(nombre) {
+  if (typeof nombre === 'string' && nombre) guardar(CLAVES.ultimoDepto, nombre);
 }
 
 /** @returns {boolean} */

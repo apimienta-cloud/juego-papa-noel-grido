@@ -5,6 +5,7 @@ import { T, DEPARTAMENTOS } from '../config/texts.js';
 import {
   getRecord,
   getDepartamentos,
+  getDesbloqueados,
   getConitos,
   getSonido,
   getTutorialVisto,
@@ -165,21 +166,34 @@ export default class Menu extends Phaser.Scene {
     const y = h * 0.9;
     const completas = cuantasCompletas();
 
-    botonTexto(this, w * 0.21, y, T.menuSkins, () => this.scene.start('Skins'), 19).setDepth(10);
+    // "Practicar" sólo existe cuando hay algo que practicar, así la
+    // primera partida no arranca con una puerta cerrada en el menú. Con
+    // la cuarta entrada la fila se achica un punto de tipografía: en el
+    // alto mínimo (1150) no entra de otra forma.
+    const practicar = getDesbloqueados().length > 0;
+    const xs = practicar ? [0.135, 0.378, 0.622, 0.865] : [0.21, 0.5, 0.79];
+    const tam = practicar ? 17 : 19;
+
+    botonTexto(this, w * xs[0], y, T.menuSkins, () => this.scene.start('Skins'), tam).setDepth(10);
 
     botonTexto(
       this,
-      w * 0.5,
+      w * xs[1],
       y,
       completas > 0 ? `${T.menuMisiones} ${completas}/3` : T.menuMisiones,
       () => this.scene.start('Misiones'),
-      19,
+      tam,
     ).setDepth(10);
 
     // El ranking va al medio, que es el lugar donde cae el pulgar: es lo
     // que trae gente de vuelta, más que las mochilas o las misiones.
-    botonTexto(this, w * 0.79, y, T.menuRanking, () => this.scene.start('Ranking'), 19)
+    botonTexto(this, w * xs[2], y, T.menuRanking, () => this.scene.start('Ranking'), tam)
       .setDepth(10);
+
+    if (practicar) {
+      botonTexto(this, w * xs[3], y, T.menuPracticar, () => this.scene.start('Practica'), tam)
+        .setDepth(10);
+    }
 
     // El tutorial dejó de estar acá: ahora vive en Opciones. Lo ve solo
     // quien lo busca, porque la primera partida ya lo muestra sola.

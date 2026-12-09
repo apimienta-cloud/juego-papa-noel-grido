@@ -28,7 +28,7 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 - Música y efectos sintetizados con WebAudio (cero kB de descarga)
 - Tutorial de cuatro pasos, salteable, que se muestra una sola vez
 - Opciones de accesibilidad: sonido, efectos reducidos y vibración
-- Pantallas de carga, menú, tutorial, juego, pausa, fin de partida, mochilas, misiones, opciones, cupón, ranking y legales
+- Pantallas de carga, menú, tutorial, juego, pausa, fin de partida, mochilas, misiones, práctica, opciones, cupón, ranking y legales
 - Progreso en localStorage con fallback en memoria
 - Arte de marca real (no placeholders): personaje oficial, logo, guirnalda, árbol y tipografía Gotham Rounded
 - Backend completo en Apps Script: partidas, leads, cupones, canjes y ranking en una Google Sheet
@@ -141,14 +141,31 @@ distancia.
 | G-R-I-D-O completo | 600 |
 | Cada 100 px recorridos | 2 |
 
+*Práctica (punto 8).* Al perder, el fin de partida ofrece **Seguir desde
+&lt;departamento&gt;** — el que estabas jugando cuando perdiste — al lado del
+JUGAR DE NUEVO de siempre. Y en el menú hay **Practicar**, con la grilla de
+todos los departamentos a los que llegaste alguna vez.
+
+Una partida de práctica **no cuenta para nada**: ni récord, ni ranking, ni
+cupón, ni misiones, ni cucuruchos, ni el mapa. Decisión tomada con Grido, y
+por dos motivos: una partida que arranca en el departamento 15 no es
+comparable con una carrera entera, y el cupón —que es la pata comercial de
+todo esto— se podría farmear eligiendo el departamento más cómodo. Está
+dicho en la bajada de la pantalla, en un cartel fijo durante la partida y
+otra vez al terminar; que alguien haga un récord practicando y se entere al
+final sería peor que no tener la función.
+
+Se desbloquea **llegando** a un departamento, no abasteciéndolo: si hubiera
+que completarlo para poder practicarlo, la práctica no serviría para lo
+único que sirve, que es aprender el tramo que te está costando. Por eso son
+dos listas distintas en localStorage — `deptos-desbloqueados` (los que
+pisaste, habilitan la práctica) y `departamentos` (los que abasteciste
+enteros, los que pinta el mapa).
+
 **Pendiente**
 
-Del documento de Grido queda la prioridad **Baja** (misiones adicionales y
-recompensas secundarias) y una parte del punto 8: *"si se pierde, ofrecer
-reinicio inmediato desde el último departamento desbloqueado"* y *"permitir
-repetir departamentos desbloqueados"*. No está hecho porque hay que decidir
-antes si una partida empezada por la mitad cuenta para el récord, el ranking
-y el cupón — que es la pata comercial y el documento no la menciona.
+Del documento de Grido queda sólo la prioridad **Baja**: misiones
+adicionales y recompensas secundarias.
 
 Y lo que no se puede hacer desde una compu: pasar la checklist de
 [`QA.md`](QA.md) en celulares de verdad, sobre todo dentro del webview de
