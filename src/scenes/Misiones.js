@@ -3,7 +3,7 @@ import { COLOR, HEX, estilo } from '../config/brand.js';
 import { T } from '../config/texts.js';
 import { getMisiones, RECOMPENSA } from '../services/misiones.js';
 import { getConitos } from '../services/storage.js';
-import Boton from '../objects/Boton.js';
+import Boton, { botonTexto } from '../objects/Boton.js';
 import { fondoNocturno } from '../objects/fondo.js';
 
 /**
@@ -46,6 +46,25 @@ export default class Misiones extends Phaser.Scene {
       const y = h * 0.3 + i * 180;
       this.tarjeta(w, y, m);
     });
+
+    // Las misiones son de hoy; los récords y las medallas, de siempre.
+    // Van juntas porque las dos son "lo que te falta", y el enganche de
+    // una pantalla es el de la otra.
+    // Velo: a esta altura empiezan los edificios del fondo y el enlace,
+    // que es texto chico, se pierde contra las ventanas.
+    this.add
+      .rectangle(w / 2, h * 0.755, w - 40, 58, 0x0d0838, 0.78)
+      .setOrigin(0.5)
+      .setDepth(11);
+
+    botonTexto(
+      this,
+      w / 2,
+      h * 0.755,
+      T.recordsVerTodo,
+      () => this.scene.start('Records'),
+      18,
+    ).setDepth(12);
 
     new Boton(this, w / 2, h * 0.9, T.opcVolver, () => this.scene.start('Menu'), {
       ancho: 220,

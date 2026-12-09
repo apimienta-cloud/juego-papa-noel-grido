@@ -139,6 +139,30 @@ Marcá ✅ / ❌ y anotá el equipo al lado de cada ❌.
       al lado de JUGAR DE NUEVO, y los dos se tocan sin que el dedo falle
 - [ ] Si perdiste en Montevideo, el **Seguir desde** no aparece
 
+### Récords y medallas
+
+- [ ] Misiones → **Ver mis récords** abre la pantalla, y entra entera
+      **sin scrollear** (probar en el celular más chico que tengas)
+- [ ] Los ocho récords muestran `—` cuando todavía no hay marca, y el
+      número en dorado cuando la hay
+- [ ] El mejor puntaje de arriba coincide con el del menú y el del fin de
+      partida
+- [ ] Tocar una medalla muestra su nombre y su pista abajo; las ganadas
+      salen en dorado y las que faltan dicen "Todavía no" y lo que pagan
+- [ ] Al superar un récord, el fin de partida lo dice; al ganar una
+      medalla, los cucuruchos que muestra ya incluyen los 120
+- [ ] Una partida de **práctica** no cambia ningún récord ni gana medallas
+
+### El cierre de los 19
+
+- [ ] Al abastecer el departamento 19, el fin de partida se tapa con el
+      cierre: mapa encendido, Papá Noel en trineo y el mensaje
+- [ ] El botón para cerrarlo aparece a los ~2,6 s y recién ahí se puede salir
+- [ ] Detrás del velo no se lee nada de la pantalla de resultados
+- [ ] Al cerrarlo quedan los resultados de siempre, con la mochila celeste
+      ya desbloqueada en Mochilas
+- [ ] Pasa **una sola vez**: la partida siguiente no lo vuelve a mostrar
+
 ### Audio
 
 - [ ] No suena nada hasta el primer toque (así lo exigen iOS y Android)

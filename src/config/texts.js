@@ -91,6 +91,31 @@ export const T = {
 ${depto}`,
   finPractica: 'Partida de práctica: no cuenta para el récord ni para el cupón',
   menuPracticar: 'Practicar',
+
+  // --- récords y medallas (prioridad Baja del punto 13) ---
+  /** @param {string} nombre */
+  medallaNueva: (nombre) => `¡Medalla nueva: ${nombre}!`,
+  /** @param {number} n */
+  medallasNuevas: (n) => `¡${n} medallas nuevas!`,
+  /** @param {number} n */
+  recordNuevoPersonal: (n) => (n === 1 ? 'Superaste un récord personal' : `Superaste ${n} récords personales`),
+  recordsTitulo: 'Récords y medallas',
+  recordsVerTodo: 'Ver mis récords',
+  recordsMejorPuntaje: 'Mejor puntaje',
+  recordsVacio: 'Jugá una partida y acá van a aparecer tus mejores marcas.',
+  recordsMedallas: 'Medallas',
+  /** @param {number} h @param {number} t */
+  recordsMedallasCuenta: (h, t) => `${h} de ${t}`,
+  medallaBloqueada: 'Todavía no',
+  /** @param {number} n */
+  medallaPremio: (n) => `+${n} cucuruchos`,
+
+  // --- cierre de los 19 (punto 12) ---
+  cierreTitulo: '¡Lo lograste!',
+  cierreTexto:
+    'Llevaste la magia de la Navidad y el sabor de Grido a todo Uruguay.' +
+    '\n¡Misión cumplida!',
+
   puntosDistancia: 'Por distancia',
   puntosColeccion: 'Por coleccionables',
   puntosEntrega: 'Por entregas',

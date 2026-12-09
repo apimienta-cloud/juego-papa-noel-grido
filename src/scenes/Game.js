@@ -105,6 +105,19 @@ export default class Game extends Phaser.Scene {
     this.letras = [];
     /** Cuántas veces se completó GRIDO (se puede más de una vez). */
     this.gridos = 0;
+
+    // --- métricas de misiones, récords y medallas ---
+    /** Entregas seguidas sin chocar, y la mejor racha de la partida. */
+    this.sinDanio = 0;
+    this.mejorSinDanio = 0;
+    /** Metros recorridos (100 px = 1 metro, para que el número sea legible). */
+    this.metros = 0;
+    /** Transformaciones distintas usadas en la partida. */
+    this.vehiculosUsados = new Set();
+    /** Departamentos abastecidos enteros con Rudolph puesto. */
+    this.deptosConRudolph = 0;
+    /** Coleccionables por tipo, para las misiones del punto 10. */
+    this.juntados = { helado: 0, baston: 0, estrella: 0, letra: 0, conito: 0 };
     this.combo = 1;
     this.conos = CONOS.inicial;
     this.conitos = 0;
@@ -452,6 +465,7 @@ export default class Game extends Phaser.Scene {
     if (cobrables <= 0) return;
 
     this.distancia -= cobrables * 100;
+    this.metros += cobrables;
     this.sumarPuntos(cobrables * PUNTOS.porCienPx, 'distancia');
     this.hud.setPuntaje(this.puntaje);
   }
@@ -754,6 +768,7 @@ export default class Game extends Phaser.Scene {
 
   /** Departamento abastecido entero: es lo que pinta el mapa del final. */
   celebrarDepartamento(nombre) {
+    if (this.vehiculo?.id === 'rudolph') this.deptosConRudolph += 1;
     this.departamentosCompletos.add(nombre);
     this.sumarPuntos(DEPARTAMENTO.bonus, 'entrega');
     this.hud.setPuntaje(this.puntaje);
@@ -1141,6 +1156,11 @@ export default class Game extends Phaser.Scene {
     this.sumarPuntos(ganado, 'entrega');
     this.entregas += 1;
     this.entregasDepto += 1;
+    // La racha cuenta entregas seguidas sin recibir un golpe. La corta
+    // `chocar()`, no la entrega errada: errar el tiro es puntería, y lo
+    // que esta misión premia es volar limpio.
+    this.sinDanio += 1;
+    this.mejorSinDanio = Math.max(this.mejorSinDanio, this.sinDanio);
     this.hud.setCuota(this.entregasDepto, this.cuota);
     if (perfecta) this.perfectas += 1;
 
@@ -1283,6 +1303,7 @@ export default class Game extends Phaser.Scene {
     // `conitos` es la métrica de misiones y del resumen: cuenta todo lo
     // que se junta volando, no sólo los cucuruchos dorados.
     this.conitos += 1;
+    if (this.juntados[p.tipo] !== undefined) this.juntados[p.tipo] += 1;
     // La bola de nieve se agranda con cada coleccionable que junta.
     this.jugador.crecer();
 
@@ -1360,6 +1381,8 @@ export default class Game extends Phaser.Scene {
   transformar(id) {
     const def = VEHICULOS[id];
     if (!def) return;
+
+    this.vehiculosUsados.add(id);
 
     this.limpiarCerca(RADIO_LIMPIEZA);
 
@@ -1631,6 +1654,10 @@ export default class Game extends Phaser.Scene {
   }
 
   chocar() {
+    // La racha se corta aunque el golpe no cueste nada: lo que mide es
+    // volar sin tocar nada, no sobrevivir.
+    this.sinDanio = 0;
+
     const def = this.vehiculo?.def;
 
     // El trineo y la bola de nieve pasan por arriba de todo.
@@ -1767,6 +1794,15 @@ export default class Game extends Phaser.Scene {
         powerups: this.regalosAgarrados,
         token: this.token,
         practica: this.practica,
+        // Métricas de misiones, récords y medallas.
+        sinDanio: this.mejorSinDanio,
+        metros: this.metros,
+        vehiculos: this.vehiculosUsados.size,
+        rudolph: this.deptosConRudolph,
+        deptosCompletos: this.departamentosCompletos.size,
+        helados: this.juntados.helado,
+        bastones: this.juntados.baston,
+        estrellas: this.juntados.estrella,
         /** Dónde arrancó: es lo que repite el "de nuevo" de una práctica. */
         desde: this.desde,
         /** Dónde quedó la carrera: es el "seguir desde acá" del final. */

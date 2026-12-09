@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { COLOR, HEX, estilo } from '../config/brand.js';
 import { CUPON, urlDelJuego } from '../config/config.js';
-import { T } from '../config/texts.js';
+import { T, DEPARTAMENTOS } from '../config/texts.js';
 import {
   guardarRecord,
   getRecord,
@@ -17,6 +17,7 @@ import {
 } from '../services/storage.js';
 import { terminarPartida, hayBackend } from '../services/api.js';
 import { registrarPartida } from '../services/misiones.js';
+import { registrarPartida as registrarRecords } from '../services/records.js';
 import { estaDesbloqueada } from '../services/skins.js';
 import { audio } from '../services/audio.js';
 import { evento, EVENTOS } from '../services/analitica.js';
@@ -89,6 +90,7 @@ export default class GameOver extends Phaser.Scene {
     let esRecord = false;
     let todosLosDeptos = getDepartamentos();
     let misiones = { completadas: [], conitosGanados: 0 };
+    let logros = { records: [], medallas: [], conitosGanados: 0 };
 
     if (!this.practica) {
       esRecord = guardarRecord(d.puntaje);
@@ -110,7 +112,21 @@ export default class GameOver extends Phaser.Scene {
         puntaje: d.puntaje,
         powerups: d.powerups ?? 0,
         duracion: d.duracion,
+        // Las métricas nuevas de la prioridad Baja.
+        sinDanio: d.sinDanio ?? 0,
+        helados: d.helados ?? 0,
+        rudolph: d.rudolph ?? 0,
+        gridos: d.gridos ?? 0,
+        deptosCompletos: d.deptosCompletos ?? completos.length,
+        vehiculos: d.vehiculos ?? 0,
+        estrellas: d.estrellas ?? 0,
+        bastones: d.bastones ?? 0,
       });
+
+      // Récords personales y medallas. Va **después** de las misiones a
+      // propósito: las dos cosas pagan cucuruchos, y así el total que se
+      // muestra abajo ya incluye los dos pagos.
+      logros = registrarRecords(d);
     }
 
     const logroNuevo = !this.practica && !antesLos19 && estaDesbloqueada('celeste');
@@ -133,7 +149,7 @@ export default class GameOver extends Phaser.Scene {
 
     if (this.practica) this.avisoDePractica(w, h);
     else {
-      this.recompensas(w, h, d, misiones);
+      this.recompensas(w, h, d, misiones, logros);
       this.bloqueCupon(w, h, d);
     }
 
@@ -532,24 +548,23 @@ export default class GameOver extends Phaser.Scene {
    * La colección de departamentos no se repite acá: ya la dice el
    * contador que el propio mapa dibuja justo arriba.
    */
-  recompensas(w, h, d, misiones) {
+  recompensas(w, h, d, misiones, logros) {
     const y = h * 0.695;
 
-    const total = d.conitos + misiones.conitosGanados;
+    const total = d.conitos + misiones.conitosGanados + logros.conitosGanados;
     this.add
       .text(w / 2, y, T.finConitos(total), estilo(22, COLOR.dorado))
       .setOrigin(0.5)
       .setDepth(10);
 
-    if (!misiones.completadas.length) return;
-
-    const linea =
-      misiones.completadas.length === 1
-        ? `${T.misionCumplida} ${misiones.completadas[0].texto}`
-        : `${misiones.completadas.length} misiones cumplidas`;
+    // Una sola línea para las dos cosas. Si se ganó una medalla, gana
+    // ella: una misión diaria vuelve mañana, una medalla es para siempre
+    // y es lo que el jugador va a querer leer.
+    const linea = this.lineaDeLogro(misiones, logros);
+    if (!linea) return;
 
     this.add
-      .text(w / 2, y + 27, linea, estilo(15, COLOR.verde, {
+      .text(w / 2, y + 27, linea.texto, estilo(15, linea.color, {
         fontStyle: '400',
         align: 'center',
         wordWrap: { width: w - 100 },
@@ -558,32 +573,104 @@ export default class GameOver extends Phaser.Scene {
       .setDepth(10);
   }
 
+  /**
+   * Qué contar debajo de los cucuruchos, en orden de importancia.
+   * @returns {{texto:string, color:string}|null}
+   */
+  lineaDeLogro(misiones, logros) {
+    const medallas = logros.medallas ?? [];
+    if (medallas.length === 1) {
+      return { texto: T.medallaNueva(medallas[0].nombre), color: COLOR.dorado };
+    }
+    if (medallas.length > 1) {
+      return { texto: T.medallasNuevas(medallas.length), color: COLOR.dorado };
+    }
+
+    if (misiones.completadas.length === 1) {
+      return {
+        texto: `${T.misionCumplida} ${misiones.completadas[0].texto}`,
+        color: COLOR.verde,
+      };
+    }
+    if (misiones.completadas.length > 1) {
+      return {
+        texto: `${misiones.completadas.length} misiones cumplidas`,
+        color: COLOR.verde,
+      };
+    }
+
+    // Sin medallas ni misiones, un récord personal superado también es
+    // algo que contar: es la razón de existir de la pantalla de récords.
+    const records = logros.records ?? [];
+    if (records.length > 0) {
+      return { texto: T.recordNuevoPersonal(records.length), color: COLOR.celeste };
+    }
+
+    return null;
+  }
+
   /** Cartel del logro de los 19 departamentos. Pasa una sola vez por jugador. */
+  /**
+   * El cierre del punto 12 del documento de Grido.
+   *
+   * "Al completar los 19 departamentos, iluminar el mapa con los colores
+   * de Grido y mostrar a Papá Noel sobrevolando Uruguay en su trineo,
+   * junto con los resultados."
+   *
+   * Es el único momento del juego que frena todo para mirar: se gana una
+   * sola vez, así que vale la pena que dure unos segundos y que el botón
+   * para cerrarlo tarde en aparecer. Si estuviera desde el principio, la
+   * mitad de la gente lo cierra antes de leer.
+   */
   celebrarLogro(w, h) {
     audio.sfx('logro');
 
     const c = this.add.container(0, 0).setDepth(150);
 
-    const velo = this.add.rectangle(0, 0, w, h, 0x000000, 0.78).setOrigin(0).setInteractive();
+    // Casi opaco: el cierre tapa los resultados mientras dura, y los
+    // resultados quedan abajo esperando a que lo cierres. Con 0.9 se
+    // leían los botones y el puntaje a través, y el momento se perdía
+    // entre el ruido de la pantalla que hay detrás.
+    const velo = this.add
+      .rectangle(0, 0, w, h, 0x06022a, 0.97)
+      .setOrigin(0)
+      .setInteractive();
+    c.add(velo);
 
     const titulo = this.add
-      .text(w / 2, h * 0.4, T.logroLos19, estilo(34, COLOR.dorado, {
-        align: 'center',
-        wordWrap: { width: w - 120 },
-      }))
+      .text(w / 2, h * 0.17, T.cierreTitulo, estilo(44, COLOR.dorado, { align: 'center' }))
       .setOrigin(0.5);
+    c.add(titulo);
 
-    const premio = this.add
-      .text(w / 2, h * 0.47, T.logroLos19Premio, estilo(22, COLOR.blanco, {
+    // --- el mapa, con los 19 prendidos ---
+    // El mapa manda, pero no tanto como para pisar el texto: a w*0.58
+    // el contador de "19 de 19" que dibuja MapaUruguay debajo quedaba
+    // encima del mensaje.
+    const mapa = new MapaUruguay(this, w / 2, h * 0.45, w * 0.5, [...DEPARTAMENTOS], []);
+    c.add(mapa);
+    this.iluminarMapa(mapa);
+
+    // --- Papá Noel sobrevolando ---
+    this.sobrevuelo(c, w, h);
+
+    const texto = this.add
+      .text(w / 2, h * 0.71, T.cierreTexto, estilo(20, COLOR.blanco, {
         fontStyle: '400',
         align: 'center',
+        wordWrap: { width: w - 110 },
       }))
       .setOrigin(0.5);
+    c.add(texto);
 
-    const mochila = this.add
-      .image(w / 2, h * 0.58, 'mochilaCeleste')
-      .setDisplaySize(120, 180);
+    // El premio sigue siendo la mochila celeste: el cierre es el momento,
+    // pero algo tiene que quedar después del momento.
+    const premio = this.add
+      .text(w / 2, h * 0.785, T.logroLos19Premio, estilo(18, COLOR.dorado, { align: 'center' }))
+      .setOrigin(0.5);
+    c.add(premio);
 
+    const mochila = this.add.image(w / 2, h * 0.845, 'mochilaCeleste').setDisplaySize(64, 96);
+    c.add(mochila);
     this.tweens.add({
       targets: mochila,
       angle: 6,
@@ -593,13 +680,101 @@ export default class GameOver extends Phaser.Scene {
       ease: 'Sine.easeInOut',
     });
 
-    const cerrar = new Boton(this, w / 2, h * 0.72, T.tutEmpezar, () => c.destroy(), {
+    // El botón entra tarde y con fade: que no se pueda cerrar sin ver.
+    const cerrar = new Boton(this, w / 2, h * 0.945, T.tutEmpezar, () => c.destroy(), {
       ancho: 220,
-      alto: 68,
-      tamano: 28,
+      alto: 64,
+      tamano: 26,
+    }).setAlpha(0);
+    c.add(cerrar);
+    this.tweens.add({ targets: cerrar, alpha: 1, duration: 500, delay: 2600 });
+
+    // Entrada: el título y el mapa aparecen, no están.
+    [titulo, texto, premio, mochila].forEach((o, i) => {
+      o.setAlpha(0);
+      this.tweens.add({ targets: o, alpha: 1, duration: 420, delay: 180 + i * 260 });
+    });
+    mapa.setScale(0.85).setAlpha(0);
+    this.tweens.add({
+      targets: mapa,
+      scale: 1,
+      alpha: 1,
+      duration: 620,
+      delay: 320,
+      ease: 'Back.easeOut',
+    });
+  }
+
+  /**
+   * Los 19 puntos del mapa encendiéndose con los colores de Grido, como
+   * una guirnalda: cada uno toma el color siguiente de la paleta y el
+   * patrón corre. Un parpadeo todos juntos se vería como un error.
+   *
+   * @param {MapaUruguay} mapa
+   */
+  iluminarMapa(mapa) {
+    const PALETA = [HEX.rojo, HEX.dorado, HEX.celeste, HEX.verde, HEX.blanco];
+    let paso = 0;
+
+    const pintar = () => {
+      mapa.marcadores.forEach((m, i) => {
+        m.setFillStyle(PALETA[(i + paso) % PALETA.length], 1);
+      });
+      paso += 1;
+    };
+
+    pintar();
+    // El evento se va con la escena, así que no hace falta limpiarlo a mano.
+    this.time.addEvent({ delay: 420, loop: true, callback: pintar });
+  }
+
+  /**
+   * Papá Noel cruzando por encima del mapa, en loop.
+   *
+   * Va de derecha a izquierda —el trineo mira a la derecha, así que
+   * invertido parece que vuela hacia atrás— y sube y baja un poco para
+   * que no parezca una calcomanía corriendo.
+   *
+   * @param {Phaser.GameObjects.Container} c
+   */
+  sobrevuelo(c, w, h) {
+    const y = h * 0.295;
+
+    const trineo = this.add.image(-140, y, 'tex-veh-trineo').setDisplaySize(190, 120);
+    c.add(trineo);
+
+    this.tweens.add({
+      targets: trineo,
+      x: w + 140,
+      duration: 5200,
+      repeat: -1,
+      delay: 700,
+      repeatDelay: 900,
+      ease: 'Sine.easeInOut',
     });
 
-    c.add([velo, titulo, premio, mochila, cerrar]);
+    this.tweens.add({
+      targets: trineo,
+      y: y - 26,
+      duration: 1300,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+
+    // Estelita de polvo de nieve detrás.
+    const brillos = this.add.particles(0, 0, 'tex-brillo', {
+      follow: trineo,
+      followOffset: { x: -70, y: 10 },
+      lifespan: 900,
+      speedX: { min: -70, max: -20 },
+      speedY: { min: -18, max: 18 },
+      scale: { start: 0.42, end: 0 },
+      alpha: { start: 0.9, end: 0 },
+      frequency: 90,
+      blendMode: 'ADD',
+    });
+    c.add(brillos);
   }
 
   /**

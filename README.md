@@ -28,7 +28,7 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 - Música y efectos sintetizados con WebAudio (cero kB de descarga)
 - Tutorial de cuatro pasos, salteable, que se muestra una sola vez
 - Opciones de accesibilidad: sonido, efectos reducidos y vibración
-- Pantallas de carga, menú, tutorial, juego, pausa, fin de partida, mochilas, misiones, práctica, opciones, cupón, ranking y legales
+- Pantallas de carga, menú, tutorial, juego, pausa, fin de partida, mochilas, misiones, récords y medallas, práctica, opciones, cupón, ranking y legales
 - Progreso en localStorage con fallback en memoria
 - Arte de marca real (no placeholders): personaje oficial, logo, guirnalda, árbol y tipografía Gotham Rounded
 - Backend completo en Apps Script: partidas, leads, cupones, canjes y ranking en una Google Sheet
@@ -162,10 +162,60 @@ dos listas distintas en localStorage — `deptos-desbloqueados` (los que
 pisaste, habilitan la práctica) y `departamentos` (los que abasteciste
 enteros, los que pinta el mapa).
 
+### Misiones, récords y medallas (prioridad Baja)
+
+Lo último del punto 13: *"misiones adicionales, récords y recompensas
+secundarias"*.
+
+*Misiones.* El catálogo pasó de 8 a **16**, y siguen saliendo 3 por día,
+iguales para todo el mundo. Entre las nuevas están las tres que nombra el
+punto 10 del documento: cinco entregas sin daño, juntar helados, y
+abastecer un departamento con Rudolph. Con dieciséis y tres por día, dos
+días seguidos no repiten la misma terna: probados 120 días corridos,
+todas salen entre 15 y 27 veces y no hay dos días iguales pegados.
+
+De paso, el barajado pasó de `sort(() => rnd() - 0.5)` a Fisher-Yates. Un
+comparador al azar no baraja parejo —tiende a dejar los primeros
+adelante— y con ocho misiones casi no se notaba, pero con dieciséis las
+últimas del catálogo casi no salían.
+
+*Récords.* Ocho marcas personales además del puntaje: entregas, entregas
+perfectas, mejor combo, entregas seguidas sin chocar, departamentos
+abastecidos, partida más larga, distancia y coleccionables. El mejor
+puntaje **no** se guarda con ellos: vive en su propia clave desde la
+primera versión, lo usan el ranking y el texto de compartir, y tenerlo en
+dos lados sería pedir que algún día no coincidan.
+
+*Medallas.* Once logros permanentes, de "entregá tu primera conservadora"
+a "abastecé los 19 departamentos", y cada uno paga 120 cucuruchos una
+sola vez. Son la recompensa secundaria que pide el documento, y pagan en
+la misma moneda que las misiones porque esa moneda ya desbloquea las
+mochilas: una sola economía y tres motivos distintos para volver —hoy las
+misiones, esta semana los récords, alguna vez las medallas—.
+
+Todo junto en **Récords y medallas**, que se entra desde Misiones. Las
+once medallas son fichas redondas y el nombre y la pista de la que tocás
+se leen en un renglón fijo abajo: once medallas con su texto al lado no
+entran en ninguna pantalla de celular, y así la grilla no crece cuando se
+agregue la número doce.
+
+### El cierre de los 19 (punto 12)
+
+Al completar los diecinueve departamentos, el fin de partida se tapa con
+el cierre que pide el documento: el mapa de Uruguay con los 19 puntos
+encendiéndose en los colores de Grido —corriendo como una guirnalda, no
+parpadeando todos juntos, que se vería como un error—, Papá Noel
+sobrevolando el país en su trineo, y el mensaje *"¡Lo lograste! Llevaste
+la magia de la Navidad y el sabor de Grido a todo Uruguay. ¡Misión
+cumplida!"*. El botón para cerrarlo aparece recién a los 2,6 segundos: si
+estuviera desde el principio, la mitad de la gente lo cierra antes de
+leer. Debajo sigue estando la mochila celeste, que es lo que queda
+después del momento.
+
 **Pendiente**
 
-Del documento de Grido queda sólo la prioridad **Baja**: misiones
-adicionales y recompensas secundarias.
+Del documento de Grido no queda nada: las tres prioridades del punto 13
+están hechas.
 
 Y lo que no se puede hacer desde una compu: pasar la checklist de
 [`QA.md`](QA.md) en celulares de verdad, sobre todo dentro del webview de

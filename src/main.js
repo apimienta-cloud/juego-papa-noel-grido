@@ -15,6 +15,7 @@ import GameOver from './scenes/GameOver.js';
 import Skins from './scenes/Skins.js';
 import Misiones from './scenes/Misiones.js';
 import Practica from './scenes/Practica.js';
+import Records from './scenes/Records.js';
 import Opciones from './scenes/Opciones.js';
 import Cupon from './scenes/Cupon.js';
 import Ranking from './scenes/Ranking.js';
@@ -80,6 +81,7 @@ const config = {
     Skins,
     Misiones,
     Practica,
+    Records,
     Opciones,
     Cupon,
     Ranking,

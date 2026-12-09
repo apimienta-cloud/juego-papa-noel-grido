@@ -10,7 +10,7 @@ import {
   getSonido,
   getTutorialVisto,
 } from '../services/storage.js';
-import { cuantasCompletas } from '../services/misiones.js';
+import { cuantasCompletas, POR_DIA } from '../services/misiones.js';
 import { getSkinElegida } from '../services/skins.js';
 import { audio } from '../services/audio.js';
 import Boton, { botonTexto } from '../objects/Boton.js';
@@ -180,7 +180,7 @@ export default class Menu extends Phaser.Scene {
       this,
       w * xs[1],
       y,
-      completas > 0 ? `${T.menuMisiones} ${completas}/3` : T.menuMisiones,
+      completas > 0 ? `${T.menuMisiones} ${completas}/${POR_DIA}` : T.menuMisiones,
       () => this.scene.start('Misiones'),
       tam,
     ).setDepth(10);
