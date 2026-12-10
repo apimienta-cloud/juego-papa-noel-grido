@@ -43,13 +43,20 @@ const CONFIG = {
    * con las transformaciones, y las sucursales son lo que el jugador
    * entiende que hizo.
    */
-  sucursalesCupon: 25,
+  sucursalesCupon: 18,
 
   /** Hasta cuándo vale el cupón (formato ISO, zona horaria de Uruguay). */
   venceEl: '2027-01-31',
 
-  /** Duración máxima de una partida, en segundos. Viene de PARTIDA.duracionMaxima. */
-  duracionMaxima: 920,
+  /**
+   * Duración máxima de una partida, en segundos. Viene de
+   * PARTIDA.duracionMaxima (330) con aire para la latencia del cierre.
+   *
+   * Es anticheat: una partida más larga que esto no pudo existir. Si se
+   * vuelve a cambiar el largo del recorrido, hay que tocar esto o el
+   * backend empieza a rechazar partidas legítimas.
+   */
+  duracionMaxima: 360,
 
   /**
    * Techo de puntaje por segundo que aceptamos como humanamente posible.

@@ -56,21 +56,22 @@ export const SCROLL = {
   inicial: 320, // px/s al segundo 0
   final: 560, // px/s al segundo `rampaSegundos`
   /**
-   * La partida pasó de 90 s a 15 minutos, así que la rampa se estira.
-   * Llegar a la velocidad final a los 90 s y mantenerla trece minutos y
-   * medio sería agotador; en cinco minutos la dificultad termina de subir
-   * y el resto del recorrido se juega al tope, que es donde el jugador ya
-   * tiene el control aprendido.
+   * La rampa termina un poco antes que el recorrido.
+   *
+   * Un recorrido son ~240 s. Con la rampa en 300 el jugador nunca
+   * llegaba a la velocidad final y la partida terminaba a mitad de la
+   * curva: el último tramo, que es el que tiene que sentirse el más
+   * difícil, se jugaba igual que el del medio. En 200 los últimos
+   * cuarenta segundos van al tope y la llegada se gana.
    */
-  rampaSegundos: 300,
+  rampaSegundos: 200,
 };
 
 /**
  * Barra de calor / derretido.
  *
- * Ya **no** es el reloj de la partida ni mata: el reloj ahora es explícito
- * (quince minutos) y un golpe cuesta tiempo, no la partida. Lo que hace el
- * calor es frenar — al tope el repartidor se arrastra y pasa por menos
+ * Ya **no** es el reloj de la partida ni mata por el paso del tiempo: un
+ * golpe cuesta tiempo, no la partida. Lo que hace el calor es frenar — al tope el repartidor se arrastra y pasa por menos
  * locales — y lo sube chocar, no el paso del tiempo solo.
  */
 export const CALOR = {
@@ -88,7 +89,7 @@ export const CALOR = {
   subidaInicial: 0.8,
   /** …y cuánto al final de la rampa. */
   subidaFinal: 1.6,
-  rampaSegundos: 300,
+  rampaSegundos: 200,
   /** Cuánto baja cada entrega. Subirlo hace la barra más perdonadora. */
   bajaPerfecta: 16,
   bajaBuena: 12,
@@ -102,6 +103,25 @@ export const CALOR = {
    * dejar la vuelta inalcanzable.
    */
   frenoAlTope: 0.62,
+};
+
+/**
+ * El recorrido de una partida.
+ *
+ * Grido pidió partidas de cuatro minutos que terminen llegando a un
+ * lugar. A un local cada ~8,7 segundos, cuatro minutos son unos 28.
+ *
+ * Las 98 del país no entran en una partida y no es un problema: cada
+ * partida recorre un tramo distinto y el mapa de la colección se acuerda
+ * de qué departamentos ya abasteciste, así que la vuelta al país se
+ * completa jugando varias veces. Eso es lo que hace que alguien vuelva.
+ *
+ * El reparto entre las tres ambientaciones sigue la proporción real del
+ * país (33 de ciudad, 43 de campo, 22 de playa), así que una partida se
+ * parece a Uruguay y no a tres tercios iguales.
+ */
+export const RECORRIDO = {
+  sucursales: 28,
 };
 
 /** Stock de conos. */
@@ -189,10 +209,10 @@ export const SPAWN = {
   /**
    * Segundos entre sucursales.
    *
-   * La cuenta manda: son 98 locales y quince minutos, o sea 9,2 s de
-   * presupuesto por local. Con 8,2–9,2 la vuelta completa se cierra cerca
-   * del minuto 14, y el minuto que sobra es el colchón para los tramos en
-   * los que el jugador choca y se queda aturdido.
+   * La cuenta manda al revés que antes: el largo de la partida lo fija
+   * Grido en cuatro minutos, y de ahí sale cuántos locales entran. A
+   * 8,2–9,2 s por local, 240 segundos dan los 28 de
+   * {@link RECORRIDO.sucursales}, medidos con `npm run balance`.
    */
   sucursalInicial: 8.2,
   sucursalFinal: 9.2,
@@ -205,7 +225,7 @@ export const SPAWN = {
    * entera. Si salieran seguido serían un coleccionable más.
    */
   letraGrido: 9,
-  rampaSegundos: 300,
+  rampaSegundos: 200,
 };
 
 /**
@@ -256,7 +276,7 @@ export const DEPARTAMENTO = {
 };
 
 /**
- * Duración de la partida: la vuelta al país dura quince minutos.
+ * Duración de la partida: el recorrido dura unos cuatro minutos.
  *
  * `duracionMaxima` es el techo, no el objetivo: una vuelta limpia cierra
  * las 98 sucursales cerca del minuto 14 y la partida termina ahí, con el
@@ -264,9 +284,21 @@ export const DEPARTAMENTO = {
  * se queda sin locales por repartir.
  */
 export const PARTIDA = {
-  duracionMaxima: 900, // 15 minutos
-  /** Desde este segundo el reloj del HUD avisa que se termina. */
-  avisoFinal: 840,
+  /**
+   * Tope duro, no el largo de la partida.
+   *
+   * La partida termina al llegar al final del recorrido, que son unos
+   * cuatro minutos. Este número existe sólo para que una partida en la
+   * que el jugador no hace nada no quede corriendo para siempre: por eso
+   * está bastante por encima de los 240 segundos que lleva un recorrido
+   * normal, y por eso no se muestra en ningún lado.
+   *
+   * Hubo un reloj en pantalla cuando la partida duraba quince minutos.
+   * Se fue: con cuatro minutos y un destino al final, lo que el jugador
+   * necesita saber es cuánto le falta para llegar, y eso ya se lo dice
+   * el contador de sucursales del HUD.
+   */
+  duracionMaxima: 330,
 };
 
 /**
@@ -275,7 +307,7 @@ export const PARTIDA = {
  * El juego dejó de matar: chocar no termina la partida, aturde. Durante
  * esos segundos el repartidor no suelta helado, así que los locales que
  * pasan en el medio quedan sin abastecer. Es el único costo, y es el
- * correcto: en una partida de quince minutos, perder todo por un error a
+ * correcto: en una partida de cuatro minutos, perder todo por un error a
  * los catorce sería el mejor motivo para no volver a jugar.
  */
 export const CHOQUE = {
@@ -328,12 +360,26 @@ export const CUPON = {
   /**
    * Sucursales abastecidas para desbloquearlo.
    *
-   * 25 de 98 son unos cuatro minutos de juego: el cupón queda al alcance
-   * de casi cualquiera que se siente a jugar en serio una vez, que es lo
-   * que lleva gente a las heladerías. Completar las 98 es el desafío de
-   * quien quiere terminarlo, no el peaje para el descuento.
+   * Un recorrido completo son {@link RECORRIDO.sucursales} locales, así
+   * que 18 es llegar al final habiendo entregado la mayoría.
+   *
+   * El número salió de `npm run balance`: con 20, el perfil "flojo"
+   * terminaba con exactamente 20 y cualquier jugador apenas peor se
+   * quedaba sin cupón por una sucursal. 18 le deja dos de colchón. El
+   * novato que se derrite a mitad de camino sigue sin cupón, que es lo
+   * que corresponde.
+   *
+   * Es la perilla de Grido: subirlo hace el cupon más caro de ganar y
+   * baja el canje; bajarlo, al revés. Después de tocarlo, correr
+   * `npm run balance` y mirar la columna "cupon". El cupón es lo que lleva gente a las heladerías, así que
+   * tiene que estar al alcance de cualquiera que juegue una partida en
+   * serio; completar las 98 del país es el desafío de quien quiere
+   * terminarlo, no el peaje para el descuento.
+   *
+   * **Tiene que coincidir con `CONFIG.sucursalesCupon` de
+   * `apps-script/Codigo.gs`**, que es quien lo valida de verdad.
    */
-  sucursales: 25,
+  sucursales: 18,
 
   /**
    * Hasta cuándo vale, en ISO. **Tiene que coincidir con `CONFIG.venceEl`

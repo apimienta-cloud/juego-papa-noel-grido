@@ -41,9 +41,13 @@ const CATALOGO = [
   { id: 'deptos', modo: 'suma', metrica: 'departamentos', metas: [3, 5, 8], texto: (n) => `Visitá ${n} departamentos` },
   { id: 'combo', modo: 'max', metrica: 'comboMax', metas: [4, 5, 6], texto: (n) => `Llegá a combo x${n}` },
   { id: 'conitos', modo: 'suma', metrica: 'conitos', metas: [25, 40, 60], texto: (n) => `Juntá ${n} cucuruchos dorados` },
-  { id: 'puntaje', modo: 'max', metrica: 'puntaje', metas: [4000, 7000, 11000], texto: (n) => `Hacé ${n} puntos en una partida` },
+  // Medidos con `npm run balance`: una partida llegando hasta el final
+  // da ~10.700 al jugador promedio y ~28.000 al experto.
+  { id: 'puntaje', modo: 'max', metrica: 'puntaje', metas: [5000, 10000, 18000], texto: (n) => `Hacé ${n} puntos en una partida` },
   { id: 'powerups', modo: 'suma', metrica: 'powerups', metas: [3, 5, 8], texto: (n) => `Agarrá ${n} conservadoras doradas` },
-  { id: 'aguante', modo: 'max', metrica: 'duracion', metas: [300, 600, 870], texto: (n) => `Aguantá ${Math.round(n / 60)} minutos en una partida` },
+  // Un recorrido completo son ~240 s, así que la meta más alta es
+  // llegar hasta el final sin derretirse.
+  { id: 'aguante', modo: 'max', metrica: 'duracion', metas: [120, 180, 240], texto: (n) => `Aguantá ${Math.round(n / 60)} minutos en una partida` },
 
   // --- las de la prioridad Baja del punto 13 ---
   { id: 'sinDanio', modo: 'max', metrica: 'sinDanio', metas: [5, 8, 12], texto: (n) => `Hacé ${n} entregas seguidas sin chocar` },

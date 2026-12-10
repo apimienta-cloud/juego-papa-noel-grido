@@ -1,13 +1,25 @@
 /**
- * Simulador del reloj de calor.
+ * Simulador del recorrido y del reloj de calor.
  *
- * No simula la física ni los choques: simula la economía de la barra, que
- * es lo que define cuánto dura una partida cuando el jugador no se mata.
- * El objetivo del brief son partidas de 60 a 90 segundos.
+ * No simula la física ni los choques: simula la economía de la barra y la
+ * cadencia de sucursales, que juntas definen cómo termina una partida.
+ *
+ * Lo que tiene que contestar: una partida normal dura unos cuatro
+ * minutos y termina **llegando** (no derretido), y el jugador promedio
+ * se gana el cupón en esa partida. Si el promedio no llega al cupón, el
+ * umbral está mal puesto y no hay gente yendo a la heladería.
  *
  * Uso: node scripts/balance.mjs
  */
-import { CALOR, SCROLL, SPAWN, PARTIDA, PUNTOS, CUPON } from '../src/config/config.js';
+import {
+  CALOR,
+  SCROLL,
+  SPAWN,
+  PARTIDA,
+  PUNTOS,
+  CUPON,
+  RECORRIDO,
+} from '../src/config/config.js';
 
 const lerp = (a, b, t) => a + (b - a) * Math.min(1, Math.max(0, t));
 
@@ -21,6 +33,7 @@ function simular(skill) {
   let t = 0;
   let proximaSucursal = SPAWN.sucursalInicial;
   let entregas = 0;
+  let pasadas = 0;
   let combo = 1;
   let puntaje = 0;
   // Semilla fija: los números tienen que ser reproducibles.
@@ -56,13 +69,20 @@ function simular(skill) {
         combo = 1;
       }
       calor = Math.max(0, calor);
+      pasadas++;
+      // Pasó la última del recorrido: llegó. Es el final previsto.
+      if (pasadas >= RECORRIDO.sucursales) {
+        return { muerte: t, motivo: 'llegada', entregas, puntaje };
+      }
       proximaSucursal += lerp(SPAWN.sucursalInicial, SPAWN.sucursalFinal, t / SPAWN.rampaSegundos);
     }
 
     if (calor >= CALOR.max) return { muerte: t, motivo: 'derretido', entregas, puntaje };
     t += dt;
   }
-  return { muerte: PARTIDA.duracionMaxima, motivo: 'amanecer', entregas, puntaje };
+  // El tope duro. Que alguien lo toque quiere decir que el recorrido no
+  // entra en el tiempo que le dimos.
+  return { muerte: PARTIDA.duracionMaxima, motivo: 'TOPE', entregas, puntaje };
 }
 
 const perfiles = [
@@ -76,14 +96,17 @@ const perfiles = [
 
 // El puntaje simulado es el piso: no cuenta coleccionables ni el bonus
 // por departamento abastecido, que en una partida real suman bastante.
-console.log('perfil         duracion   motivo      entregas   puntaje   partidas al cupon');
+console.log(
+  `recorrido: ${RECORRIDO.sucursales} sucursales   cupon: ${CUPON.sucursales} entregas   tope: ${PARTIDA.duracionMaxima} s\n`,
+);
+console.log('perfil         duracion   final       entregas   puntaje   cupon');
 for (const [nombre, skill] of perfiles) {
   const r = simular(skill);
-  const marca = r.muerte >= 60 && r.muerte <= 90 ? ' <- en rango' : '';
-  const partidas = r.puntaje > 0 ? Math.ceil(CUPON.umbral / r.puntaje) : Infinity;
+  // Cuatro minutos ±30 s es el objetivo. Abajo de eso se derritió antes
+  // de llegar, arriba el recorrido quedó largo.
+  const enRango = r.motivo === 'llegada' && r.muerte >= 210 && r.muerte <= 270;
+  const cupon = r.entregas >= CUPON.sucursales ? 'si ' : 'NO ';
   console.log(
-    `${nombre}   ${r.muerte.toFixed(1).padStart(5)} s   ${r.motivo.padEnd(10)}  ${String(r.entregas).padStart(3)}   ${String(Math.round(r.puntaje)).padStart(7)}   ${String(partidas).padStart(3)}${marca}`,
+    `${nombre}   ${r.muerte.toFixed(1).padStart(5)} s   ${r.motivo.padEnd(10)}  ${String(r.entregas).padStart(3)}   ${String(Math.round(r.puntaje)).padStart(7)}   ${cupon}${enRango ? '  <- en rango' : ''}`,
   );
 }
-console.log(`
-umbral del cupon: ${CUPON.umbral} puntos`);

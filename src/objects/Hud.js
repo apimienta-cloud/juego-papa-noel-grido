@@ -46,18 +46,17 @@ export default class Hud {
       .setOrigin(0, 0)
       .setAlpha(0.65);
 
-    // --- reloj de la vuelta ---
+    // Acá iba el reloj de la partida.
     //
-    // La partida dura quince minutos y eso hay que verlo: sin reloj, el
-    // jugador no sabe si le quedan dos minutos o diez, y no puede decidir
-    // si vale la pena arriesgarse a volar bajo.
-    this.reloj = scene.add
-      .text(w / 2, 26, '15:00', estilo(26, COLOR.blanco))
-      .setOrigin(0.5, 0);
+    // Tenía sentido cuando la partida duraba quince minutos: sin reloj el
+    // jugador no sabía si le quedaban dos o diez. Con cuatro minutos y un
+    // destino al final, lo que necesita saber es cuánto le falta para
+    // llegar, y eso se lo dice el contador de sucursales de la derecha.
+    // Un reloj al lado sólo competía con él.
 
     // --- combo ---
     this.combo = scene.add
-      .text(w / 2, 66, '', estilo(34, COLOR.dorado))
+      .text(w / 2, 44, '', estilo(38, COLOR.dorado))
       .setOrigin(0.5)
       .setAlpha(0);
 
@@ -98,7 +97,6 @@ export default class Hud {
       velo,
       this.puntaje,
       etiquetaPuntos,
-      this.reloj,
       this.combo,
       this.iconoCono,
       this.conos,
@@ -543,45 +541,6 @@ export default class Hud {
   }
 
   /**
-   * Texto flotante de feedback ("¡PERFECTA!", "+150"…).
-   * @param {number} x
-   * @param {number} y
-   * @param {string} texto
-   * @param {string} color
-   */
-  /**
-   * Reloj de la vuelta, en minutos y segundos restantes.
-   *
-   * Último minuto en rojo y latiendo: es cuando conviene dejar de
-   * arriesgar y asegurar los locales que quedan.
-   *
-   * @param {number} restante segundos
-   */
-  setReloj(restante) {
-    const seg = Math.max(0, Math.ceil(restante));
-    const mm = Math.floor(seg / 60);
-    const ss = String(seg % 60).padStart(2, '0');
-    this.reloj.setText(`${mm}:${ss}`);
-
-    const apurado = seg <= 60;
-    this.reloj.setColor(apurado ? COLOR.rojo : COLOR.blanco);
-    if (apurado === this.relojApurado) return;
-    this.relojApurado = apurado;
-
-    this.scene.tweens.killTweensOf(this.reloj);
-    this.reloj.setScale(1);
-    if (!apurado) return;
-    this.scene.tweens.add({
-      targets: this.reloj,
-      scale: 1.12,
-      duration: 500,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-  }
-
-  /**
    * Aturdido tras un golpe: el repartidor no suelta helado.
    *
    * Se avisa en el stock de conservadoras, que es donde el jugador ya
@@ -603,6 +562,13 @@ export default class Hud {
     });
   }
 
+  /**
+   * Texto flotante de feedback ("¡PERFECTA!", "+150"…).
+   * @param {number} x
+   * @param {number} y
+   * @param {string} texto
+   * @param {string} color
+   */
   flotante(x, y, texto, color = COLOR.blanco) {
     const t = this.scene.add
       .text(x, y, texto, estilo(30, color, {

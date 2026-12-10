@@ -8,6 +8,44 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 
 ---
 
+## Partida de cuatro minutos (10/12/2026)
+
+Grido pidió partidas de **cuatro minutos que terminen llegando a un
+lugar**. Antes la partida era la vuelta entera a las 98 sucursales en
+quince minutos, con un reloj en pantalla.
+
+- `RECORRIDO.sucursales` (28) es el largo de una partida. A ~8,7 s por
+  local da los cuatro minutos. `PARTIDA.duracionMaxima` (330 s) ya no es
+  el largo de la partida sino un tope duro que no se muestra: lo normal
+  es terminar al llegar al final del recorrido.
+- **No hay reloj.** Lo que el jugador necesita saber es cuánto le falta
+  para llegar, y eso se lo dice el contador de sucursales del HUD.
+- **Las 98 se completan entre partidas.** Cada recorrido elige primero
+  departamentos que el jugador todavía no abasteció
+  (`armarRecorrido(…, getDepartamentos())`), así que volver a jugar lo
+  lleva a lugares nuevos y el mapa de la colección se va llenando.
+- El cupón pasó de 25 sucursales a **18**, que con 28 por recorrido es
+  llegar habiendo entregado la mayoría. Está medido: ver abajo.
+- Las tres rampas de dificultad pasaron de 300 s a 200, para que el
+  último tramo se juegue al tope y la llegada se gane.
+
+`npm run balance` ahora simula el recorrido completo y contesta lo único
+que importa: si el jugador promedio llega y se gana el cupón.
+
+| perfil | duración | final | entregas | cupón |
+|---|---|---|---|---|
+| novato | 163 s | derretido | 8 | no |
+| flojo | 227 s | derretido | 18 | sí |
+| promedio | 245 s | llegada | 23 | sí |
+| bueno | 245 s | llegada | 25 | sí |
+| experto | 245 s | llegada | 28 | sí |
+
+Si se cambia `RECORRIDO.sucursales` o `CUPON.sucursales`, hay que tocar
+también `CONFIG.sucursalesCupon` y `CONFIG.duracionMaxima` de
+`apps-script/Codigo.gs`, que es quien valida de verdad.
+
+El arte que falta pedirle a un diseñador está en [DISEÑO.md](DISEÑO.md).
+
 ## Rediseño del 10/12/2026
 
 Grido pidió un cambio de fondo, no un ajuste. Lo que cambió:

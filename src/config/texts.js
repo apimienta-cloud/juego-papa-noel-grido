@@ -178,7 +178,7 @@ ${depto}`,
 
   // --- fin de partida ---
   /** Los dos finales. Ninguno es perder: uno es terminarlo. */
-  finVuelta: '¡Diste la vuelta al país!',
+  finVuelta: '¡Llegaste a la playa!',
   finTiempo: 'Se terminó el día',
   /** Quedan por compatibilidad con partidas viejas guardadas. */
   finChoque: 'Se terminó el día',

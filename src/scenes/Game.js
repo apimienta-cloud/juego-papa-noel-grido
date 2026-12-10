@@ -20,7 +20,12 @@ import { T, slugDepartamento } from '../config/texts.js';
 import { armarRecorrido } from '../services/sucursales.js';
 import { audio } from '../services/audio.js';
 import { evento, EVENTOS } from '../services/analitica.js';
-import { getEfectosReducidos, vibrar, contarPartida } from '../services/storage.js';
+import {
+  getEfectosReducidos,
+  vibrar,
+  contarPartida,
+  getDepartamentos,
+} from '../services/storage.js';
 import { getSkinElegida } from '../services/skins.js';
 import { iniciarPartida } from '../services/api.js';
 import {
@@ -180,7 +185,14 @@ export default class Game extends Phaser.Scene {
     // Un tramo es un par ambiente + departamento con todos sus locales, y
     // los tramos vienen ordenados ciudad, campo y playa. La partida se
     // termina cuando se acaban los tramos, no cuando se acaba un reloj.
-    this.recorrido = armarRecorrido(Math.random, this.desde);
+    // Los departamentos que ya abasteció van al final de la cola: cada
+    // partida lo lleva a lugares nuevos, y así la vuelta a las 98 se
+    // completa jugando varias veces en vez de en una sola sentada.
+    //
+    // Va `getDepartamentos` y no `getDesbloqueados`: el primero son los
+    // que abasteció enteros, el segundo los que llegó a sobrevolar. Para
+    // decidir a dónde mandarlo ahora importa lo que le falta terminar.
+    this.recorrido = armarRecorrido(Math.random, this.desde, getDepartamentos());
     this.indiceDepto = 0;
     this.indiceSucursal = 0;
     this.departamentosVisitados = new Set();
@@ -437,7 +449,6 @@ export default class Game extends Phaser.Scene {
       this.actualizarDificultad();
       this.actualizarCalor(dt);
       this.actualizarAturdimiento(dt);
-      this.hud.setReloj(PARTIDA.duracionMaxima - this.tiempo);
       this.spawnear(dt);
     }
 
@@ -448,6 +459,9 @@ export default class Game extends Phaser.Scene {
     this.soltarAutomatico();
     this.resolverConos();
 
+    // Tope duro, no el final previsto: lo normal es terminar al llegar
+    // al final del recorrido. Esto es para la partida en la que el
+    // jugador se fue a hacer otra cosa.
     if (!this.terminada && this.tiempo >= PARTIDA.duracionMaxima) {
       this.terminar('tiempo');
     }
