@@ -33,6 +33,7 @@ export default class Boot extends Phaser.Scene {
   create() {
     this.texSuelo();
     this.texCapasFondo();
+    this.texAmbientes();
     this.texHitos();
     this.texEstrella();
     this.texAntena();
@@ -746,6 +747,432 @@ export default class Boot extends Phaser.Scene {
    * que cerrar con el izquierdo o se ve el corte cada vez que da la
    * vuelta. Por eso ninguna forma cruza x=0 ni x=720.
    */
+  // ------------------------------------------------------------------
+  // Ambientaciones de verano, de día
+  // ------------------------------------------------------------------
+
+  /**
+   * Las tres ambientaciones del recorrido: ciudad, campo y playa.
+   *
+   * Grido sacó la noche de Navidad y pidió verano de día, y que el
+   * escenario acompañe a la sucursal: Montevideo es ciudad, el interior
+   * es campo y los locales de la costa son playa. Cada una genera sus
+   * tres capas con las mismas medidas que las viejas (`tex-lejania`,
+   * `tex-costa`, `tex-suelo`) para que la escena sólo tenga que cambiar
+   * la textura del tileSprite y no rearmar el fondo.
+   */
+  texAmbientes() {
+    this.texNubesDia();
+    this.lejaniaCiudad();
+    this.lejaniaCampo();
+    this.lejaniaPlaya();
+    this.costaCiudad();
+    this.costaCampo();
+    this.costaPlaya();
+    this.sueloCiudad();
+    this.sueloCampo();
+    this.sueloPlaya();
+  }
+
+  /** Nubes blancas de verano, la capa más lenta. */
+  texNubesDia() {
+    const W = 720;
+    const H = 200;
+    const g = this.g();
+
+    const nube = (x, y, e, alfa) => {
+      g.fillStyle(0xffffff, alfa);
+      g.fillEllipse(x, y, 160 * e, 38 * e);
+      g.fillEllipse(x - 46 * e, y + 7 * e, 96 * e, 28 * e);
+      g.fillEllipse(x + 50 * e, y + 6 * e, 108 * e, 26 * e);
+      g.fillEllipse(x + 8 * e, y - 13 * e, 104 * e, 30 * e);
+      // Sombra abajo: sin esto la nube es una mancha y no un volumen.
+      g.fillStyle(0xd3e7f2, alfa * 0.75);
+      g.fillEllipse(x - 10 * e, y + 15 * e, 120 * e, 14 * e);
+    };
+
+    nube(130, 54, 1, 0.92);
+    nube(368, 122, 1.25, 0.8);
+    nube(566, 46, 0.85, 0.86);
+    nube(252, 170, 0.7, 0.65);
+    nube(648, 154, 1, 0.6);
+
+    g.generateTexture('tex-nubes-dia', W, H);
+    g.destroy();
+  }
+
+  // --- lejanía (capa 2): lo que se ve en el horizonte -----------------
+
+  /** Skyline de Montevideo, lavado por la distancia y el calor. */
+  lejaniaCiudad() {
+    const W = 720;
+    const H = 280;
+    const g = this.g();
+    const base = 230;
+
+    // Bruma de verano: el horizonte no es una línea nítida al mediodía.
+    g.fillStyle(0xbfe0f0, 1);
+    g.fillRect(0, base - 6, W, H - base + 6);
+
+    const torres = [
+      [10, 92, 46], [62, 140, 38], [108, 70, 52], [168, 164, 42],
+      [216, 104, 58], [282, 132, 40], [328, 186, 48], [384, 96, 54],
+      [446, 150, 44], [498, 118, 60], [566, 172, 40], [614, 88, 56],
+      [676, 126, 44],
+    ];
+    for (const [x, alto, ancho] of torres) {
+      g.fillStyle(0x8fb3cc, 1);
+      g.fillRect(x, base - alto, ancho, alto);
+      // Cara iluminada: el sol pega de la izquierda en todo el juego.
+      g.fillStyle(0xa8c6da, 1);
+      g.fillRect(x, base - alto, Math.min(10, ancho), alto);
+    }
+
+    // La Torre Antel, que es lo que hace que el skyline sea éste.
+    g.fillStyle(0x7ea6c2, 1);
+    g.fillRect(246, base - 232, 30, 232);
+    g.fillStyle(0x9abdd3, 1);
+    g.fillRect(246, base - 232, 7, 232);
+    g.fillTriangle(241, base - 232, 281, base - 232, 261, base - 256);
+
+    g.generateTexture('tex-lejania-ciudad', W, H);
+    g.destroy();
+  }
+
+  /** Cuchillas: lomadas verdes, que es lo que se ve desde la ruta. */
+  lejaniaCampo() {
+    const W = 720;
+    const H = 280;
+    const g = this.g();
+    const base = 230;
+
+    const loma = (color, amplitud, nivel, fase) => {
+      g.fillStyle(color, 1);
+      g.beginPath();
+      g.moveTo(0, H);
+      for (let x = 0; x <= W; x += 20) {
+        const y = nivel - Math.sin((x / W) * Math.PI * 2 + fase) * amplitud;
+        g.lineTo(x, y);
+      }
+      g.lineTo(W, H);
+      g.closePath();
+      g.fillPath();
+    };
+
+    loma(0x9cc4a4, 26, base - 56, 0);
+    loma(0x7fb084, 22, base - 26, 2.1);
+    loma(0x639a69, 18, base, 4.2);
+
+    // Montecitos de eucaliptos en la loma del medio.
+    for (const [x, e] of [[90, 1], [210, 0.8], [330, 1.1], [470, 0.9], [600, 1], [680, 0.75]]) {
+      g.fillStyle(0x4e8757, 1);
+      g.fillEllipse(x, base - 34, 54 * e, 30 * e);
+      g.fillEllipse(x + 22 * e, base - 28, 40 * e, 24 * e);
+    }
+
+    g.generateTexture('tex-lejania-campo', W, H);
+    g.destroy();
+  }
+
+  /** Mar abierto y una isla, para que el horizonte no sea una regla. */
+  lejaniaPlaya() {
+    const W = 720;
+    const H = 280;
+    const g = this.g();
+    const horizonte = 150;
+
+    g.fillStyle(0x3fa3cf, 1);
+    g.fillRect(0, horizonte, W, H - horizonte);
+    // El mar se aclara hacia el horizonte.
+    g.fillStyle(0x6cc0e0, 0.75);
+    g.fillRect(0, horizonte, W, 26);
+
+    // Reflejos: rayas cortas, más juntas cerca del horizonte.
+    g.fillStyle(0xffffff, 0.45);
+    for (let i = 0; i < 46; i++) {
+      const y = horizonte + 10 + (i * i) % (H - horizonte - 16);
+      const x = (i * 137) % (W - 70);
+      g.fillRect(x, y, 34 + (i % 4) * 12, 3);
+    }
+
+    // Isla de Flores a lo lejos.
+    g.fillStyle(0x5e8fa6, 1);
+    g.fillEllipse(540, horizonte + 4, 120, 26);
+    g.fillTriangle(512, horizonte + 2, 568, horizonte + 2, 540, horizonte - 18);
+
+    g.generateTexture('tex-lejania-playa', W, H);
+    g.destroy();
+  }
+
+  // --- costa (capa 4): lo que pasa cerca, por delante de la lejanía ---
+
+  /**
+   * Manzana montevideana: edificios bajos, toldos y un árbol de vereda.
+   *
+   * Va con color saturado y sombra marcada, al revés que la lejanía: es
+   * la capa que da la sensación de velocidad, y si fuera pálida el
+   * jugador no tendría contra qué medir cuánto se está moviendo.
+   */
+  costaCiudad() {
+    const W = 720;
+    const H = 300;
+    const g = this.g();
+    const base = 268;
+
+    const FACHADAS = [0xe8d3b0, 0xd9b48c, 0xf0e2cd, 0xc9a179, 0xe3cdb4];
+
+    const edificios = [
+      [16, 140, 76], [96, 92, 60], [162, 176, 68], [236, 112, 56],
+      [298, 158, 80], [384, 100, 52], [442, 188, 70], [518, 130, 60],
+      [584, 164, 64], [654, 108, 58],
+    ];
+    edificios.forEach(([x, alto, ancho], i) => {
+      g.fillStyle(FACHADAS[i % FACHADAS.length], 1);
+      g.fillRect(x, base - alto, ancho, alto);
+      // Medianera en sombra, del lado contrario al sol.
+      g.fillStyle(0x000000, 0.14);
+      g.fillRect(x + ancho - 9, base - alto, 9, alto);
+      // Cornisa.
+      g.fillStyle(0xffffff, 0.5);
+      g.fillRect(x, base - alto, ancho, 5);
+
+      // Ventanas, con el vidrio reflejando el cielo.
+      g.fillStyle(0x7fb8d8, 1);
+      for (let fy = base - alto + 18; fy < base - 26; fy += 26) {
+        for (let fx = x + 9; fx < x + ancho - 13; fx += 21) {
+          g.fillRect(fx, fy, 12, 15);
+        }
+      }
+      // Toldo de planta baja: el detalle que lo hace una calle y no una caja.
+      g.fillStyle(i % 2 ? 0xd62828 : 0x1b5e9c, 1);
+      g.fillRect(x + 6, base - 30, ancho - 12, 10);
+    });
+
+    // Árboles de vereda, por delante de los edificios.
+    for (const x of [78, 272, 420, 566, 694]) {
+      g.fillStyle(0x6b4a2a, 1);
+      g.fillRect(x - 4, base - 54, 9, 54);
+      g.fillStyle(0x3f8a44, 1);
+      g.fillEllipse(x, base - 68, 62, 52);
+      g.fillStyle(0x4fa355, 1);
+      g.fillEllipse(x - 10, base - 76, 40, 34);
+    }
+
+    g.generateTexture('tex-costa-ciudad', W, H);
+    g.destroy();
+  }
+
+  /** Chacra: alambrado, molino, galpón y algún eucalipto. */
+  costaCampo() {
+    const W = 720;
+    const H = 300;
+    const g = this.g();
+    const base = 268;
+
+    // Pastizal alto al fondo de la franja.
+    g.fillStyle(0x7cae63, 1);
+    g.fillRect(0, base - 34, W, 34);
+
+    // Alambrado: siete hilos de postes que recorren todo el tile.
+    g.fillStyle(0x8a6b43, 1);
+    for (let x = 12; x < W; x += 58) g.fillRect(x, base - 62, 6, 62);
+    g.lineStyle(2, 0xb9a98c, 0.9);
+    for (const y of [base - 56, base - 42, base - 28]) {
+      g.lineBetween(0, y, W, y);
+    }
+
+    // Molino de viento, que es lo que dice "campo uruguayo" de una.
+    const mx = 190;
+    g.fillStyle(0x9a9a9a, 1);
+    g.fillTriangle(mx - 16, base, mx - 7, base - 96, mx + 7, base - 96);
+    g.fillTriangle(mx + 16, base, mx + 7, base - 96, mx - 7, base - 96);
+    g.fillStyle(0xcfcfcf, 1);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      g.fillTriangle(
+        mx, base - 102,
+        mx + Math.cos(a) * 26, base - 102 + Math.sin(a) * 26,
+        mx + Math.cos(a + 0.5) * 26, base - 102 + Math.sin(a + 0.5) * 26,
+      );
+    }
+
+    // Galpón de chapa.
+    g.fillStyle(0xc0603a, 1);
+    g.fillRect(420, base - 66, 130, 66);
+    g.fillStyle(0x8f4328, 1);
+    g.fillTriangle(410, base - 66, 560, base - 66, 485, base - 100);
+    g.fillStyle(0x5d2f1c, 1);
+    g.fillRect(472, base - 36, 26, 36);
+
+    // Eucaliptos sueltos.
+    for (const [x, e] of [[310, 1], [620, 1.15], [690, 0.8]]) {
+      g.fillStyle(0x6b4a2a, 1);
+      g.fillRect(x - 5, base - 78 * e, 10, 78 * e);
+      g.fillStyle(0x3f7a46, 1);
+      g.fillEllipse(x, base - 94 * e, 56 * e, 62 * e);
+      g.fillStyle(0x4f9153, 1);
+      g.fillEllipse(x - 9 * e, base - 104 * e, 34 * e, 38 * e);
+    }
+
+    g.generateTexture('tex-costa-campo', W, H);
+    g.destroy();
+  }
+
+  /** Rambla: médano con pasto, palmeras y sombrillas. */
+  costaPlaya() {
+    const W = 720;
+    const H = 300;
+    const g = this.g();
+    const base = 268;
+
+    // Médano: una onda de arena clara que corta la franja.
+    g.fillStyle(0xe6cfa0, 1);
+    g.beginPath();
+    g.moveTo(0, H);
+    for (let x = 0; x <= W; x += 24) {
+      g.lineTo(x, base - 24 - Math.sin((x / W) * Math.PI * 4) * 14);
+    }
+    g.lineTo(W, H);
+    g.closePath();
+    g.fillPath();
+
+    // Pasto de médano.
+    g.lineStyle(2, 0x9bab62, 0.9);
+    for (let x = 6; x < W; x += 17) {
+      const y = base - 24 - Math.sin((x / W) * Math.PI * 4) * 14;
+      g.lineBetween(x, y, x + 5, y - 16);
+      g.lineBetween(x + 3, y, x, y - 13);
+    }
+
+    // Palmeras.
+    const palmera = (x, e) => {
+      g.fillStyle(0x8a6239, 1);
+      for (let i = 0; i < 9; i++) {
+        g.fillRect(x - 5 * e + i * 0.7 * e, base - 30 - i * 13 * e, 10 * e, 13 * e);
+      }
+      const cy = base - 30 - 9 * 13 * e;
+      g.fillStyle(0x2f8f54, 1);
+      for (let i = 0; i < 7; i++) {
+        const a = Math.PI + (i / 6) * Math.PI;
+        g.fillTriangle(
+          x + 5 * e, cy,
+          x + Math.cos(a) * 62 * e, cy + Math.sin(a) * 30 * e,
+          x + Math.cos(a + 0.33) * 56 * e, cy + Math.sin(a + 0.33) * 34 * e,
+        );
+      }
+      g.fillStyle(0xd8a53c, 1);
+      g.fillCircle(x + 5 * e, cy + 6 * e, 6 * e);
+    };
+    palmera(90, 1);
+    palmera(300, 0.82);
+    palmera(560, 1.1);
+
+    // Sombrillas, en los colores de Grido.
+    const sombrilla = (x, e, color) => {
+      g.fillStyle(0xb9a98c, 1);
+      g.fillRect(x - 2, base - 56 * e, 4, 56 * e);
+      g.fillStyle(color, 1);
+      g.fillEllipse(x, base - 56 * e, 86 * e, 30 * e);
+      g.fillStyle(0xffffff, 1);
+      g.fillTriangle(x - 43 * e, base - 56 * e, x - 14 * e, base - 56 * e, x - 28 * e, base - 70 * e);
+      g.fillTriangle(x + 14 * e, base - 56 * e, x + 43 * e, base - 56 * e, x + 28 * e, base - 70 * e);
+    };
+    sombrilla(196, 1, 0xd62828);
+    sombrilla(424, 0.88, 0x1b5e9c);
+    sombrilla(656, 1.05, 0xd62828);
+
+    g.generateTexture('tex-costa-playa', W, H);
+    g.destroy();
+  }
+
+  // --- suelo (capa 8): donde cae el helado -----------------------------
+
+  /**
+   * Suelo de ciudad: calle, cordón y vereda.
+   *
+   * Los tres suelos comparten la misma estructura —una banda de 16 px de
+   * borde, después la superficie— porque es contra ese borde que el
+   * jugador calcula dónde va a caer el helado. Cambia el color, no la
+   * lectura.
+   */
+  sueloCiudad() {
+    const W = 720;
+    const H = 180;
+    const g = this.g();
+
+    g.fillStyle(0x4b5260, 1);
+    g.fillRect(0, 0, W, H);
+    g.fillStyle(0x8e98a6, 1);
+    g.fillRect(0, 0, W, 16);
+    g.fillStyle(0xb6bfc9, 1);
+    g.fillRect(0, 16, W, 26);
+    for (let x = 0; x < W; x += 60) {
+      g.fillStyle(0x97a1ad, 1);
+      g.fillRect(x, 16, 2, 26);
+    }
+    // Línea discontinua del asfalto.
+    g.fillStyle(0xe8e2c8, 0.8);
+    for (let x = 10; x < W; x += 90) g.fillRect(x, 92, 44, 7);
+
+    g.generateTexture('tex-suelo-ciudad', W, H);
+    g.destroy();
+  }
+
+  /** Suelo de campo: banquina de tierra y pasto. */
+  sueloCampo() {
+    const W = 720;
+    const H = 180;
+    const g = this.g();
+
+    g.fillStyle(0xb98b52, 1);
+    g.fillRect(0, 0, W, H);
+    g.fillStyle(0x5e9b4a, 1);
+    g.fillRect(0, 0, W, 16);
+    g.fillStyle(0x6fae57, 1);
+    g.fillRect(0, 16, W, 26);
+    for (let x = 4; x < W; x += 19) {
+      g.fillStyle(0x4f8b3f, 1);
+      g.fillTriangle(x, 42, x + 5, 28, x + 10, 42);
+    }
+    // Huella de la camioneta.
+    g.fillStyle(0xa2763f, 1);
+    g.fillRect(0, 74, W, 14);
+    g.fillRect(0, 108, W, 14);
+    // Piedritas.
+    g.fillStyle(0xcfa872, 1);
+    for (let i = 0; i < 40; i++) g.fillCircle((i * 73) % W, 50 + ((i * 37) % 120), 3);
+
+    g.generateTexture('tex-suelo-campo', W, H);
+    g.destroy();
+  }
+
+  /** Suelo de playa: arena seca arriba, mojada al borde del agua. */
+  sueloPlaya() {
+    const W = 720;
+    const H = 180;
+    const g = this.g();
+
+    g.fillStyle(0xf0dcac, 1);
+    g.fillRect(0, 0, W, H);
+    g.fillStyle(0xcbb27c, 1);
+    g.fillRect(0, 0, W, 16);
+    g.fillStyle(0xe4cd98, 1);
+    g.fillRect(0, 16, W, 26);
+    // Arena mojada y espuma abajo: el agua queda fuera de la zona de juego.
+    g.fillStyle(0xd8c089, 1);
+    g.fillRect(0, 112, W, H - 112);
+    g.fillStyle(0xffffff, 0.55);
+    for (let x = 0; x < W; x += 36) {
+      g.fillEllipse(x + 18, 116, 40, 10);
+    }
+    // Huellas y conchillas.
+    g.fillStyle(0xd2b980, 1);
+    for (let i = 0; i < 26; i++) g.fillEllipse((i * 91) % W, 52 + ((i * 29) % 52), 11, 7);
+
+    g.generateTexture('tex-suelo-playa', W, H);
+    g.destroy();
+  }
+
   texCapasFondo() {
     this.texNubes();
     this.texLejania();
@@ -933,11 +1360,16 @@ export default class Boot extends Phaser.Scene {
    * textura `tex-hito-<departamento>` y no se toca nada más.
    */
   texHitos() {
-    const PIEDRA = 0x241c86;
-    const PIEDRA_OSCURA = 0x191263;
-    const LUZ = 0xffd98a;
-    const AGUA = 0x16125e;
-    const VERDE = 0x1b6b43;
+    // Paleta de día. Los hitos viven entre el skyline lejano (lavado) y
+    // la capa de adelante (saturada), así que van en el medio: si fueran
+    // tan claros como el fondo desaparecerían, y tan oscuros como antes
+    // se leerían como un agujero de noche en una tarde de verano.
+    const PIEDRA = 0x7d9fb8;
+    const PIEDRA_OSCURA = 0x5f829c;
+    /** Las ventanas ya no están prendidas: reflejan el cielo. */
+    const LUZ = 0xd4ecf7;
+    const AGUA = 0x4aa6cf;
+    const VERDE = 0x4e9159;
 
     const W = 300;
     const H = 230;
@@ -972,7 +1404,7 @@ export default class Boot extends Phaser.Scene {
           }
         },
         palmera: (x, alto) => {
-          g.fillStyle(0x3b3372, 1);
+          g.fillStyle(0x8a6239, 1);
           for (let i = 0; i < alto; i += 10) {
             g.fillRect(x - 5 + Math.sin(i / 24) * 4, BASE - alto + i, 10, 9);
           }
@@ -984,7 +1416,7 @@ export default class Boot extends Phaser.Scene {
               x + dx * 0.64, BASE - alto + dy + 17,
             );
           }
-          g.fillStyle(0x2fa84f, 0.9);
+          g.fillStyle(0x58a865, 0.9);
           g.fillEllipse(x, BASE - alto - 4, 20, 12);
         },
         pino: (x, alto) => {
@@ -1000,7 +1432,7 @@ export default class Boot extends Phaser.Scene {
         agua: (altoAgua = 26) => {
           g.fillStyle(AGUA, 1);
           g.fillRect(0, BASE, W, altoAgua);
-          g.fillStyle(0x3b3372, 0.8);
+          g.fillStyle(0x8a6239, 0.8);
           for (let i = 0; i < 9; i++) {
             g.fillRect((i * 71) % (W - 50), BASE + 6 + (i % 3) * 7, 40, 3);
           }

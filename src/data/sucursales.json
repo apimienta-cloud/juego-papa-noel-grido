@@ -1,69 +1,887 @@
 {
-  "_nota": "DATOS DE EJEMPLO. Los nombres de barrio y ciudad son reales para que el cartel del local se reconozca, pero las direcciones y las coordenadas son placeholder. Reemplazar por la lista real de sucursales Grido Uruguay. El juego sólo usa 'nombre' (lo que se lee en el cartel) y 'departamento' (para el recorrido y la colección); 'direccion', 'lat' y 'lng' quedan reservados para el buscador de locales de la fase 4.",
+  "_nota": "Lista real de sucursales Grido Uruguay (la que pasó el cliente el 10/12/2026). 'nombre' es lo que se lee en el cartel del local; 'departamento' arma la colección y el mapa; 'ambiente' decide por qué escenario pasa el jugador cuando reparte ahí (ciudad, campo o playa) y lo puede ajustar Grido local por local sin tocar código. 'direccion', 'lat' y 'lng' quedan para el buscador de locales.",
   "sucursales": [
-    { "id": "mvd-pocitos", "nombre": "Pocitos", "departamento": "Montevideo", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "mvd-cordon", "nombre": "Cordón", "departamento": "Montevideo", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "mvd-centro", "nombre": "Centro", "departamento": "Montevideo", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "mvd-carrasco", "nombre": "Carrasco", "departamento": "Montevideo", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "mvd-cerro", "nombre": "Cerro", "departamento": "Montevideo", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "mvd-union", "nombre": "Unión", "departamento": "Montevideo", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "can-ciudad-de-la-costa", "nombre": "Ciudad de la Costa", "departamento": "Canelones", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "can-las-piedras", "nombre": "Las Piedras", "departamento": "Canelones", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "can-pando", "nombre": "Pando", "departamento": "Canelones", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "can-atlantida", "nombre": "Atlántida", "departamento": "Canelones", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "mal-punta-del-este", "nombre": "Punta del Este", "departamento": "Maldonado", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "mal-maldonado", "nombre": "Maldonado", "departamento": "Maldonado", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "mal-piriapolis", "nombre": "Piriápolis", "departamento": "Maldonado", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "roc-rocha", "nombre": "Rocha", "departamento": "Rocha", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "roc-chuy", "nombre": "Chuy", "departamento": "Rocha", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "roc-la-paloma", "nombre": "La Paloma", "departamento": "Rocha", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "tyt-treinta-y-tres", "nombre": "Treinta y Tres", "departamento": "Treinta y Tres", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "tyt-vergara", "nombre": "Vergara", "departamento": "Treinta y Tres", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "cel-melo", "nombre": "Melo", "departamento": "Cerro Largo", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "cel-rio-branco", "nombre": "Río Branco", "departamento": "Cerro Largo", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "riv-rivera", "nombre": "Rivera", "departamento": "Rivera", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "riv-tranqueras", "nombre": "Tranqueras", "departamento": "Rivera", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "art-artigas", "nombre": "Artigas", "departamento": "Artigas", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "art-bella-union", "nombre": "Bella Unión", "departamento": "Artigas", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "sal-salto", "nombre": "Salto", "departamento": "Salto", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "sal-termas", "nombre": "Termas del Daymán", "departamento": "Salto", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "pay-paysandu", "nombre": "Paysandú", "departamento": "Paysandú", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "pay-guichon", "nombre": "Guichón", "departamento": "Paysandú", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "rng-fray-bentos", "nombre": "Fray Bentos", "departamento": "Río Negro", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "rng-young", "nombre": "Young", "departamento": "Río Negro", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "sor-mercedes", "nombre": "Mercedes", "departamento": "Soriano", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "sor-dolores", "nombre": "Dolores", "departamento": "Soriano", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "col-colonia", "nombre": "Colonia del Sacramento", "departamento": "Colonia", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "col-carmelo", "nombre": "Carmelo", "departamento": "Colonia", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "col-nueva-helvecia", "nombre": "Nueva Helvecia", "departamento": "Colonia", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "sjo-san-jose", "nombre": "San José de Mayo", "departamento": "San José", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "sjo-libertad", "nombre": "Libertad", "departamento": "San José", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "flo-trinidad", "nombre": "Trinidad", "departamento": "Flores", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "fda-florida", "nombre": "Florida", "departamento": "Florida", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "fda-sarandi-grande", "nombre": "Sarandí Grande", "departamento": "Florida", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "dur-durazno", "nombre": "Durazno", "departamento": "Durazno", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "dur-sarandi-del-yi", "nombre": "Sarandí del Yí", "departamento": "Durazno", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "tac-tacuarembo", "nombre": "Tacuarembó", "departamento": "Tacuarembó", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "tac-paso-de-los-toros", "nombre": "Paso de los Toros", "departamento": "Tacuarembó", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-
-    { "id": "lav-minas", "nombre": "Minas", "departamento": "Lavalleja", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 },
-    { "id": "lav-jose-pedro-varela", "nombre": "José Pedro Varela", "departamento": "Lavalleja", "direccion": "[COMPLETAR]", "lat": 0, "lng": 0 }
+    {
+      "id": "mvd-aguada",
+      "nombre": "Aguada",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-atahualpa",
+      "nombre": "Atahualpa",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-barrio-reus",
+      "nombre": "Barrio Reus",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-bella-vista",
+      "nombre": "Bella Vista",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-belvedere",
+      "nombre": "Belvedere",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-brazo-oriental",
+      "nombre": "Brazo Oriental",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-buceo",
+      "nombre": "Buceo",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-carrasco",
+      "nombre": "Carrasco",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-centro",
+      "nombre": "Centro",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-cerro",
+      "nombre": "Cerro",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-cerro-norte",
+      "nombre": "Cerro Norte",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-ciudad-vieja",
+      "nombre": "Ciudad Vieja",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-colon",
+      "nombre": "Colón",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-cordon",
+      "nombre": "Cordón",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-la-blanqueada",
+      "nombre": "La Blanqueada",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-la-teja",
+      "nombre": "La Teja",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-lezica",
+      "nombre": "Lezica",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-malvin",
+      "nombre": "Malvín",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-maronas",
+      "nombre": "Maroñas",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-mercado-modelo",
+      "nombre": "Mercado Modelo",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-parque-rodo",
+      "nombre": "Parque Rodó",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-paso-de-la-arena",
+      "nombre": "Paso de la Arena",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-penarol",
+      "nombre": "Peñarol",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-piedras-blancas",
+      "nombre": "Piedras Blancas",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-pocitos",
+      "nombre": "Pocitos",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-pocitos-nuevo",
+      "nombre": "Pocitos Nuevo",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-punta-de-rieles",
+      "nombre": "Punta de Rieles",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-sayago-ariel",
+      "nombre": "Sayago Ariel",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-sayago-millan",
+      "nombre": "Sayago Millán",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-tres-cruces",
+      "nombre": "Tres Cruces",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-union",
+      "nombre": "Unión",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-union-paladino",
+      "nombre": "Unión Paladino",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mvd-union-comercio",
+      "nombre": "Unión Comercio",
+      "departamento": "Montevideo",
+      "ambiente": "ciudad",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-atlantida",
+      "nombre": "Atlántida",
+      "departamento": "Canelones",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-canelones",
+      "nombre": "Canelones",
+      "departamento": "Canelones",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-el-pinar",
+      "nombre": "El Pinar",
+      "departamento": "Canelones",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-la-paz",
+      "nombre": "La Paz",
+      "departamento": "Canelones",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-lagomar",
+      "nombre": "Lagomar",
+      "departamento": "Canelones",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-las-piedras-centro",
+      "nombre": "Las Piedras Centro",
+      "departamento": "Canelones",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-las-piedras-pouey",
+      "nombre": "Las Piedras Pouey",
+      "departamento": "Canelones",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-pando",
+      "nombre": "Pando",
+      "departamento": "Canelones",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-parque-del-plata",
+      "nombre": "Parque del Plata",
+      "departamento": "Canelones",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-paso-carrasco",
+      "nombre": "Paso Carrasco",
+      "departamento": "Canelones",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-pinamar",
+      "nombre": "Pinamar",
+      "departamento": "Canelones",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-progreso",
+      "nombre": "Progreso",
+      "departamento": "Canelones",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-salinas",
+      "nombre": "Salinas",
+      "departamento": "Canelones",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-san-jacinto",
+      "nombre": "San Jacinto",
+      "departamento": "Canelones",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-san-ramon",
+      "nombre": "San Ramón",
+      "departamento": "Canelones",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-santa-lucia",
+      "nombre": "Santa Lucía",
+      "departamento": "Canelones",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-sauce",
+      "nombre": "Sauce",
+      "departamento": "Canelones",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-shangrila",
+      "nombre": "Shangrilá",
+      "departamento": "Canelones",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-solymar",
+      "nombre": "Solymar",
+      "departamento": "Canelones",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-tala",
+      "nombre": "Tala",
+      "departamento": "Canelones",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-toledo",
+      "nombre": "Toledo",
+      "departamento": "Canelones",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-barros-blancos",
+      "nombre": "Barros Blancos",
+      "departamento": "Canelones",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-joaquin-suarez",
+      "nombre": "Joaquín Suárez",
+      "departamento": "Canelones",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "can-villa-aeroparque",
+      "nombre": "Villa Aeroparque",
+      "departamento": "Canelones",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "art-artigas",
+      "nombre": "Artigas",
+      "departamento": "Artigas",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "cel-melo",
+      "nombre": "Melo",
+      "departamento": "Cerro Largo",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "cel-rio-branco",
+      "nombre": "Río Branco",
+      "departamento": "Cerro Largo",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "col-carmelo",
+      "nombre": "Carmelo",
+      "departamento": "Colonia",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "col-colonia-saravia",
+      "nombre": "Colonia Saravia",
+      "departamento": "Colonia",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "col-colonia-roosevelt",
+      "nombre": "Colonia Roosevelt",
+      "departamento": "Colonia",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "col-colonia-centro",
+      "nombre": "Colonia Centro",
+      "departamento": "Colonia",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "col-juan-lacaze",
+      "nombre": "Juan Lacaze",
+      "departamento": "Colonia",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "col-nueva-helvecia",
+      "nombre": "Nueva Helvecia",
+      "departamento": "Colonia",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "col-nueva-palmira",
+      "nombre": "Nueva Palmira",
+      "departamento": "Colonia",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "col-rosario",
+      "nombre": "Rosario",
+      "departamento": "Colonia",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "dur-durazno",
+      "nombre": "Durazno",
+      "departamento": "Durazno",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "fls-trinidad",
+      "nombre": "Trinidad",
+      "departamento": "Flores",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "flo-florida",
+      "nombre": "Florida",
+      "departamento": "Florida",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "lav-minas",
+      "nombre": "Minas",
+      "departamento": "Lavalleja",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mal-maldonado-centro",
+      "nombre": "Maldonado Centro",
+      "departamento": "Maldonado",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mal-maldonado-viana",
+      "nombre": "Maldonado Viana",
+      "departamento": "Maldonado",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mal-maldonado-batlle",
+      "nombre": "Maldonado Batlle",
+      "departamento": "Maldonado",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mal-piriapolis",
+      "nombre": "Piriápolis",
+      "departamento": "Maldonado",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mal-punta-del-este",
+      "nombre": "Punta del Este",
+      "departamento": "Maldonado",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "mal-san-carlos",
+      "nombre": "San Carlos",
+      "departamento": "Maldonado",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "pay-paysandu-herrera",
+      "nombre": "Paysandú Herrera",
+      "departamento": "Paysandú",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "pay-paysandu-espana",
+      "nombre": "Paysandú España",
+      "departamento": "Paysandú",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "rng-fray-bentos",
+      "nombre": "Fray Bentos",
+      "departamento": "Río Negro",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "riv-rivera",
+      "nombre": "Rivera",
+      "departamento": "Rivera",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "roc-rocha",
+      "nombre": "Rocha",
+      "departamento": "Rocha",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "roc-chuy",
+      "nombre": "Chuy",
+      "departamento": "Rocha",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "roc-barra-del-chuy",
+      "nombre": "Barra del Chuy",
+      "departamento": "Rocha",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "roc-punta-del-diablo",
+      "nombre": "Punta del Diablo",
+      "departamento": "Rocha",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "sal-salto-centro",
+      "nombre": "Salto Centro",
+      "departamento": "Salto",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "sal-salto-blandengues",
+      "nombre": "Salto Blandengues",
+      "departamento": "Salto",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "sjo-san-jose-de-mayo",
+      "nombre": "San José de Mayo",
+      "departamento": "San José",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "sjo-playa-pascual",
+      "nombre": "Playa Pascual",
+      "departamento": "San José",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "sjo-ciudad-del-plata",
+      "nombre": "Ciudad del Plata",
+      "departamento": "San José",
+      "ambiente": "playa",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "sjo-libertad",
+      "nombre": "Libertad",
+      "departamento": "San José",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "sor-mercedes",
+      "nombre": "Mercedes",
+      "departamento": "Soriano",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "sor-dolores",
+      "nombre": "Dolores",
+      "departamento": "Soriano",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "sor-cardona",
+      "nombre": "Cardona",
+      "departamento": "Soriano",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "tac-tacuarembo",
+      "nombre": "Tacuarembó",
+      "departamento": "Tacuarembó",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "tac-paso-de-los-toros",
+      "nombre": "Paso de los Toros",
+      "departamento": "Tacuarembó",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    },
+    {
+      "id": "tyt-treinta-y-tres",
+      "nombre": "Treinta y Tres",
+      "departamento": "Treinta y Tres",
+      "ambiente": "campo",
+      "direccion": "[COMPLETAR]",
+      "lat": 0,
+      "lng": 0
+    }
   ]
 }

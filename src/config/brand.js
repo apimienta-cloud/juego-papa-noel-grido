@@ -46,6 +46,30 @@ export function estilo(tamano, color = COLOR.blanco, opciones = {}) {
     fontSize: `${tamano}px`,
     fontStyle: FUENTE.bold,
     color,
+    /**
+     * Sombra suave bajo todo el texto.
+     *
+     * El juego se dibujó sobre una noche y casi toda la tipografía es
+     * blanca. Al pasar a verano de día, ese blanco quedó sobre cielo
+     * celeste y edificios claros: legible en el monitor del que lo hizo,
+     * ilegible en un celular al sol, que es donde se va a jugar.
+     *
+     * La sombra se pone acá y no escena por escena porque `estilo()` es
+     * la única puerta por la que pasa todo el texto del juego: así no
+     * queda un cartel sin arreglar en una pantalla que nadie miró.
+     *
+     * No se usa `stroke`, que engorda la letra y le come la redondez a
+     * la Gotham Rounded; una sombra despegada un píxel alcanza para
+     * separar el blanco del fondo sin tocar la forma.
+     */
+    shadow: {
+      offsetX: 0,
+      offsetY: 2,
+      color: '#0b2b3d',
+      blur: 6,
+      stroke: true,
+      fill: true,
+    },
     ...opciones,
   };
 }

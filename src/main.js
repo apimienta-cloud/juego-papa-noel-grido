@@ -18,7 +18,6 @@ import Practica from './scenes/Practica.js';
 import Records from './scenes/Records.js';
 import Opciones from './scenes/Opciones.js';
 import Cupon from './scenes/Cupon.js';
-import Ranking from './scenes/Ranking.js';
 import Alias from './scenes/Alias.js';
 import Legales from './scenes/Legales.js';
 
@@ -84,7 +83,6 @@ const config = {
     Records,
     Opciones,
     Cupon,
-    Ranking,
     Alias,
     Legales,
   ],

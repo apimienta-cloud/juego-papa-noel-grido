@@ -8,6 +8,44 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 
 ---
 
+## Rediseño del 10/12/2026
+
+Grido pidió un cambio de fondo, no un ajuste. Lo que cambió:
+
+- **Ya no es Papá Noel**: es un repartidor de Grido, de azul y con gorra de
+  visera azul con el logo. **El personaje sigue siendo el render viejo**: los
+  cuatro sprites (`pn-vuelo`, `pn-choque`, `pn-festejo`, `pn-hot`) son arte, no
+  código, y hace falta que diseño los rehaga.
+- **Verano, de día.** Se fue la noche: cielo celeste, sol, nubes blancas. Las
+  texturas viejas (`tex-lejania`, `tex-costa`, `tex-suelo`) quedaron sin uso;
+  las nuevas son `tex-<capa>-<ambiente>`.
+- **El helado cae solo.** No hay más botón de tirar ni mitad derecha de la
+  pantalla: el repartidor suelta el helado al pasar por el local y el jugador
+  sólo esquiva. Lo que sí decide es la altura — volar bajo entrega perfecto,
+  y abajo es donde están los obstáculos de piso.
+- **Chocar no mata**: aturde 2,5 s, y en esos segundos no se reparte, así que
+  los locales que pasan se pierden. Por eso la barra de calor dejó de matar y
+  ahora sólo frena.
+- **Una partida es la vuelta al país**: 15 minutos y las 98 sucursales reales,
+  en tres ambientaciones seguidas — ciudad (Montevideo), campo (interior) y
+  playa (los locales de la costa). El ambiente de cada local está en
+  `src/data/sucursales.json` y Grido lo puede cambiar sin tocar código.
+- **Se fue el ranking** y con él `src/scenes/Ranking.js`. El cupón ya no se
+  desbloquea por puntaje sino por **25 sucursales abastecidas** (`CUPON.sucursales`).
+- Misiones, récords, medallas, mochilas y práctica quedan.
+
+### Lo que todavía es de Navidad
+
+Esto no estaba en el pedido, pero quedó incoherente con el verano y hay que
+decidirlo con Grido:
+
+- Las **8 transformaciones** son el trineo, Rudolph, el duende, el cascanueces
+  y la bola de nieve (`src/config/vehiculos.js`, `texVehiculos` en `Boot.js`).
+- El **árbol de Navidad** del suelo (`public/assets/arbol.webp`), la
+  **guirnalda** y el título **"Estas Fiestas"** (`titulo-fiestas.webp`).
+- Las **cajas de regalo** que dan las transformaciones.
+- Los **fuegos artificiales**, que de día no se ven.
+
 ## Estado: ajustes pedidos por Grido (diciembre)
 
 **Listo**

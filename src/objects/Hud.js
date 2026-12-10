@@ -46,9 +46,18 @@ export default class Hud {
       .setOrigin(0, 0)
       .setAlpha(0.65);
 
+    // --- reloj de la vuelta ---
+    //
+    // La partida dura quince minutos y eso hay que verlo: sin reloj, el
+    // jugador no sabe si le quedan dos minutos o diez, y no puede decidir
+    // si vale la pena arriesgarse a volar bajo.
+    this.reloj = scene.add
+      .text(w / 2, 26, '15:00', estilo(26, COLOR.blanco))
+      .setOrigin(0.5, 0);
+
     // --- combo ---
     this.combo = scene.add
-      .text(w / 2, 44, '', estilo(38, COLOR.dorado))
+      .text(w / 2, 66, '', estilo(34, COLOR.dorado))
       .setOrigin(0.5)
       .setAlpha(0);
 
@@ -60,6 +69,9 @@ export default class Hud {
     this.conos = scene.add
       .text(w - 24, 20, String(CONOS.inicial), estilo(40))
       .setOrigin(1, 0);
+    // `setDisplaySize` deja una escala distinta de 1: el pulso la
+    // multiplica, así que hay que guardarla para volver a ella.
+    this.escalaIcono = this.iconoCono.scaleX;
 
     // --- barra de calor ---
     const barraX = 24;
@@ -86,6 +98,7 @@ export default class Hud {
       velo,
       this.puntaje,
       etiquetaPuntos,
+      this.reloj,
       this.combo,
       this.iconoCono,
       this.conos,
@@ -95,7 +108,6 @@ export default class Hud {
     ]);
 
     this.crearBotonPausa(w, alPausar);
-    this.crearBotonTirar(w, h);
     this.crearLetrasGrido();
     this.crearPanelDepartamento(w);
     this.crearCartelDepartamento(w, h);
@@ -285,32 +297,22 @@ export default class Hud {
     this.contenedor.add([aro, barra(-6), barra(6), zona]);
   }
 
-  crearBotonTirar(w, h) {
-    const x = w - 104;
-    const y = h - 118;
-
-    this.botonAro = this.scene.add
-      .circle(x, y, 58, 0xffffff, 0.14)
-      .setStrokeStyle(3, HEX.blanco, 0.5)
-      .setDepth(100);
-
-    this.botonCono = this.scene.add
-      .image(x, y, 'conservadora')
-      .setDisplaySize(54, 62)
-      .setDepth(101);
-
-    this.botonX = x;
-    this.botonY = y;
-  }
-
-  /** Feedback táctil del botón al disparar. */
+  /**
+   * Pulso al soltar un helado.
+   *
+   * Antes esto sacudía el botón de tirar. Ese botón se fue con el tiro
+   * manual: dejarlo dibujado abajo a la derecha sería invitar al jugador
+   * a apretar algo que no hace nada. Ahora pulsa el stock de arriba, que
+   * es donde se ve bajar el número.
+   */
   pulsarBoton() {
+    this.scene.tweens.killTweensOf(this.iconoCono);
+    this.iconoCono.setScale(this.escalaIcono * 1.22);
     this.scene.tweens.add({
-      targets: [this.botonAro, this.botonCono],
-      scale: 0.86,
-      duration: 70,
-      yoyo: true,
-      ease: 'Quad.easeOut',
+      targets: this.iconoCono,
+      scale: this.escalaIcono,
+      duration: 180,
+      ease: 'Back.easeOut',
     });
   }
 
@@ -406,6 +408,39 @@ export default class Hud {
       .setDepth(102);
   }
 
+  /**
+   * Cartel al cruzar de ambientación.
+   *
+   * Sale más grande y más lento que el del departamento: cambiar de
+   * ciudad a campo es el hito del recorrido, y el jugador tiene que
+   * registrar que pasó algo aunque esté esquivando.
+   *
+   * @param {'ciudad'|'campo'|'playa'} amb
+   */
+  anunciarAmbiente(amb) {
+    const texto = T.hudAmbiente[amb];
+    if (!texto) return;
+
+    this.cartel.setText(texto);
+    this.cartel.setScale(0.7);
+    this.scene.tweens.killTweensOf(this.cartel);
+    this.scene.tweens.add({
+      targets: this.cartel,
+      alpha: 1,
+      scale: 1.25,
+      duration: 420,
+      ease: 'Back.easeOut',
+      onComplete: () => {
+        this.scene.tweens.add({
+          targets: this.cartel,
+          alpha: 0,
+          duration: 520,
+          delay: 1100,
+        });
+      },
+    });
+  }
+
   /** @param {string} nombre */
   anunciarDepartamento(nombre) {
     this.cartel.setText(T.hudDepartamento(nombre));
@@ -436,8 +471,7 @@ export default class Hud {
     this.conos.setText(String(valor));
     const sinStock = valor === 0;
     this.conos.setColor(sinStock ? COLOR.rojo : COLOR.blanco);
-    this.botonAro.setAlpha(sinStock ? 0.35 : 1);
-    this.botonCono.setAlpha(sinStock ? 0.35 : 1);
+    this.iconoCono.setAlpha(sinStock ? 0.35 : 1);
   }
 
   setCombo(valor) {
@@ -515,6 +549,60 @@ export default class Hud {
    * @param {string} texto
    * @param {string} color
    */
+  /**
+   * Reloj de la vuelta, en minutos y segundos restantes.
+   *
+   * Último minuto en rojo y latiendo: es cuando conviene dejar de
+   * arriesgar y asegurar los locales que quedan.
+   *
+   * @param {number} restante segundos
+   */
+  setReloj(restante) {
+    const seg = Math.max(0, Math.ceil(restante));
+    const mm = Math.floor(seg / 60);
+    const ss = String(seg % 60).padStart(2, '0');
+    this.reloj.setText(`${mm}:${ss}`);
+
+    const apurado = seg <= 60;
+    this.reloj.setColor(apurado ? COLOR.rojo : COLOR.blanco);
+    if (apurado === this.relojApurado) return;
+    this.relojApurado = apurado;
+
+    this.scene.tweens.killTweensOf(this.reloj);
+    this.reloj.setScale(1);
+    if (!apurado) return;
+    this.scene.tweens.add({
+      targets: this.reloj,
+      scale: 1.12,
+      duration: 500,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+  }
+
+  /**
+   * Aturdido tras un golpe: el repartidor no suelta helado.
+   *
+   * Se avisa en el stock de conservadoras, que es donde el jugador ya
+   * mira para saber si puede repartir, y no con un cartel nuevo.
+   *
+   * @param {boolean} activo
+   */
+  setAturdido(activo) {
+    this.iconoCono.setAlpha(activo ? 0.3 : 1);
+    this.conos.setAlpha(activo ? 0.3 : 1);
+    this.scene.tweens.killTweensOf(this.iconoCono);
+    if (!activo) return;
+    this.scene.tweens.add({
+      targets: this.iconoCono,
+      alpha: 0.75,
+      duration: 180,
+      yoyo: true,
+      repeat: -1,
+    });
+  }
+
   flotante(x, y, texto, color = COLOR.blanco) {
     const t = this.scene.add
       .text(x, y, texto, estilo(30, color, {

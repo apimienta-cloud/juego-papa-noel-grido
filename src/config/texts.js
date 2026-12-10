@@ -23,7 +23,13 @@ export const T = {
   // --- menú ---
   menuJugar: 'JUGAR',
   menuComoSeJuega: 'Cómo se juega',
+  /** Queda definido porque lo usan textos viejos, pero ya no hay pantalla. */
   menuRanking: 'Ranking',
+  menuRecords: 'Récords',
+  finPerdidas: (n) =>
+    n === 1
+      ? 'Se te pasó 1 sucursal sin abastecer'
+      : `Se te pasaron ${n} sucursales sin abastecer`,
   menuSonido: 'Sonido',
   menuBajada: 'Abastecé las heladerías Grido\nen los 19 departamentos',
   menuSkins: 'Mochilas',
@@ -35,25 +41,32 @@ export const T = {
   tutTitulo: 'Cómo se juega',
   tutVolar: 'Mantené apretado\npara subir',
   tutSoltar: 'Soltá para bajar',
-  tutTirar: 'Tocá acá para tirar\nla conservadora',
-  tutDerretido: 'Ojo con el calor:\ncada entrega lo baja',
+  tutTirar: 'El helado cae solo\nal pasar por el local',
+  tutDerretido: 'Volá bajo sobre el local\ny la entrega sale perfecta',
   tutEmpezar: '¡Dale!',
   tutSaltear: 'Saltear',
   tutPaso: (n, total) => `${n} de ${total}`,
   tutSiguiente: 'Siguiente',
-  tutIzquierda: 'Mitad izquierda',
-  tutDerecha: 'Mitad derecha',
-  tutDesktop: 'En computadora: espacio para volar, Enter para tirar',
+  tutIzquierda: 'Tocá donde quieras',
+  tutDerecha: 'Sólo esquivá',
+  tutDesktop: 'En computadora: espacio o flecha arriba para volar',
 
   // --- HUD ---
   hudPuntos: 'PUNTOS',
   hudConos: 'CONSERVADORAS',
   hudCalor: 'CALOR',
   hudCombo: (x) => `x${x}`,
-  hudDepartamento: (nombre) => `Volando sobre ${nombre}`,
-  /** Avance del recorrido: 01/19. Con cero adelante, que ocupa siempre lo mismo. */
+  hudDepartamento: (nombre) => `Repartiendo en ${nombre}`,
+  /** Avance de la vuelta: 07/98 locales abastecidos. */
   hudAvance: (n, total) => `${String(n).padStart(2, '0')}/${total}`,
   hudCuota: (hechas, cuota) => `${hechas}/${cuota}`,
+  /** Cartel al cruzar de ambientación. */
+  hudAmbiente: {
+    ciudad: 'La ciudad',
+    campo: 'El campo',
+    playa: 'La costa',
+  },
+  golpe: '¡Se te cayó la carga!',
   deptoCompleto: (nombre) => `¡${nombre} abastecido!`,
   deptoProximo: (nombre) => `Próximo destino: ${nombre}`,
 
@@ -155,9 +168,13 @@ ${depto}`,
   opcNo: 'No',
 
   // --- fin de partida ---
-  finChoque: 'Te estrellaste',
-  finDerretido: 'Se te derritió todo',
-  finAmanecer: '¡Amaneció!',
+  /** Los dos finales. Ninguno es perder: uno es terminarlo. */
+  finVuelta: '¡Diste la vuelta al país!',
+  finTiempo: 'Se terminó el día',
+  /** Quedan por compatibilidad con partidas viejas guardadas. */
+  finChoque: 'Se terminó el día',
+  finDerretido: 'Se terminó el día',
+  finAmanecer: 'Se terminó el día',
   finPuntaje: 'Puntaje',
   finRecord: 'Tu récord',
   finRecordNuevo: '¡Récord nuevo!',
@@ -215,7 +232,10 @@ ${depto}`,
 
   // --- cupón ---
   cuponGanaste: '¡Ganaste un 10% en Grido!',
-  cuponFalta: (puntos) => `Te faltan ${puntos} puntos para el 10% de descuento`,
+  cuponFalta: (locales) =>
+    locales === 1
+      ? 'Te falta una sucursal para el 10% de descuento'
+      : `Te faltan ${locales} sucursales para el 10% de descuento`,
   cuponQuiero: 'QUIERO MI CUPÓN',
   cuponVerMio: 'Ver mi cupón',
 

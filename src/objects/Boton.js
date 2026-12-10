@@ -73,8 +73,41 @@ export function botonTexto(scene, x, y, texto, alTocar, tamano = 22) {
     .setPadding(18, 14, 18, 14)
     .setInteractive({ useHandCursor: true });
 
+  /*
+   * Pastilla oscura detrás.
+   *
+   * Estos botones son texto pelado sobre el fondo, y el fondo pasó de ser
+   * una noche a ser una tarde de verano con edificios claros. La fila de
+   * abajo del menú caía justo sobre la rambla y dejaba de leerse. La
+   * pastilla va acá, en el componente, y no retocando cada pantalla: son
+   * los mismos botones en el menú, en el fin de partida y en las
+   * misiones, y uno solo sin arreglar es uno que nadie encuentra.
+   */
+  const fondo = scene.add
+    .rectangle(x, y, t.width, t.height, 0x0b2b3d, 0.42)
+    .setOrigin(0.5)
+    .setDepth(t.depth - 1);
+  fondo.setStrokeStyle(1, 0xffffff, 0.18);
+  // El radio se simula con una escala leve: `rectangle` no tiene esquinas
+  // redondeadas y un `Graphics` por botón sería un objeto más por cuadro.
+  fondo.setSize(t.width - 6, t.height - 8);
+
   t.on('pointerup', alTocar);
-  t.on('pointerover', () => t.setColor(COLOR.dorado));
-  t.on('pointerout', () => t.setColor(COLOR.blanco));
+  t.on('pointerover', () => {
+    t.setColor(COLOR.dorado);
+    fondo.setFillStyle(0x0b2b3d, 0.6);
+  });
+  t.on('pointerout', () => {
+    t.setColor(COLOR.blanco);
+    fondo.setFillStyle(0x0b2b3d, 0.42);
+  });
+
+  // Para que `setDepth` desde fuera mueva los dos juntos.
+  const setDepthOriginal = t.setDepth.bind(t);
+  t.setDepth = (d) => {
+    fondo.setDepth(d - 1);
+    return setDepthOriginal(d);
+  };
+
   return t;
 }

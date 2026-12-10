@@ -55,10 +55,24 @@ export const VUELO = {
 export const SCROLL = {
   inicial: 320, // px/s al segundo 0
   final: 560, // px/s al segundo `rampaSegundos`
-  rampaSegundos: 90,
+  /**
+   * La partida pasó de 90 s a 15 minutos, así que la rampa se estira.
+   * Llegar a la velocidad final a los 90 s y mantenerla trece minutos y
+   * medio sería agotador; en cinco minutos la dificultad termina de subir
+   * y el resto del recorrido se juega al tope, que es donde el jugador ya
+   * tiene el control aprendido.
+   */
+  rampaSegundos: 300,
 };
 
-/** Barra de calor / derretido. Es el reloj real de la partida. */
+/**
+ * Barra de calor / derretido.
+ *
+ * Ya **no** es el reloj de la partida ni mata: el reloj ahora es explícito
+ * (quince minutos) y un golpe cuesta tiempo, no la partida. Lo que hace el
+ * calor es frenar — al tope el repartidor se arrastra y pasa por menos
+ * locales — y lo sube chocar, no el paso del tiempo solo.
+ */
 export const CALOR = {
   max: 100,
   inicial: 12,
@@ -71,15 +85,23 @@ export const CALOR = {
    * un par de entregas. Al que ya sabe jugar casi no lo afecta, porque
    * para el segundo 40 la rampa ya alcanzó al valor viejo.
    */
-  subidaInicial: 2.4,
-  /** …y cuánto al final de la rampa. Subirlo acorta las partidas. */
-  subidaFinal: 6.0,
-  rampaSegundos: 90,
-  /** Cuánto baja cada entrega. Subirlo alarga las partidas. */
+  subidaInicial: 0.8,
+  /** …y cuánto al final de la rampa. */
+  subidaFinal: 1.6,
+  rampaSegundos: 300,
+  /** Cuánto baja cada entrega. Subirlo hace la barra más perdonadora. */
   bajaPerfecta: 16,
   bajaBuena: 12,
   /** A partir de acá la barra parpadea y avisa. */
   umbralAviso: 75,
+  /**
+   * Cuánto frena el repartidor con la barra llena, de 0 a 1.
+   *
+   * 0,62 es la penalización más dura que el balance tolera: a esa
+   * velocidad se pierde alrededor de un local cada tres, que duele sin
+   * dejar la vuelta inalcanzable.
+   */
+  frenoAlTope: 0.62,
 };
 
 /** Stock de conos. */
@@ -116,6 +138,14 @@ export const LANZAMIENTO = {
  * ser apenas bueno y el juego se endurecía sin que nadie lo pidiera.
  */
 export const ENTREGA = {
+  /**
+   * Cuánto se puede abrir el helado al caer desde lo más alto, en píxeles.
+   *
+   * Ahora que cae solo, la altura es lo único que decide si la entrega
+   * sale perfecta o apenas buena. 46 px es un poco menos que `radioBuena`:
+   * desde arriba del todo la entrega nunca se pierde, pero tampoco clava.
+   */
+  dispersionMaxima: 46,
   /** Mitad del ancho de la zona perfecta (la ranura del buzón). */
   radioPerfecta: 51,
   /** Mitad del ancho de la zona buena (el resto del local). */
@@ -156,8 +186,16 @@ export const PUNTOS = {
 
 /** Aparición de cosas en el mundo. Los valores son segundos entre spawns. */
 export const SPAWN = {
-  sucursalInicial: 3.2,
-  sucursalFinal: 4.6, // se espacian: cuesta más llegar a ellas
+  /**
+   * Segundos entre sucursales.
+   *
+   * La cuenta manda: son 98 locales y quince minutos, o sea 9,2 s de
+   * presupuesto por local. Con 8,2–9,2 la vuelta completa se cierra cerca
+   * del minuto 14, y el minuto que sobra es el colchón para los tramos en
+   * los que el jugador choca y se queda aturdido.
+   */
+  sucursalInicial: 8.2,
+  sucursalFinal: 9.2,
   pickupConos: 7.5,
   conitoDorado: 1.8,
   /**
@@ -167,7 +205,7 @@ export const SPAWN = {
    * entera. Si salieran seguido serían un coleccionable más.
    */
   letraGrido: 9,
-  rampaSegundos: 90,
+  rampaSegundos: 300,
 };
 
 /**
@@ -207,28 +245,46 @@ export const ESPACIO = {
 /**
  * Recorrido por departamentos.
  *
- * Grido pidió en el punto 8 una cuota de sucursales por departamento y un
- * contador tipo 3/5. La cuota es de equilibrio de juego, no la cantidad
- * real: Montevideo tiene seis locales cargados y Flores uno, y si cada
- * departamento mandara los suyos el recorrido sería Montevideo durante
- * medio minuto. Se manda `cuota`, o todos los que haya si son menos.
- *
- * Con 3 y una sucursal cada 3,2–4,6 s, un departamento dura entre 10 y 14
- * segundos: entran siete u ocho en una partida de 90 s. Que no entren los
- * 19 es a propósito — el mapa se completa entre varias partidas, que es
- * lo que hace volver.
+ * Ya no hay cuota: una partida es la vuelta entera al país y manda **todos**
+ * los locales de cada departamento, que es lo que pidió Grido. Un
+ * departamento se da por abastecido cuando se repartió en todos sus locales
+ * de ese tramo, y eso es lo que pinta el mapa de la colección.
  */
 export const DEPARTAMENTO = {
-  cuota: 3,
   /** Puntos por abastecer todas las sucursales de un departamento. */
   bonus: 250,
 };
 
-/** Duración máxima de la partida: a los 90 s amanece. */
+/**
+ * Duración de la partida: la vuelta al país dura quince minutos.
+ *
+ * `duracionMaxima` es el techo, no el objetivo: una vuelta limpia cierra
+ * las 98 sucursales cerca del minuto 14 y la partida termina ahí, con el
+ * final de recorrido completo. El techo existe para el que choca mucho y
+ * se queda sin locales por repartir.
+ */
 export const PARTIDA = {
-  duracionMaxima: 90, // segundos
-  /** Desde este segundo el cielo empieza a aclarar. */
-  amanecerDesde: 78,
+  duracionMaxima: 900, // 15 minutos
+  /** Desde este segundo el reloj del HUD avisa que se termina. */
+  avisoFinal: 840,
+};
+
+/**
+ * Qué cuesta un golpe.
+ *
+ * El juego dejó de matar: chocar no termina la partida, aturde. Durante
+ * esos segundos el repartidor no suelta helado, así que los locales que
+ * pasan en el medio quedan sin abastecer. Es el único costo, y es el
+ * correcto: en una partida de quince minutos, perder todo por un error a
+ * los catorce sería el mejor motivo para no volver a jugar.
+ */
+export const CHOQUE = {
+  /** Segundos sin poder repartir después de un golpe. */
+  aturdido: 2.5,
+  /** Cuánto sube la barra de calor cada golpe. */
+  calor: 14,
+  /** Invulnerabilidad al recuperarse, para no encadenar dos golpes. */
+  gracia: 1.4,
 };
 
 /** Hitboxes: siempre más chicas que el sprite, para que se sienta justo. */
@@ -269,8 +325,15 @@ export const FUEGOS = {
 
 /** Cupón de 10%. El código lo genera el backend, nunca el frontend. */
 export const CUPON = {
-  /** Puntaje mínimo para desbloquearlo. Alcanzable en 1 a 3 partidas. */
-  umbral: 3000,
+  /**
+   * Sucursales abastecidas para desbloquearlo.
+   *
+   * 25 de 98 son unos cuatro minutos de juego: el cupón queda al alcance
+   * de casi cualquiera que se siente a jugar en serio una vez, que es lo
+   * que lleva gente a las heladerías. Completar las 98 es el desafío de
+   * quien quiere terminarlo, no el peaje para el descuento.
+   */
+  sucursales: 25,
 
   /**
    * Hasta cuándo vale, en ISO. **Tiene que coincidir con `CONFIG.venceEl`

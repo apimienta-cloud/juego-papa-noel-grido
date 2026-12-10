@@ -2,8 +2,10 @@ import Phaser from 'phaser';
 
 import {
   CALOR,
+  CHOQUE,
   CONOS,
   DEPARTAMENTO,
+  ENTREGA,
   ESPACIO,
   FUEGOS,
   LANZAMIENTO,
@@ -125,7 +127,14 @@ export default class Game extends Phaser.Scene {
     this.perfectas = 0;
     this.terminada = false;
     this.pausado = false;
-    this.ultimoLanzamiento = -999;
+    /**
+     * Segundos que le quedan de aturdimiento tras un golpe. Mientras sea
+     * mayor que cero el repartidor no suelta helado: los locales que pasen
+     * en el medio quedan sin abastecer, y ése es todo el costo de chocar.
+     */
+    this.aturdido = 0;
+    /** Locales que pasaron sin recibir nada, para el resumen final. */
+    this.perdidas = 0;
     this.comboMax = 1;
     this.regalosAgarrados = 0;
     this.velocidadBase = SCROLL.inicial;
@@ -166,20 +175,26 @@ export default class Game extends Phaser.Scene {
     this.tRegalo = CADA_REGALO.inicial * 0.55; // el primero llega temprano
     this.tFuego = FUEGOS.desdeSegundo;
 
-    // --- recorrido por departamentos ---
+    // --- recorrido: la vuelta entera al país ---
     //
-    // Cada departamento manda una cuota de sucursales (punto 8) y recién
-    // cuando la última se fue de pantalla se pasa al siguiente.
+    // Un tramo es un par ambiente + departamento con todos sus locales, y
+    // los tramos vienen ordenados ciudad, campo y playa. La partida se
+    // termina cuando se acaban los tramos, no cuando se acaba un reloj.
     this.recorrido = armarRecorrido(Math.random, this.desde);
     this.indiceDepto = 0;
     this.indiceSucursal = 0;
     this.departamentosVisitados = new Set();
     /** Los que se abastecieron enteros: son los que pinta el mapa. */
     this.departamentosCompletos = new Set();
-    this.cuota = 0;
+    /** Ambiente que se está jugando ahora: decide el fondo. */
+    this.ambiente = this.recorrido[0]?.ambiente ?? 'ciudad';
     this.enviadasDepto = 0;
     this.entregasDepto = 0;
     this.vivasDepto = 0;
+    /** Cuántas sucursales tiene el tramo actual. */
+    this.delTramo = 0;
+    /** Total a repartir en la vuelta, para el contador del HUD. */
+    this.totalSucursales = this.recorrido.reduce((n, t) => n + t.sucursales.length, 0);
 
     this.construirFondo();
     this.construirMundo();
@@ -189,7 +204,7 @@ export default class Game extends Phaser.Scene {
     this.hud.setConos(this.conos);
     this.hud.setCalor(this.calor);
 
-    this.entrarAlDepartamento();
+    this.entrarAlTramo();
 
     // El audio ya quedó desbloqueado en el menú (hubo un toque para
     // llegar hasta acá), pero lo pedimos de nuevo por si se entró
@@ -253,45 +268,35 @@ export default class Game extends Phaser.Scene {
   construirFondo() {
     const { ancho, alto, suelo } = this;
 
-    // Cielo nocturno. Un degradé dibujado una vez; no se repinta nunca.
-    const cielo = this.add.graphics().setDepth(0);
-    cielo.fillGradientStyle(HEX.nocheProfunda, HEX.nocheProfunda, HEX.azul, HEX.azulClaro, 1);
-    cielo.fillRect(0, 0, ancho, alto);
+    // Cielo de verano, de día. Un degradé por ambiente, dibujado una vez
+    // cada vez que se cruza de ambientación.
+    this.cielo = this.add.graphics().setDepth(0);
+    this.pintarCielo('ciudad');
 
-    // Capa de amanecer, invisible hasta los últimos segundos de la partida.
-    this.amanecer = this.add.graphics().setDepth(1).setAlpha(0);
-    this.amanecer.fillGradientStyle(0x2a1a6e, 0x6a2f7a, 0xff8a4c, 0xffc46b, 1);
-    this.amanecer.fillRect(0, 0, ancho, alto);
+    // Sol, arriba a la derecha. No se mueve: está demasiado lejos.
+    this.sol = this.add.container(ancho * 0.78, VISTA.techo + 120).setDepth(1);
+    const halo = this.add.circle(0, 0, 96, 0xfff3c4, 0.22);
+    const disco = this.add.circle(0, 0, 54, 0xfff0ad, 1);
+    this.sol.add([halo, disco]);
+    this.tweens.add({
+      targets: halo,
+      scale: 1.14,
+      alpha: 0.3,
+      duration: 3200,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
 
-    // Estrellas con parallax lento.
-    this.estrellas = [];
-    for (let i = 0; i < 70; i++) {
-      const e = this.add
-        .image(Phaser.Math.Between(0, ancho), Phaser.Math.Between(20, suelo - 240), 'tex-estrella')
-        .setScale(Phaser.Math.FloatBetween(0.6, 1.6))
-        .setAlpha(Phaser.Math.FloatBetween(0.35, 1))
-        .setDepth(2);
-      this.estrellas.push(e);
-      // Titilan a destiempo: le da vida al cielo sin costar nada.
-      this.tweens.add({
-        targets: e,
-        alpha: 0.15,
-        duration: Phaser.Math.Between(900, 2400),
-        yoyo: true,
-        repeat: -1,
-        delay: Phaser.Math.Between(0, 2000),
-      });
-    }
-
-    // Capa 1 (sigue): nubes finas, lo más lento de todo.
+    // Capa 1 (sigue): nubes blancas, lo más lento de todo.
     this.nubesFondo = this.add
-      .tileSprite(0, 140, ancho, 200, 'tex-nubes')
+      .tileSprite(0, 140, ancho, 200, 'tex-nubes-dia')
       .setOrigin(0, 0)
       .setDepth(3);
 
     // Capa 2: cerros y mar. Casi plana de color a propósito.
     this.lejania = this.add
-      .tileSprite(0, suelo - 420, ancho, 280, 'tex-lejania')
+      .tileSprite(0, suelo - 420, ancho, 280, 'tex-lejania-ciudad')
       .setOrigin(0, 0)
       .setDepth(4)
       .setAlpha(0.95);
@@ -300,16 +305,16 @@ export default class Game extends Phaser.Scene {
     // cada departamento tiene el suyo y entran de a uno (ver spawnHito).
     this.hitos = [];
 
-    // Capa 4: la rambla. Edificios, palmeras y luces de Navidad.
+    // Capa 4: lo que pasa cerca. Cambia con la ambientación.
     this.costa = this.add
-      .tileSprite(0, suelo - 280, ancho, 300, 'tex-costa')
+      .tileSprite(0, suelo - 280, ancho, 300, 'tex-costa-ciudad')
       .setOrigin(0, 0)
       .setDepth(6)
       .setAlpha(0.92);
 
     // Suelo.
     this.piso = this.add
-      .tileSprite(0, suelo, ancho, 180, 'tex-suelo')
+      .tileSprite(0, suelo, ancho, 180, 'tex-suelo-ciudad')
       .setOrigin(0, 0)
       .setDepth(8);
 
@@ -381,24 +386,20 @@ export default class Game extends Phaser.Scene {
     // el segundo toque a veces se pierde.
     this.input.addPointer(2);
 
-    const esDerecha = (p) => p.x > this.scale.width * 0.5;
-
-    this.input.on('pointerdown', (p) => {
+    // Ya no hay mitad izquierda y mitad derecha: el helado cae solo y el
+    // único control es volar, así que toda la pantalla vuela. Partir el
+    // teléfono en dos cuando una mitad no hace nada es la clase de detalle
+    // que hace que el jugador crea que el juego no le responde.
+    this.input.on('pointerdown', () => {
       audio.desbloquear();
       if (this.pausado || this.terminada) return;
-      if (esDerecha(p)) {
-        this.tirarCono();
-      } else {
-        // `empujando` es el estado (lo usa el jetpack) y `pulsar` es el
-        // flanco (lo usan el salto y el impulso). Hacen falta los dos.
-        this.jugador.empujando = true;
-        this.jugador.pulsar();
-      }
+      // `empujando` es el estado (lo usa el jetpack) y `pulsar` es el
+      // flanco (lo usan el salto y el impulso). Hacen falta los dos.
+      this.jugador.empujando = true;
+      this.jugador.pulsar();
     });
 
-    this.input.on('pointerup', (p) => {
-      if (!esDerecha(p)) this.soltarSiNoQuedanDedos();
-    });
+    this.input.on('pointerup', () => this.soltarSiNoQuedanDedos());
 
     this.input.on('pointerupoutside', () => this.soltarSiNoQuedanDedos());
 
@@ -406,9 +407,6 @@ export default class Game extends Phaser.Scene {
     const teclas = this.input.keyboard;
     if (teclas) {
       this.teclaVolar = teclas.addKeys('SPACE,UP,W');
-      teclas.on('keydown-ENTER', () => this.tirarCono());
-      teclas.on('keydown-X', () => this.tirarCono());
-      teclas.on('keydown-DOWN', () => this.tirarCono());
       teclas.on('keydown-ESC', () => this.alternarPausa());
       teclas.on('keydown-P', () => this.alternarPausa());
     }
@@ -438,6 +436,8 @@ export default class Game extends Phaser.Scene {
       this.actualizarVehiculo(dt);
       this.actualizarDificultad();
       this.actualizarCalor(dt);
+      this.actualizarAturdimiento(dt);
+      this.hud.setReloj(PARTIDA.duracionMaxima - this.tiempo);
       this.spawnear(dt);
     }
 
@@ -445,10 +445,11 @@ export default class Game extends Phaser.Scene {
     this.moverMundo(dt);
     this.actualizarTeclado();
     this.jugador.actualizar(dt);
+    this.soltarAutomatico();
     this.resolverConos();
 
     if (!this.terminada && this.tiempo >= PARTIDA.duracionMaxima) {
-      this.terminar('amanecer');
+      this.terminar('tiempo');
     }
   }
 
@@ -495,16 +496,17 @@ export default class Game extends Phaser.Scene {
     // Es puro puntaje: pasás más sucursales por segundo.
     this.velocidad = this.velocidadBase * (this.vehiculo?.def.velocidad ?? 1);
 
-    // El cielo empieza a aclarar antes del final: avisa que se termina.
-    if (this.tiempo >= PARTIDA.amanecerDesde) {
-      const t = Phaser.Math.Clamp(
-        (this.tiempo - PARTIDA.amanecerDesde) /
-          (PARTIDA.duracionMaxima - PARTIDA.amanecerDesde),
-        0,
-        1,
-      );
-      this.amanecer.setAlpha(t * 0.85);
-    }
+    // Y el calor frena. Con la barra llena se pierde cerca de un local
+    // cada tres, que es el segundo costo de chocar mucho.
+    const derretido = this.calor / CALOR.max;
+    this.velocidad *= 1 - derretido * (1 - CALOR.frenoAlTope);
+  }
+
+  /** Descuenta el aturdimiento del último golpe. */
+  actualizarAturdimiento(dt) {
+    if (this.aturdido <= 0) return;
+    this.aturdido = Math.max(0, this.aturdido - dt);
+    if (this.aturdido === 0) this.hud.setAturdido(false);
   }
 
   actualizarCalor(dt) {
@@ -517,8 +519,6 @@ export default class Game extends Phaser.Scene {
     this.calor = Math.min(CALOR.max, this.calor + subida * dt);
     this.hud.setCalor(this.calor);
     this.jugador.setCalor(this.calor / CALOR.max);
-
-    if (this.calor >= CALOR.max) this.terminar('derretido');
   }
 
   actualizarTeclado() {
@@ -565,14 +565,6 @@ export default class Game extends Phaser.Scene {
         this.hitos.splice(i, 1);
       }
     }
-
-    for (const e of this.estrellas) {
-      e.x -= this.velocidad * 0.06 * dt;
-      if (e.x < -4) {
-        e.x = this.ancho + 4;
-        e.y = Phaser.Math.Between(20, this.suelo - 240);
-      }
-    }
   }
 
   moverMundo(dt) {
@@ -584,7 +576,7 @@ export default class Game extends Phaser.Scene {
       if (s.afuera()) {
         s.destroy();
         this.sucursales.splice(i, 1);
-        this.sacarSucursal();
+        this.sacarSucursal(s);
       }
     }
 
@@ -706,13 +698,13 @@ export default class Game extends Phaser.Scene {
   }
 
   /**
-   * Empieza el departamento en el que está parado el recorrido.
+   * Empieza el tramo en el que está parado el recorrido.
    *
-   * La cuota se topea con las sucursales que el departamento tenga
-   * cargadas: Flores tiene una sola y pedirle tres sería pedirle que
-   * repita el mismo local.
+   * Un tramo manda **todos** los locales de ese departamento en esa
+   * ambientación: ya no hay cuota, porque la partida es la vuelta entera.
+   * Si el tramo cambia de ambientación, además se cruza el fondo.
    */
-  entrarAlDepartamento() {
+  entrarAlTramo() {
     const tramo = this.recorrido[this.indiceDepto];
     if (!tramo) return;
 
@@ -720,16 +712,17 @@ export default class Game extends Phaser.Scene {
     this.enviadasDepto = 0;
     this.entregasDepto = 0;
     this.vivasDepto = 0;
-    this.cuota = Math.min(DEPARTAMENTO.cuota, tramo.sucursales.length);
+    this.delTramo = tramo.sucursales.length;
+
+    if (tramo.ambiente !== this.ambiente) {
+      this.ambiente = tramo.ambiente;
+      this.cambiarAmbiente(tramo.ambiente);
+    }
 
     this.departamentosVisitados.add(tramo.departamento);
     this.hud?.anunciarDepartamento(tramo.departamento);
-    this.hud?.setDepartamento(
-      tramo.departamento,
-      this.indiceDepto + 1,
-      this.recorrido.length,
-    );
-    this.hud?.setCuota(0, this.cuota);
+    this.hud?.setDepartamento(tramo.departamento, this.entregas, this.totalSucursales);
+    this.hud?.setCuota(0, this.delTramo);
   }
 
   /** Siguiente sucursal del departamento actual, o null si ya no quedan. */
@@ -750,20 +743,33 @@ export default class Game extends Phaser.Scene {
    * entrando a pantalla, y el contador se iría a 0/3 justo cuando el
    * jugador está por tirarle a una sucursal que sí contaba.
    */
-  sacarSucursal() {
+  /** @param {Branch} [sucursal] la que se fue, si se sabe cuál */
+  sacarSucursal(sucursal) {
+    if (sucursal && sucursal.estado === 'pendiente') this.perdidas += 1;
     this.vivasDepto = Math.max(0, this.vivasDepto - 1);
-    if (this.vivasDepto > 0 || this.enviadasDepto < this.cuota) return;
-    this.cerrarDepartamento();
+    if (this.vivasDepto > 0 || this.enviadasDepto < this.delTramo) return;
+    this.cerrarTramo();
   }
 
-  cerrarDepartamento() {
+  /**
+   * Se terminó un tramo.
+   *
+   * Si era el último del recorrido, la vuelta está completa y la partida
+   * termina ahí: no se reinicia el país. Es la diferencia entre terminar
+   * el juego y que el juego se te acabe.
+   */
+  cerrarTramo() {
     const tramo = this.recorrido[this.indiceDepto];
-    if (tramo && this.entregasDepto >= this.cuota) {
+    if (tramo && this.entregasDepto >= this.delTramo) {
       this.celebrarDepartamento(tramo.departamento);
     }
 
-    this.indiceDepto = (this.indiceDepto + 1) % this.recorrido.length;
-    this.entrarAlDepartamento();
+    this.indiceDepto += 1;
+    if (this.indiceDepto >= this.recorrido.length) {
+      this.terminar('vuelta');
+      return;
+    }
+    this.entrarAlTramo();
   }
 
   /** Departamento abastecido entero: es lo que pinta el mapa del final. */
@@ -782,12 +788,72 @@ export default class Game extends Phaser.Scene {
   }
 
   /**
+   * Pinta el cielo de la ambientación pedida.
+   *
+   * Tres cielos de verano, no uno: en la ciudad el horizonte está lavado
+   * por la bruma, en el campo el azul baja limpio hasta el pasto y en la
+   * playa el horizonte tira a turquesa. Es lo que hace que el cambio de
+   * escenario se note aunque el jugador esté mirando al repartidor.
+   *
+   * @param {'ciudad'|'campo'|'playa'} amb
+   */
+  pintarCielo(amb) {
+    const CIELOS = {
+      ciudad: [0x2f8ad4, 0x56a8e0, 0xa8d4ee, 0xd9ecf6],
+      campo: [0x1f7fd0, 0x4ea2e2, 0x9fd6f2, 0xe2f1dc],
+      playa: [0x1c86d8, 0x45a6e8, 0x8fdcee, 0xdff6f3],
+    };
+    const [a, b, c, d] = CIELOS[amb] ?? CIELOS.ciudad;
+    this.cielo.clear();
+    this.cielo.fillGradientStyle(a, b, c, d, 1);
+    this.cielo.fillRect(0, 0, this.ancho, this.alto);
+  }
+
+  /**
+   * Cruza de una ambientación a la siguiente.
+   *
+   * Las tres capas se funden a la vez con un velo blanco encima: cortar
+   * de un frame a otro se ve como un error de carga, y hacerlo capa por
+   * capa deja medio segundo con la ciudad arriba de la playa.
+   *
+   * @param {'ciudad'|'campo'|'playa'} amb
+   */
+  cambiarAmbiente(amb) {
+    const velo = this.add
+      .rectangle(0, 0, this.ancho, this.alto, 0xffffff, 0)
+      .setOrigin(0)
+      .setDepth(90);
+
+    this.hud?.anunciarAmbiente?.(amb);
+
+    this.tweens.add({
+      targets: velo,
+      alpha: 0.75,
+      duration: 420,
+      ease: 'Quad.easeIn',
+      onComplete: () => {
+        this.pintarCielo(amb);
+        this.lejania.setTexture(`tex-lejania-${amb}`);
+        this.costa.setTexture(`tex-costa-${amb}`);
+        this.piso.setTexture(`tex-suelo-${amb}`);
+        this.tweens.add({
+          targets: velo,
+          alpha: 0,
+          duration: 520,
+          ease: 'Quad.easeOut',
+          onComplete: () => velo.destroy(),
+        });
+      },
+    });
+  }
+
+  /**
    * @returns {boolean} si efectivamente salió una sucursal
    */
   spawnSucursal() {
-    // La cuota del departamento ya está mandada: se espera a que la
-    // última salga de pantalla, y de eso se encarga `sacarSucursal`.
-    if (this.enviadasDepto >= this.cuota) return false;
+    // El tramo ya mandó todos sus locales: se espera a que el último
+    // salga de pantalla, y de eso se encarga `sacarSucursal`.
+    if (this.enviadasDepto >= this.delTramo) return false;
 
     const datos = this.proximaSucursal();
     if (!datos) return false;
@@ -1083,27 +1149,69 @@ export default class Game extends Phaser.Scene {
   // Entregas
   // ======================================================================
 
-  tirarCono() {
+  /**
+   * El helado cae solo.
+   *
+   * Grido sacó el botón de tirar: el repartidor suelta el helado al pasar
+   * por arriba del local y el jugador sólo esquiva. Para que caiga donde
+   * tiene que caer hay que soltarlo **antes**, porque el cono conserva la
+   * inercia y el mundo se sigue moviendo mientras cae; acá se despeja ese
+   * adelanto en vez de adivinarlo.
+   *
+   * Lo que sí decide el jugador es la altura. Soltar desde abajo cae
+   * clavado; desde arriba el helado se abre y la entrega sale apenas
+   * buena. Como los obstáculos de piso están justamente abajo, volar bajo
+   * para entregar perfecto es la única apuesta del juego — y se hace con
+   * el mismo y único control que esquivar.
+   */
+  soltarAutomatico() {
     if (this.terminada || this.pausado || !this.jugador.vivo) return;
+    // Aturdido tras un golpe: no suelta nada y los locales se pierden.
+    if (this.aturdido > 0) return;
 
-    const ahora = this.time.now;
-    if (ahora - this.ultimoLanzamiento < LANZAMIENTO.cadencia) return;
+    const manoX = this.jugador.manoX();
+    const manoY = this.jugador.manoY();
+    const caida = this.suelo - 26 - manoY;
+    if (caida <= 0) return;
 
-    if (this.conos <= 0) {
-      this.hud.flotante(this.jugador.x, this.jugador.y - 90, T.sinConos, COLOR.rojo);
-      audio.sfx('sinConos');
-      return;
+    // Tiempo de caída con gravedad e impulso inicial hacia abajo.
+    const { gravedad: g, impulsoY: v0, impulsoX } = LANZAMIENTO;
+    const t = (-v0 + Math.sqrt(v0 * v0 + 2 * g * caida)) / g;
+    // Dónde tiene que estar el local para que el cono lo alcance.
+    const disparo = manoX + (impulsoX + this.velocidad) * t;
+
+    // Dispersión por altura, topeada para que nunca se escape de la zona
+    // buena: el helado cae solo, así que fallar del todo sería castigar
+    // al jugador por algo que no controla.
+    const banda = Math.max(1, this.suelo - VISTA.techo);
+    const alto = Phaser.Math.Clamp((this.suelo - manoY) / banda, 0, 1);
+    const error = alto * ENTREGA.dispersionMaxima * (Math.random() < 0.5 ? -1 : 1);
+
+    for (const sucursal of this.sucursales) {
+      if (sucursal.estado !== 'pendiente' || sucursal.soltada) continue;
+      if (sucursal.x > disparo) continue;
+
+      sucursal.soltada = true;
+
+      if (this.conos <= 0) {
+        this.hud.flotante(sucursal.x, sucursal.y - 272, T.sinConos, COLOR.rojo);
+        audio.sfx('sinConos');
+        continue;
+      }
+
+      this.conos -= 1;
+      this.hud.setConos(this.conos);
+      this.hud.pulsarBoton();
+
+      /** @type {Cone | null} */
+      const cono = this.conosGrupo.get(manoX, manoY);
+      if (cono) {
+        cono.lanzar(manoX, manoY);
+        // El adelanto ya está en el tiro; el error de altura lo corre.
+        cono.body.velocity.x += error / Math.max(t, 0.001);
+      }
+      audio.sfx('boton');
     }
-
-    this.ultimoLanzamiento = ahora;
-    this.conos -= 1;
-    this.hud.setConos(this.conos);
-    this.hud.pulsarBoton();
-
-    /** @type {Cone | null} */
-    const cono = this.conosGrupo.get(this.jugador.manoX(), this.jugador.manoY());
-    if (cono) cono.lanzar(this.jugador.manoX(), this.jugador.manoY());
-    audio.sfx('boton');
   }
 
   /** Revisa los conos en vuelo y resuelve los que llegaron al piso. */
@@ -1161,7 +1269,12 @@ export default class Game extends Phaser.Scene {
     // que esta misión premia es volar limpio.
     this.sinDanio += 1;
     this.mejorSinDanio = Math.max(this.mejorSinDanio, this.sinDanio);
-    this.hud.setCuota(this.entregasDepto, this.cuota);
+    this.hud.setCuota(this.entregasDepto, this.delTramo);
+    this.hud.setDepartamento(
+      this.recorrido[this.indiceDepto]?.departamento ?? '',
+      this.entregas,
+      this.totalSucursales,
+    );
     if (perfecta) this.perfectas += 1;
 
     this.calor = Math.max(
@@ -1670,8 +1783,29 @@ export default class Game extends Phaser.Scene {
     }
 
     if (this.tieneActivo('gracia')) return;
+    if (this.aturdido > 0) return;
 
-    this.terminar('choque');
+    // Chocar ya no termina la partida: aturde. Mientras dura, el
+    // repartidor no suelta helado y los locales que pasan se pierden.
+    this.aturdido = CHOQUE.aturdido;
+    this.activos.gracia = {
+      restante: CHOQUE.aturdido + CHOQUE.gracia,
+      duracion: CHOQUE.aturdido + CHOQUE.gracia,
+    };
+
+    this.calor = Math.min(CALOR.max, this.calor + CHOQUE.calor);
+    this.hud.setCalor(this.calor);
+    this.jugador.setCalor(this.calor / CALOR.max);
+    this.hud.setAturdido(true);
+
+    this.combo = 1;
+    this.hud.setCombo(this.combo);
+
+    this.jugador.golpear?.();
+    this.hud.flotante(this.jugador.x, this.jugador.y - 90, T.golpe, COLOR.rojo);
+    this.sacudir(220, 0.010);
+    audio.sfx('choque');
+    vibrar(90);
   }
 
   // ======================================================================
@@ -1748,17 +1882,24 @@ export default class Game extends Phaser.Scene {
   // Fin de partida
   // ======================================================================
 
-  /** @param {'choque'|'derretido'|'amanecer'} motivo */
+  /**
+   * Termina la partida.
+   *
+   * Dos finales, y ninguno es perder: `vuelta` es haber dado la vuelta al
+   * país entero y `tiempo` es que se acabaron los quince minutos con
+   * locales todavía por abastecer.
+   *
+   * @param {'vuelta'|'tiempo'} motivo
+   */
   terminar(motivo) {
     if (this.terminada) return;
     this.terminada = true;
     this.motivo = motivo;
 
-    this.jugador.morir();
-    this.sacudir(260, 0.012);
-    audio.sfx(motivo === 'derretido' ? 'derretido' : 'choque');
+    this.jugador.festejar?.();
+    audio.sfx(motivo === 'vuelta' ? 'logro' : 'buena');
     audio.musica(false);
-    vibrar(motivo === 'amanecer' ? 20 : 120);
+    vibrar(motivo === 'vuelta' ? [20, 60, 20] : 20);
 
     // El mundo frena en vez de cortar de golpe: da un segundo para
     // entender qué pasó antes de que aparezca la pantalla de resultado.
@@ -1782,6 +1923,12 @@ export default class Game extends Phaser.Scene {
         completos: [...this.departamentosCompletos],
         duracion: Math.round(this.tiempo),
         comboMax: this.comboMax,
+        /** Locales que pasaron sin recibir helado, por chocar. */
+        perdidas: this.perdidas,
+        /** Total de la vuelta, para el "X de 98" del resumen. */
+        totalSucursales: this.totalSucursales,
+        /** Si se completó la vuelta entera. */
+        vuelta: motivo === 'vuelta',
         // Puntaje desglosado, como pide el punto 10.
         desglose: {
           distancia: Math.round(this.puntosDistancia),

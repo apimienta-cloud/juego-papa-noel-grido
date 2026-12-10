@@ -26,7 +26,7 @@ export default class Menu extends Phaser.Scene {
     const w = this.scale.width;
     const h = this.scale.height;
 
-    fondoNocturno(this, { estrellas: 60 });
+    fondoNocturno(this, { piso: false, scrim: false });
 
     // Papá Noel festejando, bien grande: es el personaje de la campaña y
     // lo primero que tiene que reconocer la gente al abrir el link.
@@ -185,9 +185,12 @@ export default class Menu extends Phaser.Scene {
       tam,
     ).setDepth(10);
 
-    // El ranking va al medio, que es el lugar donde cae el pulgar: es lo
-    // que trae gente de vuelta, más que las mochilas o las misiones.
-    botonTexto(this, w * xs[2], y, T.menuRanking, () => this.scene.start('Ranking'), tam)
+    // El ranking se fue: Grido lo sacó cuando la partida pasó a ser la
+    // vuelta al país. Comparar puntajes tenía sentido con partidas de 90
+    // segundos equivalentes entre sí; con un recorrido de quince minutos
+    // lo que importa es cuánto del país abasteciste, y eso ya lo cuenta
+    // el mapa de la colección.
+    botonTexto(this, w * xs[2], y, T.menuRecords, () => this.scene.start('Records'), tam)
       .setDepth(10);
 
     if (practicar) {

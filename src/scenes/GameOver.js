@@ -28,9 +28,12 @@ import { toast } from '../objects/toast.js';
 import { dibujarStory, guardarOCompartir, copiar } from '../services/imagen.js';
 
 const MOTIVOS = {
-  choque: T.finChoque,
-  derretido: T.finDerretido,
-  amanecer: T.finAmanecer,
+  vuelta: T.finVuelta,
+  tiempo: T.finTiempo,
+  // Partidas viejas guardadas antes del rediseño.
+  choque: T.finTiempo,
+  derretido: T.finTiempo,
+  amanecer: T.finTiempo,
 };
 
 /**
@@ -42,6 +45,8 @@ const MOTIVOS = {
  * Grido, sin retocar.
  */
 const POSES = {
+  vuelta: 'pnFestejo',
+  tiempo: 'pnFestejo',
   choque: 'pnChoque',
   derretido: 'pnHot',
   amanecer: 'pnFestejo',
@@ -161,14 +166,20 @@ export default class GameOver extends Phaser.Scene {
     this.botonCompartir = botonTexto(this, w * 0.5, h * 0.937, T.finCompartir, () => this.compartir(), 20)
       .setDepth(10);
 
-    botonTexto(this, w * 0.8, h * 0.937, T.menuRanking, () => this.scene.start('Ranking', { volverA: 'GameOver' }), 20)
-      .setDepth(10);
+    botonTexto(this, w * 0.8, h * 0.937, T.menuRecords, () => {
+      this.scene.pause();
+      this.scene.launch('Records', { encima: true });
+    }, 20).setDepth(10);
 
-    // Línea del ranking: se llena cuando conteste el servidor.
+    // Línea de la vuelta: cuántos locales quedaron sin abastecer.
     this.lineaRanking = this.add
       .text(w / 2, h * 0.747, '', estilo(16, COLOR.celeste, { align: 'center' }))
       .setOrigin(0.5)
       .setDepth(10);
+
+    if (d.perdidas > 0) {
+      this.lineaRanking.setText(T.finPerdidas(d.perdidas));
+    }
 
     // `enviarPartida` ya corta solo sin token, y una práctica nunca pide
     // uno: el backend no se entera de que existió.
@@ -292,8 +303,8 @@ export default class GameOver extends Phaser.Scene {
       evento(EVENTOS.misionCumplida, { mision: m.id ?? m.texto });
     });
 
-    if (d.puntaje >= CUPON.umbral && !getCupon()) {
-      evento(EVENTOS.cuponDesbloqueado, { puntaje: d.puntaje });
+    if (d.entregas >= CUPON.sucursales && !getCupon()) {
+      evento(EVENTOS.cuponDesbloqueado, { entregas: d.entregas });
     }
   }
 
@@ -325,10 +336,6 @@ export default class GameOver extends Phaser.Scene {
 
     // La escena pudo haber cambiado mientras esperábamos.
     if (!this.scene.isActive()) return;
-
-    if (r.ok && r.puesto) {
-      this.lineaRanking.setText(T.rankingTuPuesto(r.puesto));
-    }
 
     if (r.ok && r.vale) {
       this.vale = r.vale;
@@ -429,7 +436,7 @@ export default class GameOver extends Phaser.Scene {
   personaje(w, h, motivo) {
     const alto = Math.min(200, w * 0.27);
     const pn = this.add
-      .image(w * 0.845, h * 0.47, POSES[motivo] ?? 'pnChoque')
+      .image(w * 0.845, h * 0.47, POSES[motivo] ?? 'pnFestejo')
       .setOrigin(0.5)
       .setDisplaySize(alto * 0.63, alto)
       .setDepth(8)
@@ -449,7 +456,7 @@ export default class GameOver extends Phaser.Scene {
 
   encabezado(w, h, d, esRecord) {
     this.add
-      .text(w / 2, h * 0.085, MOTIVOS[d.motivo] ?? T.finChoque, estilo(26, COLOR.blanco, {
+      .text(w / 2, h * 0.085, MOTIVOS[d.motivo] ?? T.finTiempo, estilo(26, COLOR.blanco, {
         fontStyle: '400',
       }))
       .setOrigin(0.5)
@@ -814,9 +821,9 @@ export default class GameOver extends Phaser.Scene {
       return;
     }
 
-    if (d.puntaje < CUPON.umbral) {
+    if (d.entregas < CUPON.sucursales) {
       this.add
-        .text(w / 2, y, T.cuponFalta(CUPON.umbral - d.puntaje), estilo(18, COLOR.blanco, {
+        .text(w / 2, y, T.cuponFalta(CUPON.sucursales - d.entregas), estilo(18, COLOR.blanco, {
           fontStyle: '400',
           align: 'center',
           wordWrap: { width: w - 110 },
