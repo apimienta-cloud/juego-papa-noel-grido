@@ -4,16 +4,18 @@ import { GRAVEDAD_SUELO, CRECIMIENTO } from '../config/vehiculos.js';
 import { getEfectosReducidos } from '../services/storage.js';
 
 /**
- * Papá Noel con la mochila-freezer.
+ * El repartidor de Grido con la mochila-freezer.
  *
  * El vuelo normal es tipo jetpack: mientras mantenés apretado, la mochila
  * empuja hacia arriba; cuando soltás, la gravedad gana. La inercia es a
  * propósito alta — que cueste frenar es lo que hace que esquivar se
  * sienta un logro.
  *
- * El personaje es el render oficial de Grido. La mochila es una pieza
- * aparte dibujada por código: va detrás del sprite y lo sigue cada frame,
- * así se puede reemplazar por el render definitivo sin tocar la física.
+ * El personaje y la mochila se dibujan los dos por código: las cuatro
+ * poses salen de `texRepartidor` en Boot y la mochila es una pieza aparte
+ * que va detrás del sprite y lo sigue cada frame. Si algún día llega un
+ * render de diseño, entra cambiando esas texturas y la física no se
+ * entera: lo único que importa acá es el alto del sprite.
  *
  * Además de volar, sabe **transformarse**: con un vehículo puesto
  * (`setVehiculo`) cambia el dibujo y, lo que importa de verdad, cambia

@@ -83,10 +83,10 @@ export function estilo(tamano, color = COLOR.blanco, opciones = {}) {
  * falta tocar ninguna escena.
  */
 export const IMAGENES = {
-  pnVuelo: 'pn-vuelo.webp',
-  pnChoque: 'pn-choque.webp',
-  pnFestejo: 'pn-festejo.webp',
-  pnHot: 'pn-hot.webp',
+  // pnVuelo, pnChoque, pnFestejo y pnHot ya no se bajan: el personaje
+  // dejó de ser Papá Noel y el repartidor se dibuja por código en Boot,
+  // bajo esas mismas claves. Si volvieran a figurar acá, Preload correría
+  // después de Boot y pisaría el dibujo con el render viejo.
   // Una mochila por skin desbloqueable (ver src/services/skins.js).
   mochilaClasica: 'mochila-clasica.webp',
   mochilaRoja: 'mochila-roja.webp',

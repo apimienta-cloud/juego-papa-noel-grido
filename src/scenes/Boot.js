@@ -32,6 +32,7 @@ export default class Boot extends Phaser.Scene {
 
   create() {
     this.texSuelo();
+    this.texRepartidor();
     this.texCapasFondo();
     this.texAmbientes();
     this.texHitos();
@@ -1173,6 +1174,368 @@ export default class Boot extends Phaser.Scene {
     g.destroy();
   }
 
+  // ------------------------------------------------------------------
+  // El repartidor de Grido
+  // ------------------------------------------------------------------
+
+  /**
+   * Las cuatro poses del personaje.
+   *
+   * Grido sacó a Papá Noel y pidió un repartidor de azul con gorra de
+   * visera. Las cuatro poses se generan acá, con las mismas claves que
+   * usaban los renders viejos (`pnVuelo`, `pnChoque`, `pnFestejo`,
+   * `pnHot`), así ni el jugador ni el fin de partida ni el menú se
+   * enteran del cambio. Los `.webp` viejos salieron de `IMAGENES`: si
+   * siguieran ahí, Preload correría después de Boot y los pisaría.
+   *
+   * Es dibujo vectorial y no un render, que es un estilo distinto del
+   * Papá Noel que había. A favor: el personaje queda hecho del mismo
+   * material que los obstáculos, los vehículos y los hitos, que también
+   * se dibujan por código, y a 90 px de alto en un celular una silueta
+   * limpia se lee mejor que un render con degradés.
+   */
+  texRepartidor() {
+    this.poseRepartidor('pnVuelo', 'vuelo', 220, 320);
+    this.poseRepartidor('pnChoque', 'choque', 220, 320);
+    this.poseRepartidor('pnFestejo', 'festejo', 256, 400);
+    this.poseRepartidor('pnHot', 'calor', 256, 400);
+  }
+
+  /**
+   * @param {string} clave
+   * @param {'vuelo'|'choque'|'festejo'|'calor'} pose
+   * @param {number} W
+   * @param {number} H
+   */
+  poseRepartidor(clave, pose, W, H) {
+    const g = this.g();
+    this.dibujarRepartidor(g, W / 2, H, Math.min(W / 220, H / 320), pose);
+    g.generateTexture(clave, W, H);
+    g.destroy();
+  }
+
+  /**
+   * Dibuja el repartidor parado sobre `(x, piso)`, hacia la derecha.
+   *
+   * El orden importa y es el de siempre: lo que va detrás primero. Brazo
+   * de atrás, piernas, pantalón, remera, cabeza, gorra, cara y recién al
+   * final el brazo de adelante con el helado, que es lo único que puede
+   * taparle el pecho.
+   *
+   * @param {Phaser.GameObjects.Graphics} g
+   * @param {number} x centro horizontal
+   * @param {number} piso y donde apoyan los pies
+   * @param {number} e escala
+   * @param {'vuelo'|'choque'|'festejo'|'calor'} pose
+   */
+  dibujarRepartidor(g, x, piso, e, pose) {
+    const AZUL = 0x10069f; // el del wordmark Grido
+    const AZUL_LUZ = 0x3328e0;
+    const AZUL_SOMBRA = 0x070342;
+    const PIEL = 0xf6c9a4;
+    const PIEL_SOMBRA = 0xd79e78;
+    const PELO = 0x3a2a20;
+    const BLANCO = 0xffffff;
+
+    const u = (n) => n * e;
+    const vuela = pose === 'vuelo';
+    const choca = pose === 'choque';
+    const festeja = pose === 'festejo';
+    const calor = pose === 'calor';
+
+    /*
+     * Brazos y piernas son trazos gruesos con las puntas redondeadas, no
+     * rectángulos. Con rectángulos cada pose nueva obligaba a inventar un
+     * ángulo que `fillRoundedRect` no sabe dibujar, y terminaban todas
+     * siendo la misma figura parada con el brazo en alto. Un trazo va de
+     * un punto a otro y la pose se escribe en las coordenadas.
+     */
+    const miembro = (x1, y1, x2, y2, grosor, color) => {
+      g.lineStyle(grosor, color, 1);
+      g.lineBetween(x1, y1, x2, y2);
+      g.fillStyle(color, 1);
+      g.fillCircle(x1, y1, grosor / 2);
+      g.fillCircle(x2, y2, grosor / 2);
+    };
+
+    const championes = (px, py, giro) => {
+      g.fillStyle(BLANCO, 1);
+      g.fillEllipse(px + giro, py, u(38), u(20));
+      g.fillStyle(AZUL, 1);
+      g.fillEllipse(px + giro, py + u(7), u(38), u(8));
+    };
+
+    // Volando se inclina hacia adelante: la cabeza se adelanta y las
+    // piernas quedan atrás. Es lo que separa esta pose de las otras tres,
+    // que están paradas.
+    const incl = vuela ? u(16) : 0;
+    const cabezaR = u(44);
+    const cabezaY = piso - u(232) + (vuela ? u(6) : 0);
+    const hombroY = piso - u(170);
+    const caderaY = piso - u(104);
+    const cabezaX = x + incl;
+
+    // --- piernas ------------------------------------------------------
+    if (vuela) {
+      // Las dos atrás, una recogida: está en el aire.
+      miembro(x - u(6), caderaY + u(6), x - u(56), caderaY + u(40), u(22), PIEL);
+      championes(x - u(62), caderaY + u(42), -u(6));
+      miembro(x + u(8), caderaY + u(6), x - u(26), piso - u(26), u(22), PIEL_SOMBRA);
+      championes(x - u(32), piso - u(22), -u(4));
+    } else if (choca) {
+      // Las dos para arriba y abiertas: se le fue el piso.
+      miembro(x - u(8), caderaY + u(6), x - u(52), caderaY + u(56), u(22), PIEL);
+      championes(x - u(58), caderaY + u(60), -u(8));
+      miembro(x + u(10), caderaY + u(6), x + u(48), caderaY + u(48), u(22), PIEL_SOMBRA);
+      championes(x + u(54), caderaY + u(52), u(8));
+    } else if (festeja) {
+      // Saltando: las piernas abiertas y los pies despegados.
+      miembro(x - u(12), caderaY + u(4), x - u(34), piso - u(30), u(22), PIEL);
+      championes(x - u(38), piso - u(24), -u(6));
+      miembro(x + u(12), caderaY + u(4), x + u(34), piso - u(30), u(22), PIEL_SOMBRA);
+      championes(x + u(38), piso - u(24), u(6));
+    } else {
+      // De pie, las piernas juntas y flojas.
+      miembro(x - u(12), caderaY + u(4), x - u(16), piso - u(22), u(22), PIEL);
+      championes(x - u(18), piso - u(16), -u(4));
+      miembro(x + u(12), caderaY + u(4), x + u(16), piso - u(22), u(22), PIEL_SOMBRA);
+      championes(x + u(18), piso - u(16), u(4));
+    }
+
+    // --- brazo de atrás (antes del torso: va tapado por el cuerpo) -----
+    if (choca) {
+      miembro(x - u(26), hombroY + u(8), x - u(56), hombroY - u(50), u(19), PIEL_SOMBRA);
+    } else if (festeja) {
+      miembro(x - u(26), hombroY + u(8), x - u(62), hombroY - u(62), u(19), PIEL_SOMBRA);
+    } else if (vuela) {
+      // Estirado hacia atrás: corta el aire.
+      miembro(x - u(24), hombroY + u(10), x - u(72), hombroY + u(34), u(19), PIEL_SOMBRA);
+    } else {
+      miembro(x - u(26), hombroY + u(8), x - u(34), hombroY + u(74), u(19), PIEL_SOMBRA);
+    }
+
+    // --- short --------------------------------------------------------
+    g.fillStyle(AZUL_SOMBRA, 1);
+    g.fillRoundedRect(x - u(42), caderaY - u(30), u(84), u(44), u(14));
+    g.fillStyle(AZUL, 1);
+    g.fillRoundedRect(x - u(42), caderaY - u(34), u(84), u(40), u(14));
+    g.fillStyle(BLANCO, 0.9);
+    g.fillRect(x + u(29), caderaY - u(30), u(5), u(28));
+
+    // --- remera -------------------------------------------------------
+    // Trapecio: hombros anchos arriba, cintura más angosta. Un rectángulo
+    // redondeado le daba forma de tubo y el personaje no tenía cuerpo.
+    const hombroIzq = x - u(48) + incl * 0.5;
+    const hombroDer = x + u(48) + incl * 0.5;
+    g.fillStyle(AZUL, 1);
+    g.beginPath();
+    g.moveTo(hombroIzq, hombroY - u(10));
+    g.lineTo(hombroDer, hombroY - u(10));
+    g.lineTo(x + u(40), caderaY - u(18));
+    g.lineTo(x - u(40), caderaY - u(18));
+    g.closePath();
+    g.fillPath();
+    g.fillRoundedRect(x - u(40), caderaY - u(34), u(80), u(24), u(10));
+    // Luz desde la izquierda, que es de donde da el sol en todo el juego.
+    g.fillStyle(AZUL_LUZ, 1);
+    g.beginPath();
+    g.moveTo(hombroIzq, hombroY - u(10));
+    g.lineTo(hombroIzq + u(22), hombroY - u(10));
+    g.lineTo(x - u(22), caderaY - u(16));
+    g.lineTo(x - u(40), caderaY - u(16));
+    g.closePath();
+    g.fillPath();
+    // Hombros redondeados, para que el trapecio no termine en punta.
+    g.fillStyle(AZUL, 1);
+    g.fillCircle(hombroDer - u(8), hombroY - u(6), u(13));
+    g.fillStyle(AZUL_LUZ, 1);
+    g.fillCircle(hombroIzq + u(8), hombroY - u(6), u(13));
+
+    // Cuello de polo.
+    g.fillStyle(BLANCO, 1);
+    g.fillTriangle(
+      cabezaX - u(15), hombroY - u(12),
+      cabezaX + u(15), hombroY - u(12),
+      cabezaX, hombroY + u(16),
+    );
+
+    // Vivo blanco en el ruedo de la remera. La remera y el short son del
+    // mismo azul, así que sin esta línea el torso y las piernas eran un
+    // solo bloque y el personaje perdía la cintura.
+    g.fillStyle(BLANCO, 1);
+    g.fillRect(x - u(41), caderaY - u(22), u(82), u(5));
+
+    // Logo Grido en el pecho: la sonrisa sola. El wordmark entero, al
+    // tamaño al que se ve el personaje en el celular, es una mancha.
+    this.sonrisaGrido(g, x + u(4), hombroY + u(30), u(17), u(5), BLANCO);
+
+    // --- cabeza -------------------------------------------------------
+    g.fillStyle(PIEL_SOMBRA, 1);
+    g.fillCircle(cabezaX - cabezaR + u(8), cabezaY + u(8), u(9));
+    g.fillStyle(PIEL, 1);
+    g.fillCircle(cabezaX, cabezaY, cabezaR);
+    // Pelo asomando por la nuca.
+    g.fillStyle(PELO, 1);
+    g.fillRoundedRect(cabezaX - cabezaR, cabezaY - u(16), u(16), u(30), u(7));
+
+    // --- gorra --------------------------------------------------------
+    // Copa.
+    g.fillStyle(AZUL, 1);
+    g.beginPath();
+    g.arc(cabezaX, cabezaY - u(10), cabezaR + u(4), Math.PI, 0);
+    g.closePath();
+    g.fillPath();
+    g.fillRect(cabezaX - cabezaR - u(4), cabezaY - u(16), (cabezaR + u(4)) * 2, u(10));
+    g.fillStyle(AZUL_LUZ, 1);
+    g.beginPath();
+    g.arc(cabezaX, cabezaY - u(10), cabezaR + u(4), Math.PI, Math.PI * 1.45);
+    g.lineTo(cabezaX, cabezaY - u(10));
+    g.closePath();
+    g.fillPath();
+    g.fillStyle(AZUL_SOMBRA, 1);
+    g.fillCircle(cabezaX, cabezaY - cabezaR - u(16), u(6));
+
+    /*
+     * La visera.
+     *
+     * Es lo que Grido pidió por su nombre, así que tiene que leerse a 80
+     * px de alto: sale bien afuera de la cabeza, va en el azul más
+     * oscuro de los tres para despegarse de la copa, y deja una sombra
+     * sobre la frente. En el choque va torcida, que es la manera más
+     * barata de contar que el golpe lo despeinó.
+     */
+    const viseraY = cabezaY - u(8) + (choca ? -u(10) : 0);
+    g.fillStyle(AZUL_SOMBRA, 1);
+    g.fillEllipse(cabezaX + u(36), viseraY, u(86), u(20));
+    g.fillStyle(AZUL, 1);
+    g.fillEllipse(cabezaX + u(34), viseraY - u(4), u(82), u(16));
+    // Sombra de la visera sobre la cara.
+    g.fillStyle(0x000000, 0.12);
+    g.fillEllipse(cabezaX + u(14), viseraY + u(10), u(60), u(12));
+
+    // Logo en el frente de la gorra.
+    this.sonrisaGrido(g, cabezaX + u(10), cabezaY - u(30), u(12), u(4), BLANCO);
+
+    // --- cara ---------------------------------------------------------
+    const ojoY = cabezaY + u(10);
+    if (choca) {
+      g.lineStyle(u(4), PELO, 1);
+      for (const dx of [u(4), u(24)]) {
+        g.lineBetween(cabezaX + dx - u(6), ojoY - u(6), cabezaX + dx + u(6), ojoY + u(6));
+        g.lineBetween(cabezaX + dx + u(6), ojoY - u(6), cabezaX + dx - u(6), ojoY + u(6));
+      }
+    } else if (calor) {
+      g.lineStyle(u(4), PELO, 1);
+      g.lineBetween(cabezaX - u(2), ojoY, cabezaX + u(10), ojoY + u(5));
+      g.lineBetween(cabezaX + u(18), ojoY + u(5), cabezaX + u(30), ojoY);
+      // Gota de transpiración.
+      g.fillStyle(0x7fd4f5, 1);
+      g.fillCircle(cabezaX + u(38), cabezaY + u(4), u(7));
+      g.fillTriangle(
+        cabezaX + u(32), cabezaY + u(2),
+        cabezaX + u(44), cabezaY + u(2),
+        cabezaX + u(38), cabezaY - u(12),
+      );
+    } else {
+      g.fillStyle(PELO, 1);
+      g.fillCircle(cabezaX + u(5), ojoY, u(5));
+      g.fillCircle(cabezaX + u(24), ojoY, u(5));
+      // Brillo: sin esto la mirada queda muerta.
+      g.fillStyle(BLANCO, 1);
+      g.fillCircle(cabezaX + u(7), ojoY - u(2), u(2));
+      g.fillCircle(cabezaX + u(26), ojoY - u(2), u(2));
+    }
+
+    // Boca.
+    if (calor) {
+      g.fillStyle(0x8c3a3a, 1);
+      g.fillEllipse(cabezaX + u(14), cabezaY + u(30), u(20), u(16));
+    } else {
+      g.lineStyle(u(5), 0x8c3a3a, 1);
+      g.beginPath();
+      g.arc(
+        cabezaX + u(14), cabezaY + u(20), festeja ? u(20) : u(14),
+        Phaser.Math.DegToRad(festeja ? 0 : 25),
+        Phaser.Math.DegToRad(festeja ? 180 : 155),
+      );
+      g.strokePath();
+    }
+
+    g.fillStyle(0xe8836f, calor ? 0.55 : 0.28);
+    g.fillCircle(cabezaX + u(34), cabezaY + u(20), u(9));
+
+    // --- brazo de adelante y helado ------------------------------------
+    /*
+     * El brazo de adelante sale hacia afuera y no hacia arriba. Subiéndolo
+     * derecho le pasaba por delante de la cara y tapaba lo único que
+     * identifica al personaje, que es la gorra con el logo.
+     */
+    const hombro = [x + u(30) + incl * 0.5, hombroY];
+    let mano;
+    if (vuela) {
+      mano = [x + u(86), hombroY - u(26)];
+    } else if (choca) {
+      mano = [x + u(66), hombroY - u(56)];
+    } else if (festeja) {
+      mano = [x + u(72), hombroY - u(68)];
+    } else {
+      mano = [x + u(46), hombroY + u(72)];
+    }
+    miembro(hombro[0], hombro[1], mano[0], mano[1], u(20), PIEL);
+
+    // El helado: lo lleva en alto salvo cuando está derretido, que es
+    // justamente cuando ya no puede con él, y cuando choca, que lo suelta.
+    if (vuela || festeja) this.conoEnMano(g, mano[0], mano[1] - u(20), e);
+    if (choca) {
+      // Volando por el aire, dado vuelta.
+      this.conoEnMano(g, mano[0] + u(26), mano[1] - u(44), e * 0.8);
+    }
+  }
+
+  /**
+   * La sonrisa del logo de Grido.
+   *
+   * Es la parte de la marca que sobrevive al achique: el wordmark
+   * completo, al tamaño al que se ve el personaje, no se lee. Va en el
+   * pecho y en el frente de la gorra, que es donde Grido la pidió.
+   *
+   * @param {Phaser.GameObjects.Graphics} g
+   * @param {number} x
+   * @param {number} y centro del arco
+   * @param {number} r radio
+   * @param {number} grosor
+   * @param {number} color
+   */
+  sonrisaGrido(g, x, y, r, grosor, color) {
+    g.lineStyle(grosor, color, 1);
+    g.beginPath();
+    g.arc(x, y, r, Phaser.Math.DegToRad(15), Phaser.Math.DegToRad(165));
+    g.strokePath();
+    g.fillStyle(color, 1);
+    g.fillCircle(x, y - r * 1.05, grosor * 0.8);
+  }
+
+  /**
+   * Un cucurucho en la mano, de frutilla.
+   *
+   * @param {Phaser.GameObjects.Graphics} g
+   * @param {number} x
+   * @param {number} y punta de arriba de la bocha
+   * @param {number} e
+   */
+  conoEnMano(g, x, y, e) {
+    const u = (n) => n * e;
+    g.fillStyle(0xd9a05b, 1);
+    g.fillTriangle(x - u(13), y + u(14), x + u(13), y + u(14), x, y + u(50));
+    g.fillStyle(0xc08944, 1);
+    g.fillTriangle(x + u(3), y + u(14), x + u(13), y + u(14), x, y + u(50));
+    g.fillStyle(0xf7a8bd, 1);
+    g.fillCircle(x - u(6), y + u(6), u(12));
+    g.fillCircle(x + u(7), y + u(4), u(11));
+    g.fillStyle(0xfff0f4, 1);
+    g.fillCircle(x - u(8), y + u(1), u(5));
+  }
+
   texCapasFondo() {
     this.texNubes();
     this.texLejania();
@@ -1850,7 +2213,7 @@ export default class Boot extends Phaser.Scene {
    * Los ocho vehículos del punto 5, dibujados por código.
    *
    * Seis de ellos **reemplazan** al sprite del personaje mientras están
-   * activos, así que cada uno trae su propio Papá Noel dibujado adentro
+   * activos, así que cada uno trae su propio repartidor dibujado adentro
    * (`noelito`). Los otros dos no lo reemplazan: la bolsa mágica cambia
    * la mochila y el escudo de hielo prende el aura que ya existía, así
    * que de esos dos lo único que se dibuja acá es la pieza que cambia.
@@ -1875,7 +2238,7 @@ export default class Boot extends Phaser.Scene {
   }
 
   /**
-   * Papá Noel chiquito, para meterlo adentro de cada vehículo.
+   * El repartidor chiquito, para meterlo adentro de cada vehículo.
    *
    * @param {Phaser.GameObjects.Graphics} g
    * @param {number} x centro de la cabeza
@@ -1883,24 +2246,31 @@ export default class Boot extends Phaser.Scene {
    * @param {number} [e] escala
    */
   noelito(g, x, y, e = 1) {
-    // Barba primero: va por detrás de la cara.
-    g.fillStyle(HEX.blanco, 1);
-    g.fillCircle(x - 2 * e, y + 15 * e, 19 * e);
-
+    // Cabeza.
     g.fillStyle(0xf6c9a4, 1);
     g.fillCircle(x, y, 16 * e);
+    // Nuca.
+    g.fillStyle(0x3a2a20, 1);
+    g.fillRoundedRect(x - 16 * e, y - 6 * e, 7 * e, 13 * e, 3 * e);
 
-    // Gorro: cono inclinado hacia atrás, vivo blanco y pompón.
-    g.fillStyle(HEX.rojo, 1);
-    g.fillTriangle(x - 18 * e, y - 5 * e, x + 18 * e, y - 5 * e, x - 13 * e, y - 40 * e);
-    g.fillStyle(HEX.blanco, 1);
-    g.fillRect(x - 19 * e, y - 12 * e, 38 * e, 8 * e);
-    g.fillCircle(x - 13 * e, y - 40 * e, 7 * e);
+    // Gorra de visera, igual que la del personaje grande: copa, visera
+    // hacia adelante y la sonrisa del logo. A este tamaño la visera es
+    // lo único que distingue una gorra de un gorro, así que va marcada.
+    g.fillStyle(0x10069f, 1);
+    g.beginPath();
+    g.arc(x, y - 4 * e, 17 * e, Math.PI, 0);
+    g.closePath();
+    g.fillPath();
+    g.fillRect(x - 17 * e, y - 8 * e, 34 * e, 5 * e);
+    g.fillStyle(0x070342, 1);
+    g.fillEllipse(x + 13 * e, y - 4 * e, 32 * e, 8 * e);
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(x + 3 * e, y - 13 * e, 1.6 * e);
 
     // Ojos sobre el lado derecho: mira hacia donde va.
     g.fillStyle(0x3a2a20, 1);
-    g.fillCircle(x + 4 * e, y + 1 * e, 2.4 * e);
-    g.fillCircle(x + 12 * e, y + 1 * e, 2.4 * e);
+    g.fillCircle(x + 4 * e, y + 4 * e, 2.4 * e);
+    g.fillCircle(x + 12 * e, y + 4 * e, 2.4 * e);
   }
 
   /** Trineo supersónico: patines dorados, caja roja y regalos atrás. */

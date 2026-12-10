@@ -13,9 +13,13 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 Grido pidió un cambio de fondo, no un ajuste. Lo que cambió:
 
 - **Ya no es Papá Noel**: es un repartidor de Grido, de azul y con gorra de
-  visera azul con el logo. **El personaje sigue siendo el render viejo**: los
-  cuatro sprites (`pn-vuelo`, `pn-choque`, `pn-festejo`, `pn-hot`) son arte, no
-  código, y hace falta que diseño los rehaga.
+  visera azul con el logo. Se dibuja por código en `texRepartidor()`
+  (`src/scenes/Boot.js`), con las mismas claves que usaban los renders viejos
+  (`pnVuelo`, `pnChoque`, `pnFestejo`, `pnHot`), así que el jugador, el menú y
+  el fin de partida no se enteraron del cambio. Los cuatro `.webp` salieron de
+  `IMAGENES`: si siguieran ahí, Preload correría después de Boot y los
+  pisaría. Siguen en `public/assets/` por si se vuelve atrás. Es vectorial, no
+  un render: si diseño hace uno, entra cambiando esas cuatro texturas.
 - **Verano, de día.** Se fue la noche: cielo celeste, sol, nubes blancas. Las
   texturas viejas (`tex-lejania`, `tex-costa`, `tex-suelo`) quedaron sin uso;
   las nuevas son `tex-<capa>-<ambiente>`.
