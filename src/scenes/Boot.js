@@ -336,8 +336,9 @@ export default class Boot extends Phaser.Scene {
     this.texDron();
     this.texPelota();
     this.texAvioneta();
-    this.texGuirnalda();
-    this.texRegaloQueCae();
+    this.texPalmera();
+    this.texBanderines();
+    this.texCoco();
   }
 
   /** Cometa: rombo con cola. Oscila mucho, así que se lee por el movimiento. */
@@ -483,46 +484,102 @@ export default class Boot extends Phaser.Scene {
     g.destroy();
   }
 
-  /** Guirnalda: cuelga desde arriba y obliga a bajar. */
-  texGuirnalda() {
+  /**
+   * Banderines colgados, de los que cruzan una calle en verano.
+   *
+   * Ocupan el lugar que tenía la guirnalda de luces: cuelgan del techo y
+   * obligan a bajar, que es lo contrario de lo que pide el resto del
+   * juego. Se fueron con la Navidad, pero el obstáculo servía, así que
+   * lo que cambió es el dibujo y no la mecánica.
+   */
+  /**
+   * La palmera del suelo.
+   *
+   * Reemplaza al arbolito de Navidad, que era un `.webp` y era lo más
+   * fuera de lugar que quedaba en un juego de verano. Cumple la misma
+   * función: un bulto de adorno que pasa por delante del fondo y le da
+   * profundidad al piso.
+   */
+  texPalmera() {
+    const W = 170;
+    const H = 260;
+    const g = this.g();
+
+    // Tronco, curvado hacia la derecha como los de la rambla.
+    g.fillStyle(0x8a6239, 1);
+    g.beginPath();
+    g.moveTo(68, H);
+    g.lineTo(88, H);
+    g.lineTo(104, 92);
+    g.lineTo(84, 92);
+    g.closePath();
+    g.fillPath();
+    // Anillos.
+    g.lineStyle(3, 0x6d4c2a, 1);
+    for (let y = H - 14; y > 100; y -= 20) {
+      g.lineBetween(70 + (H - y) * 0.09, y, 88 + (H - y) * 0.09, y);
+    }
+
+    // Hojas: seis, en abanico, dos tonos para que no sea una mancha.
+    const hojas = [
+      [-78, -6, 0x2f7d3f], [-58, -48, 0x3c9a4e],
+      [0, -62, 0x3c9a4e], [58, -48, 0x2f7d3f],
+      [78, -4, 0x3c9a4e], [-20, -70, 0x2f7d3f],
+    ];
+    for (const [dx, dy, col] of hojas) {
+      g.fillStyle(col, 1);
+      g.beginPath();
+      g.moveTo(94, 92);
+      g.lineTo(94 + dx * 0.55, 92 + dy * 0.9 - 10);
+      g.lineTo(94 + dx, 92 + dy + 26);
+      g.lineTo(94 + dx * 0.6, 92 + dy * 0.8 + 16);
+      g.closePath();
+      g.fillPath();
+    }
+
+    // Cocos.
+    g.fillStyle(0x6b4423, 1);
+    g.fillCircle(84, 96, 9);
+    g.fillCircle(102, 100, 8);
+
+    g.generateTexture('tex-palmera', W, H);
+    g.destroy();
+  }
+
+  texBanderines() {
     const W = 170;
     const H = 420;
     const g = this.g();
 
-    // Cable con panza, como cuelga una guirnalda de verdad.
-    g.lineStyle(6, 0x1f5e3d, 1);
+    // Cable con panza, como cuelga una soga de verdad.
+    g.lineStyle(5, 0xf2efe6, 1);
     g.beginPath();
-    g.moveTo(26, 0);
-    for (let i = 1; i <= 10; i++) {
-      const t = i / 10;
-      g.lineTo(26 + Math.sin(t * Math.PI * 1.6) * 44, t * H);
-    }
+    g.moveTo(0, 10);
+    g.lineTo(W / 2, 34);
+    g.lineTo(W, 10);
     g.strokePath();
 
-    // Lamparitas alternando los colores de la marca.
-    const colores = [HEX.rojo, HEX.dorado, HEX.celeste, HEX.verde, HEX.blanco];
-    for (let i = 1; i <= 10; i++) {
-      const t = i / 10;
-      const x = 26 + Math.sin(t * Math.PI * 1.6) * 44;
-      const y = t * H - 10;
-      g.fillStyle(colores[i % colores.length], 0.3);
-      g.fillCircle(x, y + 14, 22);
-      g.fillStyle(colores[i % colores.length], 1);
-      g.fillCircle(x, y + 14, 13);
-      g.fillStyle(0x2b2f45, 1);
-      g.fillRect(x - 5, y - 2, 10, 9);
+    // Banderines de a pares, alternando los colores de la marca.
+    const colores = [HEX.azul, HEX.blanco, HEX.dorado, HEX.rojo, 0x4fb6e8];
+    let i = 0;
+    for (let y = 46; y < H - 40; y += 54) {
+      for (const lado of [-1, 1]) {
+        const x = W / 2 + lado * (28 + ((i % 3) * 14));
+        const col = colores[i % colores.length];
+        g.fillStyle(col, 1);
+        g.fillTriangle(x - 20, y, x + 20, y, x, y + 40);
+        // Dobladillo arriba, que es lo que lo hace leer como tela.
+        g.fillStyle(0x000000, 0.12);
+        g.fillRect(x - 20, y, 40, 5);
+        i += 1;
+      }
+      // La soga sigue bajando entre fila y fila.
+      g.lineStyle(4, 0xf2efe6, 1);
+      g.lineBetween(W / 2 - 34, y, W / 2 + 34, y);
+      g.lineBetween(W / 2, y, W / 2, y + 54);
     }
 
-    // Ramitas de pino, para que no sea sólo un cable con puntos.
-    g.fillStyle(0x1f5e3d, 1);
-    for (let i = 1; i <= 9; i++) {
-      const t = i / 10;
-      const x = 26 + Math.sin(t * Math.PI * 1.6) * 44;
-      const y = t * H - 10;
-      g.fillTriangle(x - 30, y, x + 30, y, x, y + 16);
-    }
-
-    g.generateTexture('tex-guirnalda', W, H);
+    g.generateTexture('tex-banderines', W, H);
     g.destroy();
   }
 
@@ -534,27 +591,42 @@ export default class Boot extends Phaser.Scene {
    * girando. La dorada late en el lugar y tiene halo. Si alguna vez se
    * confunden, lo primero que hay que tocar es esto.
    */
-  texRegaloQueCae() {
+  /**
+   * El coco que cae.
+   *
+   * Reemplaza a la caja de regalo que caía girando. Importa que no se
+   * parezca a la conservadora que da una transformación: aquélla es
+   * blanca y azul con brillo, y ésta marrón y opaca. Si alguna vez se
+   * confunden, hay que separarlos más todavía.
+   */
+  texCoco() {
     const S = 110;
     const g = this.g();
 
-    g.fillStyle(0x1f7a3a, 1);
-    g.fillRoundedRect(12, 22, 86, 76, 6);
-    g.fillStyle(0x176030, 1);
-    g.fillRect(12, 22, 86, 11);
+    // Cuerpo.
+    g.fillStyle(0x6b4423, 1);
+    g.fillCircle(S / 2, S / 2, 44);
+    g.fillStyle(0x875933, 1);
+    g.fillCircle(S / 2 - 8, S / 2 - 10, 34);
 
-    g.fillStyle(HEX.rojoSonrisa, 1);
-    g.fillRect(45, 22, 20, 76);
-    g.fillRect(12, 48, 86, 18);
+    // Fibra: unas pocas rayas, no una textura entera, que a este tamaño
+    // se convierte en ruido.
+    g.lineStyle(3, 0x4e3119, 0.8);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      g.lineBetween(
+        S / 2 + Math.cos(a) * 16, S / 2 + Math.sin(a) * 16,
+        S / 2 + Math.cos(a) * 40, S / 2 + Math.sin(a) * 40,
+      );
+    }
 
-    // Moño chato, nada de brillos.
-    g.fillStyle(HEX.rojo, 1);
-    g.fillCircle(38, 18, 14);
-    g.fillCircle(72, 18, 14);
-    g.fillStyle(0xa8002b, 1);
-    g.fillCircle(55, 20, 9);
+    // Los tres ojos del coco, que es lo que lo hace reconocible.
+    g.fillStyle(0x3a2412, 1);
+    g.fillCircle(S / 2 + 14, S / 2 - 12, 6);
+    g.fillCircle(S / 2 + 22, S / 2 + 2, 6);
+    g.fillCircle(S / 2 + 10, S / 2 + 12, 6);
 
-    g.generateTexture('tex-regalo-obs', S, S);
+    g.generateTexture('tex-coco', S, S);
     g.destroy();
   }
 
@@ -573,46 +645,38 @@ export default class Boot extends Phaser.Scene {
    * objetivo que se persigue, no algo que pasa.
    */
   texColeccionables() {
-    this.texBaston();
+    this.texPalito();
     this.texHelados();
     this.texEstrellaGrande();
     this.texLetrasGrido();
   }
 
   /** Bastón de caramelo. Vale más que un cucurucho y sale menos. */
-  texBaston() {
+  /**
+   * El palito de agua, que ocupa el lugar del bastón de caramelo.
+   *
+   * Es el coleccionable del medio: vale más que un cucurucho y menos que
+   * una estrella, así que tiene que distinguirse de los dos de un
+   * vistazo. Lo hace por forma, no por color: es el único rectangular.
+   */
+  texPalito() {
     const W = 90;
     const H = 130;
     const g = this.g();
 
-    // Caña: palo recto más el gancho de arriba.
-    g.lineStyle(26, HEX.blanco, 1);
-    g.beginPath();
-    g.moveTo(52, 124);
-    g.lineTo(52, 56);
-    g.arc(32, 56, 20, 0, Math.PI, true);
-    g.lineTo(12, 76);
-    g.strokePath();
+    // El palo de madera.
+    g.fillStyle(0xe8c9a0, 1);
+    g.fillRoundedRect(W / 2 - 7, 86, 14, 38, 6);
 
-    // Rayas rojas en diagonal. Se dibujan cortas y seguidas: a este
-    // tamaño una espiral de verdad no se distingue de esto.
-    g.lineStyle(7, HEX.rojo, 1);
-    for (let i = 0; i < 6; i++) {
-      const y = 62 + i * 12;
-      g.beginPath();
-      g.moveTo(40, y);
-      g.lineTo(64, y - 9);
-      g.strokePath();
-    }
-    for (let i = 0; i < 4; i++) {
-      const a = Math.PI * (0.15 + i * 0.22);
-      g.beginPath();
-      g.moveTo(32 - Math.cos(a) * 9, 56 - Math.sin(a) * 9);
-      g.lineTo(32 - Math.cos(a) * 31, 56 - Math.sin(a) * 31);
-      g.strokePath();
-    }
+    // El helado: dos capas de sabor y el brillo.
+    g.fillStyle(0xe5245c, 1);
+    g.fillRoundedRect(W / 2 - 28, 10, 56, 84, 16);
+    g.fillStyle(0xff7aa2, 1);
+    g.fillRoundedRect(W / 2 - 28, 10, 56, 34, 16);
+    g.fillStyle(HEX.blanco, 0.75);
+    g.fillRoundedRect(W / 2 - 20, 20, 10, 52, 5);
 
-    g.generateTexture('tex-baston', W, H);
+    g.generateTexture('tex-palito', W, H);
     g.destroy();
   }
 
@@ -2226,15 +2290,15 @@ export default class Boot extends Phaser.Scene {
    * y no se toca ni la física ni el control.
    */
   texVehiculos() {
-    this.texTrineo();
-    this.texRudolph();
-    this.texDuende();
-    this.texCascanueces();
-    this.texBola();
+    this.texCamion();
+    this.texTabla();
+    this.texPatineta();
+    this.texCarrito();
+    this.texPelotaPlaya();
     this.texCoheteGrido();
     this.texBolsa();
     this.texHielo();
-    this.texRegalo();
+    this.texConservadora();
   }
 
   /**
@@ -2274,251 +2338,266 @@ export default class Boot extends Phaser.Scene {
   }
 
   /** Trineo supersónico: patines dorados, caja roja y regalos atrás. */
-  texTrineo() {
+  /**
+   * El camión de reparto de Grido.
+   *
+   * Ocupa el lugar del trineo: es el vehículo que entrega solo y que más
+   * rápido va, así que es el que más se parece a lo que hace la marca de
+   * verdad. Mira a la derecha, como todo lo que avanza en el juego.
+   */
+  texCamion() {
     const W = 300;
     const H = 150;
     const g = this.g();
 
-    // Patines. La curva de adelante es lo que lo hace leer como trineo.
-    g.lineStyle(11, HEX.dorado, 1);
-    g.beginPath();
-    g.moveTo(24, 138);
-    g.lineTo(240, 138);
-    g.strokePath();
-    g.beginPath();
-    g.arc(240, 114, 24, Math.PI / 2, -0.2, false);
-    g.strokePath();
+    // Caja refrigerada.
+    g.fillStyle(HEX.blanco, 1);
+    g.fillRoundedRect(10, 28, 190, 78, 10);
+    g.fillStyle(0xdfe7ef, 1);
+    g.fillRect(10, 92, 190, 14);
+    // Franja y sonrisa de la marca en el costado.
+    g.fillStyle(HEX.azul, 1);
+    g.fillRect(10, 62, 190, 10);
+    this.sonrisaGrido(g, 96, 52, 26, 8, HEX.azul);
 
-    g.fillStyle(HEX.doradoOscuro, 1);
-    g.fillRect(66, 98, 14, 40);
-    g.fillRect(188, 98, 14, 40);
+    // Cabina.
+    g.fillStyle(HEX.azul, 1);
+    g.fillRoundedRect(196, 44, 86, 62, 10);
+    g.fillStyle(0x3328e0, 1);
+    g.fillRoundedRect(196, 44, 30, 62, 10);
+    // Parabrisas.
+    g.fillStyle(0xbfe4f7, 1);
+    g.fillRoundedRect(236, 52, 40, 26, 6);
+    // Paragolpes.
+    g.fillStyle(0x0a0470, 1);
+    g.fillRect(196, 100, 90, 10);
 
-    // Caja: respaldo alto atrás y filete dorado al medio.
-    g.fillStyle(HEX.rojo, 1);
-    g.fillRoundedRect(34, 54, 212, 50, { tl: 40, tr: 10, bl: 12, br: 12 });
-    g.fillStyle(HEX.rojoSonrisa, 1);
-    g.fillRoundedRect(34, 18, 52, 78, { tl: 28, tr: 6, bl: 6, br: 6 });
-    g.fillStyle(HEX.dorado, 1);
-    g.fillRect(42, 74, 198, 8);
-
-    // Regalos asomando del respaldo.
-    g.fillStyle(HEX.verde, 1);
-    g.fillRect(96, 26, 34, 30);
-    g.fillStyle(HEX.dorado, 1);
-    g.fillRect(110, 26, 7, 30);
-    g.fillRect(96, 38, 34, 7);
-
-    this.noelito(g, 158, 42, 1);
-
-    // Líneas de velocidad: es el vehículo más rápido del juego.
-    g.lineStyle(5, HEX.celeste, 0.75);
-    for (const [y, largo] of [[48, 26], [70, 34], [94, 22]]) {
-      g.beginPath();
-      g.moveTo(4, y);
-      g.lineTo(4 + largo, y);
-      g.strokePath();
+    // Ruedas.
+    for (const x of [62, 150, 248]) {
+      g.fillStyle(0x23282e, 1);
+      g.fillCircle(x, 112, 22);
+      g.fillStyle(0xaab3bd, 1);
+      g.fillCircle(x, 112, 9);
     }
 
-    g.generateTexture('tex-veh-trineo', W, H);
+    // Líneas de velocidad atrás.
+    g.lineStyle(5, HEX.blanco, 0.5);
+    g.lineBetween(0, 48, 24, 48);
+    g.lineBetween(0, 74, 16, 74);
+
+    g.generateTexture('tex-veh-camion', W, H);
     g.destroy();
   }
 
   /** Rudolph: reno con la nariz encendida y Papá Noel montado. */
-  texRudolph() {
+  /**
+   * La tabla de surf, con su ola.
+   *
+   * Ocupa el lugar de Rudolph, que era el del control invertido. La
+   * excusa ahora es la ola: lo lleva ella, y por eso el dedo hace lo
+   * contrario de lo que uno espera.
+   */
+  texTabla() {
     const W = 300;
     const H = 170;
     const g = this.g();
 
-    const marron = 0x8a5a33;
-    const marronOscuro = 0x6b4426;
-
-    // Patas: dos atrás más oscuras, para que se lea la profundidad.
-    g.fillStyle(marronOscuro, 1);
-    g.fillRect(84, 112, 17, 50);
-    g.fillRect(186, 112, 17, 50);
-    g.fillStyle(marron, 1);
-    g.fillRect(64, 116, 18, 46);
-    g.fillRect(166, 116, 18, 46);
-
-    // Cuerpo y cuello.
-    g.fillStyle(marron, 1);
-    g.fillEllipse(140, 100, 166, 72);
-    g.fillTriangle(196, 122, 214, 54, 246, 86);
-
-    // Cabeza, hocico y oreja.
-    g.fillEllipse(246, 66, 70, 50);
-    g.fillStyle(marronOscuro, 1);
-    g.fillEllipse(272, 76, 40, 32);
-    g.fillEllipse(222, 46, 24, 18);
-
-    // Astas.
-    g.lineStyle(7, HEX.crema, 1);
-    for (const base of [226, 242]) {
-      g.beginPath();
-      g.moveTo(base, 46);
-      g.lineTo(base - 10, 14);
-      g.strokePath();
-      g.beginPath();
-      g.moveTo(base - 7, 26);
-      g.lineTo(base + 12, 16);
-      g.strokePath();
+    // La ola, atrás.
+    g.fillStyle(0x2f9fd6, 1);
+    g.beginPath();
+    g.moveTo(0, 150);
+    g.lineTo(0, 70);
+    g.lineTo(70, 42);
+    g.lineTo(130, 96);
+    g.lineTo(130, 150);
+    g.closePath();
+    g.fillPath();
+    g.fillStyle(0x6fc6ea, 1);
+    g.fillEllipse(58, 70, 90, 44);
+    // Espuma.
+    g.fillStyle(HEX.blanco, 0.9);
+    for (const [x, y, r] of [[46, 50, 14], [70, 44, 11], [92, 56, 9], [24, 62, 10]]) {
+      g.fillCircle(x, y, r);
     }
 
-    // La nariz: halo primero, bocha después. Es su marca registrada.
-    g.fillStyle(HEX.rojo, 0.3);
-    g.fillCircle(292, 78, 24);
-    g.fillStyle(HEX.rojo, 1);
-    g.fillCircle(292, 78, 13);
-    g.fillStyle(HEX.blanco, 0.75);
-    g.fillCircle(288, 74, 4);
-
-    // Cola.
+    // La tabla.
     g.fillStyle(HEX.blanco, 1);
-    g.fillCircle(58, 86, 13);
+    g.fillEllipse(188, 116, 220, 38);
+    g.fillStyle(HEX.azul, 1);
+    g.fillEllipse(188, 110, 220, 16);
+    g.fillStyle(HEX.dorado, 1);
+    g.fillEllipse(262, 112, 56, 14);
+    // Quilla.
+    g.fillStyle(0x0a0470, 1);
+    g.fillTriangle(132, 126, 154, 126, 134, 148);
 
-    this.noelito(g, 118, 46, 1);
+    // El cuerpo, agachado y con los brazos abiertos. Sin esto quedaba la
+    // cabeza flotando sobre la tabla.
+    g.lineStyle(17, 0xf6c9a4, 1);
+    g.lineBetween(190, 94, 168, 110); // pierna de atrás
+    g.lineBetween(202, 94, 226, 110); // pierna de adelante
+    g.lineStyle(14, 0xf6c9a4, 1);
+    g.lineBetween(180, 78, 146, 64);  // brazo de atrás
+    g.lineBetween(210, 78, 246, 70);  // brazo de adelante
+    g.fillStyle(HEX.blanco, 1);
+    g.fillEllipse(166, 112, 28, 13);
+    g.fillEllipse(228, 112, 28, 13);
+    g.fillStyle(HEX.azul, 1);
+    g.fillRoundedRect(176, 72, 40, 30, 10);
+    g.fillStyle(0x3328e0, 1);
+    g.fillRoundedRect(176, 72, 14, 30, 8);
 
-    g.generateTexture('tex-veh-rudolph', W, H);
+    this.noelito(g, 196, 56, 0.9);
+
+    g.generateTexture('tex-veh-tabla', W, H);
     g.destroy();
   }
 
   /** Duende saltarín: botas de duende con resorte. No vuela, salta. */
-  texDuende() {
+  /**
+   * La patineta.
+   *
+   * Ocupa el lugar del duende: no vuela, corre por el piso y salta, que
+   * es lo que cambia el juego de "esquivar en el aire" a "saltar lo que
+   * viene". Es el mismo dedo haciendo otra cosa.
+   */
+  texPatineta() {
     const W = 150;
     const H = 220;
     const g = this.g();
 
-    const verdeOscuro = 0x1e7a38;
-
-    // Torso con cinturón.
-    g.fillStyle(HEX.rojo, 1);
-    g.fillRoundedRect(42, 66, 66, 72, 20);
-    g.fillStyle(0x2a2a2a, 1);
-    g.fillRect(40, 108, 70, 14);
-    g.fillStyle(HEX.dorado, 1);
-    g.fillRect(66, 106, 18, 18);
-
-    // Brazos pegados al cuerpo, las manos adelante.
-    g.fillStyle(HEX.rojo, 1);
-    g.fillRoundedRect(96, 76, 30, 18, 9);
+    // El repartidor, parado sobre la tabla.
+    const piso = 182;
+    // Piernas.
+    g.lineStyle(20, 0xf6c9a4, 1);
+    g.lineBetween(64, 128, 52, piso - 10);
+    g.lineBetween(84, 128, 96, piso - 10);
+    // Championes.
     g.fillStyle(HEX.blanco, 1);
-    g.fillCircle(126, 85, 11);
+    g.fillEllipse(50, piso - 6, 34, 16);
+    g.fillEllipse(98, piso - 6, 34, 16);
+    // Short y remera.
+    g.fillStyle(HEX.azul, 1);
+    g.fillRoundedRect(50, 108, 50, 32, 10);
+    g.fillRoundedRect(46, 62, 58, 54, 14);
+    g.fillStyle(0x3328e0, 1);
+    g.fillRoundedRect(46, 62, 18, 54, 12);
+    // Brazos abiertos, haciendo equilibrio.
+    g.lineStyle(16, 0xf6c9a4, 1);
+    g.lineBetween(52, 74, 16, 54);
+    g.lineBetween(98, 74, 134, 58);
 
-    // Piernas verdes, de duende.
-    g.fillStyle(verdeOscuro, 1);
-    g.fillRect(52, 134, 18, 26);
-    g.fillRect(82, 134, 18, 26);
+    this.noelito(g, 74, 38, 0.95);
 
-    // Resortes: la pieza que explica el salto doble.
-    g.lineStyle(7, HEX.gris, 1);
-    for (const cx of [61, 91]) {
-      g.beginPath();
-      for (let i = 0; i <= 3; i++) {
-        const y = 160 + i * 14;
-        g.moveTo(cx - 13, y);
-        g.lineTo(cx + 13, y + 7);
-        g.moveTo(cx + 13, y + 7);
-        g.lineTo(cx - 13, y + 14);
-      }
-      g.strokePath();
-    }
-
-    // Botas con la punta enrulada.
-    g.fillStyle(HEX.verde, 1);
-    for (const cx of [61, 91]) {
-      g.fillRoundedRect(cx - 20, 202, 46, 16, 8);
-      g.fillCircle(cx + 26, 204, 7);
-    }
+    // La tabla y las ruedas.
+    g.fillStyle(0x23282e, 1);
+    g.fillCircle(44, piso + 22, 11);
+    g.fillCircle(106, piso + 22, 11);
     g.fillStyle(HEX.dorado, 1);
-    for (const cx of [61, 91]) g.fillCircle(cx + 26, 200, 4);
+    g.fillCircle(44, piso + 22, 5);
+    g.fillCircle(106, piso + 22, 5);
+    g.fillStyle(HEX.rojo, 1);
+    g.fillRoundedRect(22, piso + 2, 106, 14, 7);
+    g.fillStyle(HEX.blanco, 0.35);
+    g.fillRect(22, piso + 2, 106, 4);
 
-    this.noelito(g, 74, 44, 1);
-
-    g.generateTexture('tex-veh-duende', W, H);
+    g.generateTexture('tex-veh-patineta', W, H);
     g.destroy();
   }
 
   /** Megacascanueces: el robot de juguete. Corre, salta y golpea el piso. */
-  texCascanueces() {
+  /**
+   * El carrito heladero.
+   *
+   * Ocupa el lugar del Megacascanueces: corre por el piso y, al caer,
+   * tira una onda que limpia lo que tiene cerca. Pesa, y por eso el
+   * golpe contra el suelo significa algo.
+   */
+  texCarrito() {
     const W = 160;
     const H = 220;
     const g = this.g();
 
-    // Piernas y botas.
-    g.fillStyle(0x1b1b2a, 1);
-    g.fillRect(48, 150, 24, 44);
-    g.fillRect(90, 150, 24, 44);
-    g.fillRoundedRect(38, 188, 48, 22, 8);
-    g.fillRoundedRect(84, 188, 48, 22, 8);
+    const piso = 196;
 
-    // Casaca azul con botonadura dorada.
+    // Sombrilla.
+    g.fillStyle(HEX.rojo, 1);
+    g.fillTriangle(16, 52, 144, 52, 80, 10);
+    g.fillStyle(HEX.blanco, 1);
+    g.fillTriangle(52, 52, 108, 52, 80, 10);
+    g.fillStyle(0x8a6239, 1);
+    g.fillRect(77, 52, 6, 36);
+
+    // La caja del carrito.
+    g.fillStyle(HEX.blanco, 1);
+    g.fillRoundedRect(20, 86, 120, 78, 10);
     g.fillStyle(HEX.azul, 1);
-    g.fillRoundedRect(38, 62, 84, 94, 14);
-    g.fillStyle(HEX.dorado, 1);
-    for (let i = 0; i < 4; i++) g.fillCircle(68, 78 + i * 20, 6);
-    for (let i = 0; i < 4; i++) g.fillCircle(92, 78 + i * 20, 6);
+    g.fillRect(20, 120, 120, 14);
+    g.fillRoundedRect(20, 86, 120, 16, 8);
+    this.sonrisaGrido(g, 80, 150, 22, 7, HEX.azul);
 
-    // Hombreras y brazos.
-    g.fillStyle(HEX.rojo, 1);
-    g.fillRoundedRect(26, 60, 30, 22, 10);
-    g.fillRoundedRect(104, 60, 30, 22, 10);
-    g.fillStyle(HEX.azulClaro, 1);
-    g.fillRoundedRect(22, 80, 22, 58, 10);
-    g.fillRoundedRect(116, 80, 22, 58, 10);
-    g.fillStyle(HEX.blanco, 1);
-    g.fillCircle(33, 142, 12);
-    g.fillCircle(127, 142, 12);
+    // Tapas del freezer.
+    g.fillStyle(0xdfe7ef, 1);
+    g.fillRoundedRect(28, 90, 46, 10, 5);
+    g.fillRoundedRect(86, 90, 46, 10, 5);
 
-    // Cinturón.
-    g.fillStyle(HEX.blanco, 1);
-    g.fillRect(36, 128, 88, 12);
+    // Ruedas grandes, de las de carrito de playa.
+    for (const x of [44, 118]) {
+      g.fillStyle(0x23282e, 1);
+      g.fillCircle(x, piso - 8, 24);
+      g.fillStyle(0xaab3bd, 1);
+      g.fillCircle(x, piso - 8, 10);
+    }
 
-    // Cabezón de madera con bigote y mandíbula.
-    g.fillStyle(0xe8b98c, 1);
-    g.fillRoundedRect(46, 20, 68, 48, 10);
-    g.fillStyle(HEX.rojo, 1);
-    g.fillRect(46, 56, 68, 12);
-    g.fillStyle(HEX.blanco, 1);
-    g.fillEllipse(80, 52, 46, 12);
-    g.fillStyle(0x2a2a2a, 1);
-    g.fillCircle(66, 38, 4.5);
-    g.fillCircle(94, 38, 4.5);
-
-    // Gorro de granadero, que es lo que lo hace leer como cascanueces.
-    g.fillStyle(0x1b1b2a, 1);
-    g.fillRect(48, 0, 64, 24);
-    g.fillStyle(HEX.rojo, 1);
-    g.fillRect(48, 18, 64, 8);
-    g.fillStyle(HEX.dorado, 1);
-    g.fillCircle(80, 6, 7);
-
-    g.generateTexture('tex-veh-cascanueces', W, H);
+    g.generateTexture('tex-veh-carrito', W, H);
     g.destroy();
   }
 
   /** Bola de nieve: rueda, crece y atraviesa todo. */
-  texBola() {
+  /**
+   * La pelota de playa, que rueda y se agranda.
+   *
+   * Ocupa el lugar de la bola de nieve: hace exactamente lo mismo, rodar
+   * por el piso creciendo con cada coleccionable, pero en verano una
+   * bola de nieve no se podía explicar.
+   */
+  texPelotaPlaya() {
     const W = 210;
     const H = 210;
     const g = this.g();
 
-    // La bola. El gris de abajo le da volumen sin sombra aparte.
-    g.fillStyle(0xdfe9f5, 1);
-    g.fillCircle(105, 130, 78);
-    g.fillStyle(HEX.blanco, 1);
-    g.fillCircle(96, 118, 68);
-    g.fillStyle(0xc3d4e8, 0.9);
-    g.fillEllipse(130, 170, 70, 26);
+    const cx = 105;
+    const cy = 112;
+    const r = 86;
 
-    // Grumos: sin esto al rotar no se nota que gira.
-    g.fillStyle(0xc3d4e8, 1);
-    for (const [x, y, r] of [[70, 96, 11], [128, 100, 8], [86, 158, 9], [146, 134, 7]]) {
-      g.fillCircle(x, y, r);
+    g.fillStyle(HEX.blanco, 1);
+    g.fillCircle(cx, cy, r);
+
+    // Gajos de colores, como una pelota de playa de verdad.
+    const colores = [HEX.rojo, HEX.dorado, HEX.azul, 0x4fb6e8, HEX.rojo, HEX.dorado];
+    for (let i = 0; i < 6; i += 2) {
+      g.fillStyle(colores[i], 1);
+      g.beginPath();
+      g.moveTo(cx, cy - r);
+      g.arc(cx, cy, r, Phaser.Math.DegToRad(-90 + i * 60), Phaser.Math.DegToRad(-90 + (i + 1) * 60));
+      g.lineTo(cx, cy);
+      g.closePath();
+      g.fillPath();
     }
 
-    this.noelito(g, 104, 46, 1);
+    // Sombra de abajo, que le da volumen sin una capa aparte.
+    g.fillStyle(0x000000, 0.12);
+    g.beginPath();
+    g.arc(cx, cy, r, Phaser.Math.DegToRad(20), Phaser.Math.DegToRad(160));
+    g.closePath();
+    g.fillPath();
+    // Brillo.
+    g.fillStyle(HEX.blanco, 0.6);
+    g.fillEllipse(cx - 32, cy - 40, 34, 22);
 
-    g.generateTexture('tex-veh-bola', W, H);
+    this.noelito(g, 104, 34, 1);
+
+    g.generateTexture('tex-veh-pelota', W, H);
     g.destroy();
   }
 
@@ -2653,32 +2732,41 @@ export default class Boot extends Phaser.Scene {
    * cucuruchos: Grido pidió en el punto 9 que se vea venir y que no se
    * confunda con un coleccionable común.
    */
-  texRegalo() {
+  /**
+   * La conservadora que da una transformación.
+   *
+   * Ocupa el lugar de la caja de regalo. Tiene que gritar "agarrame" y
+   * no parecerse al coco que cae, que es el otro objeto que baja del
+   * cielo: ésta es blanca y azul, con halo y destellos, y el coco es
+   * marrón y opaco.
+   */
+  texConservadora() {
     const W = 120;
     const H = 120;
     const g = this.g();
 
     // Halo, para que se despegue del cielo.
-    g.fillStyle(HEX.dorado, 0.26);
-    g.fillCircle(60, 62, 58);
+    g.fillStyle(HEX.dorado, 0.22);
+    g.fillCircle(60, 60, 54);
+    g.fillStyle(HEX.dorado, 0.3);
+    g.fillCircle(60, 60, 42);
 
-    // Caja.
-    g.fillStyle(HEX.dorado, 1);
-    g.fillRoundedRect(16, 40, 88, 66, 8);
-    g.fillStyle(HEX.doradoOscuro, 1);
-    g.fillRect(16, 40, 88, 12);
+    // Cuerpo.
+    g.fillStyle(HEX.blanco, 1);
+    g.fillRoundedRect(22, 44, 76, 50, 8);
+    g.fillStyle(HEX.azul, 1);
+    g.fillRoundedRect(20, 32, 80, 18, 7);
+    g.fillRect(22, 70, 76, 9);
+    // Manija.
+    g.lineStyle(5, 0x0a0470, 1);
+    g.beginPath();
+    g.arc(60, 32, 16, Math.PI, 0);
+    g.strokePath();
 
-    // Moño rojo cruzado.
-    g.fillStyle(HEX.rojo, 1);
-    g.fillRect(52, 40, 16, 66);
-    g.fillRect(16, 64, 88, 14);
-    g.fillCircle(44, 36, 15);
-    g.fillCircle(76, 36, 15);
-    g.fillStyle(HEX.rojoSonrisa, 1);
-    g.fillCircle(60, 38, 10);
+    this.sonrisaGrido(g, 60, 88, 18, 6, HEX.azul);
 
-    // Brillos.
-    g.fillStyle(HEX.blanco, 0.85);
+    // Destellos.
+    g.fillStyle(HEX.blanco, 1);
     g.fillCircle(26, 52, 5);
     g.fillCircle(100, 92, 4);
 

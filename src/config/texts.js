@@ -31,6 +31,15 @@ export const T = {
       ? 'Se te pasó 1 sucursal sin abastecer'
       : `Se te pasaron ${n} sucursales sin abastecer`,
   menuSonido: 'Sonido',
+  /**
+   * El título de campaña.
+   *
+   * Era un render que decía "Estas Fiestas". Ahora se escribe con la
+   * tipografía de marca, así que cambiarlo es cambiar esta línea y no
+   * pedir un archivo nuevo. **El nombre definitivo lo decide Grido**:
+   * esto describe el juego, no es una bajada de campaña aprobada.
+   */
+  titulo: 'Verano Grido',
   menuBajada: 'Abastecé las heladerías Grido\nen los 19 departamentos',
   menuSkins: 'Mochilas',
   menuLegales: 'Bases y condiciones',
@@ -126,7 +135,7 @@ ${depto}`,
   // --- cierre de los 19 (punto 12) ---
   cierreTitulo: '¡Lo lograste!',
   cierreTexto:
-    'Llevaste la magia de la Navidad y el sabor de Grido a todo Uruguay.' +
+    'Llevaste el sabor de Grido a todo Uruguay, de la ciudad a la playa.' +
     '\n¡Misión cumplida!',
 
   puntosDistancia: 'Por distancia',

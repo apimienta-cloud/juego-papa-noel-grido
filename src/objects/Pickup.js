@@ -10,7 +10,7 @@ export const LETRAS_GRIDO = ['G', 'R', 'I', 'D', 'O'];
  *  'conito'   — cucurucho dorado, la moneda del juego;
  *  'helado'   — cucurucho de sabor; vale lo mismo que el dorado y está
  *               para que una formación no sea una fila de clones;
- *  'baston'   — bastón de caramelo; vale más y sale menos;
+ *  'palito'   — palito de agua; vale más y sale menos;
  *  'estrella' — estrella; vale todavía más;
  *  'letra'    — una letra de G-R-I-D-O, el premio gordo de la partida;
  *  'caja'     — caja que recarga stock de cucuruchos (no da puntos).
@@ -25,7 +25,7 @@ export const COLECCIONABLES = {
     escala: 1,
     textura: () => `tex-helado-${Phaser.Math.Between(0, 3)}`,
   },
-  baston: { puntos: PUNTOS.baston, escala: 1, textura: () => 'tex-baston' },
+  palito: { puntos: PUNTOS.palito, escala: 1, textura: () => 'tex-palito' },
   estrella: { puntos: PUNTOS.estrella, escala: 1.1, textura: () => 'tex-estrella-grande' },
   letra: {
     puntos: PUNTOS.letra,

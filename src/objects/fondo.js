@@ -18,7 +18,7 @@ import { VISTA } from '../config/config.js';
  * tener que tocar seis escenas por un argumento que no hace nada.
  *
  * @param {Phaser.Scene} scene
- * @param {{estrellas?:number, guirnalda?:boolean, piso?:boolean,
+ * @param {{estrellas?:number, piso?:boolean, scrim?:boolean,
  *          ambiente?:'ciudad'|'campo'|'playa'}} [op]
  */
 export function fondoNocturno(scene, op = {}) {
@@ -30,9 +30,15 @@ export function fondoNocturno(scene, op = {}) {
   cielo.fillGradientStyle(0x2f8ad4, 0x56a8e0, 0xa8d4ee, 0xd9ecf6, 1);
   cielo.fillRect(0, 0, w, h);
 
-  // Sol arriba a la derecha, en el mismo lugar que en la partida.
-  scene.add.circle(w * 0.78, VISTA.techo + 120, 92, 0xfff3c4, 0.22).setDepth(1);
-  scene.add.circle(w * 0.78, VISTA.techo + 120, 52, 0xfff0ad, 1).setDepth(1);
+  // Sol a la derecha y bastante abajo.
+  //
+  // En la partida va arriba, pero acá arriba es donde van el título y la
+  // bajada, y un disco claro detrás de texto blanco se lo come. Más
+  // abajo cumple la misma función —decir que es de día— sin pelearse con
+  // nada.
+  const solY = Math.max(VISTA.techo + 150, h * 0.4);
+  scene.add.circle(w * 0.84, solY, 92, 0xfff3c4, 0.22).setDepth(1);
+  scene.add.circle(w * 0.84, solY, 52, 0xfff0ad, 1).setDepth(1);
 
   // Nubes sueltas, a distintas alturas y tamaños.
   for (let i = 0; i < 5; i++) {
@@ -79,8 +85,20 @@ export function fondoNocturno(scene, op = {}) {
       .rectangle(0, 0, w, h, 0x0b2b3d, 0.38)
       .setOrigin(0)
       .setDepth(4);
+  } else {
+    /*
+     * El menú apaga el velo entero, pero igual necesita algo abajo: ahí
+     * van el récord y la fila de botones, justo encima de los edificios
+     * claros. Un degradé que arranca transparente al medio de la
+     * pantalla deja el cielo y el personaje intactos y sólo oscurece
+     * donde hay letra.
+     */
+    const abajo = scene.add.graphics().setDepth(4);
+    abajo.fillGradientStyle(0x0b2b3d, 0x0b2b3d, 0x0b2b3d, 0x0b2b3d, 0, 0, 0.5, 0.5);
+    abajo.fillRect(0, h * 0.58, w, h * 0.42);
   }
 
-  // La guirnalda de luces era de Navidad y se fue con la noche. El
-  // parámetro sigue aceptándose para no romper las llamadas existentes.
+  // `op.guirnalda` sigue aceptándose y no hace nada: la guirnalda de
+  // luces se fue con la Navidad y no vale romper seis llamadas por un
+  // argumento muerto.
 }

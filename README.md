@@ -38,17 +38,40 @@ Grido pidió un cambio de fondo, no un ajuste. Lo que cambió:
   desbloquea por puntaje sino por **25 sucursales abastecidas** (`CUPON.sucursales`).
 - Misiones, récords, medallas, mochilas y práctica quedan.
 
-### Lo que todavía es de Navidad
+### Lo que era de Navidad y ya no está
 
-Esto no estaba en el pedido, pero quedó incoherente con el verano y hay que
-decidirlo con Grido:
+Grido pidió sacarlo todo. Nada se borró: cada cosa se reemplazó por el
+equivalente de verano, porque eran mecánicas que funcionaban y lo que
+sobraba era el disfraz.
 
-- Las **8 transformaciones** son el trineo, Rudolph, el duende, el cascanueces
-  y la bola de nieve (`src/config/vehiculos.js`, `texVehiculos` en `Boot.js`).
-- El **árbol de Navidad** del suelo (`public/assets/arbol.webp`), la
-  **guirnalda** y el título **"Estas Fiestas"** (`titulo-fiestas.webp`).
-- Las **cajas de regalo** que dan las transformaciones.
-- Los **fuegos artificiales**, que de día no se ven.
+| Era | Es | Hace lo mismo |
+|---|---|---|
+| Trineo supersónico | **Camión Grido** | entrega solo, el más rápido |
+| Rudolph | **Tabla de surf** | control invertido (ahora manda la ola) |
+| Duende saltarín | **Patineta** | corre por el piso y salta |
+| Megacascanueces | **Carrito heladero** | onda que limpia al aterrizar |
+| Bola de nieve | **Pelota de playa** | rueda y crece con los cucuruchos |
+| Guirnalda de luces | **Banderines** | cuelgan del techo, obligan a bajar |
+| Regalo que cae | **Coco** | cae girando |
+| Caja de regalo | **Conservadora dorada** | da una transformación |
+| Bastón de caramelo | **Palito de agua** | coleccionable del medio |
+| Arbolito (`arbol.webp`) | **Palmera** | adorno del suelo |
+| "Estas Fiestas" (`.webp`) | **"Verano Grido"**, en texto | título de campaña |
+
+El título ahora es texto con la tipografía de marca (`T.titulo`), así que
+cambiarlo es cambiar una línea. **El nombre definitivo lo decide Grido**:
+"Verano Grido" describe el juego, no es una bajada aprobada.
+
+Los `.webp` de Navidad siguen en `public/assets/` pero ya no se cargan.
+
+Dos renombres de misión (`rudolph` → `tabla`, `bastones` → `palitos`) rompen
+la regla de no tocar ids guardados en localStorage. Costaba el progreso de un
+día y sólo donde se probó, porque el juego no está publicado; no es un
+permiso para renombrar otro una vez que salga.
+
+**Lo único que quedó**: los fuegos artificiales (`src/objects/Firework.js`).
+No son de Navidad —en Uruguay son de verano y de playa— pero de día casi no
+se ven; si molestan, es cambiar el dibujo, no la mecánica.
 
 ## Estado: ajustes pedidos por Grido (diciembre)
 

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COLOR, estilo } from '../config/brand.js';
+import { COLOR, HEX, estilo } from '../config/brand.js';
 import { VISTA } from '../config/config.js';
 import { T, DEPARTAMENTOS } from '../config/texts.js';
 import {
@@ -65,11 +65,31 @@ export default class Menu extends Phaser.Scene {
     });
 
     // Título de campaña.
+    //
+    // Era un render de "Estas Fiestas". Ahora es texto con la tipografía
+    // de marca: se lee igual, pesa cero y se cambia sin pedir un archivo.
+    // El contorno azul es lo que lo despega del cielo celeste.
+    const tam = Math.min(74, (w - 80) / 7.4);
     this.add
-      .image(w / 2, h * 0.17, 'tituloFiestas')
+      .text(w / 2, h * 0.17, T.titulo, estilo(tam, COLOR.blanco, {
+        align: 'center',
+        stroke: COLOR.azul,
+        strokeThickness: Math.round(tam * 0.13),
+      }))
       .setOrigin(0.5)
-      .setDisplaySize(Math.min(600, w - 60), Math.min(600, w - 60) * (145 / 680))
       .setDepth(6);
+
+    // La sonrisa de la marca, subrayando el título.
+    const sonrisa = this.add.graphics().setDepth(6);
+    sonrisa.lineStyle(Math.round(tam * 0.11), HEX.dorado, 1);
+    sonrisa.beginPath();
+    // El radio es chico a propósito: con uno grande el arco barría hacia
+    // abajo y le pasaba por encima a la bajada.
+    sonrisa.arc(
+      w / 2, h * 0.17 + tam * 0.04, tam * 0.78,
+      Phaser.Math.DegToRad(32), Phaser.Math.DegToRad(148),
+    );
+    sonrisa.strokePath();
 
     this.add
       .text(w / 2, h * 0.262, T.menuBajada, estilo(21, COLOR.blanco, {

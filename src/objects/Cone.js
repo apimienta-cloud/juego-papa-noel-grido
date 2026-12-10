@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { LANZAMIENTO } from '../config/config.js';
 
 /**
- * La conservadora Grido que Papá Noel tira hacia abajo.
+ * La conservadora Grido que el repartidor suelta sobre el local.
  *
  * Físicamente conserva la inercia del personaje, así que en pantalla cae
  * casi vertical mientras el suelo se desplaza hacia la izquierda. El

@@ -1,5 +1,5 @@
 /**
- * Las transformaciones de Papá Noel.
+ * Las transformaciones del repartidor.
  *
  * Grido las pidió en el punto 5 del documento de ajustes: cada vehículo
  * tiene que *sentirse distinto con el mismo control principal de un
@@ -18,13 +18,13 @@
  * `modo` dice cómo se ve el cambio, que no es lo mismo que cómo se juega:
  *
  *   sprite   reemplaza al personaje por el dibujo del vehículo (que ya
- *            trae su propio Papá Noel adentro) y apaga la mochila;
+ *            trae su propio repartidor adentro) y apaga la mochila;
  *   mochila  deja al personaje y le cambia la mochila;
  *   aura     deja todo y prende el aura de hielo que ya existía.
  *
  * Reglas comunes, del punto 9:
  *
- *   - un impacto rompe el vehículo y devuelve a Papá Noel al estado
+ *   - un impacto rompe el vehículo y devuelve al repartidor al estado
  *     normal, **sin terminar la partida**;
  *   - después queda casi un segundo de gracia, para que el mismo
  *     obstáculo no lo mate en el frame siguiente;
@@ -63,12 +63,12 @@ import { COLOR } from './brand.js';
 export const VEHICULOS = {
   // El más poderoso y por eso el que menos dura. Entrega solo: es puro
   // puntaje mientras está activo.
-  trineo: {
-    nombre: 'Trineo supersónico',
+  camion: {
+    nombre: 'Camión Grido',
     control: 'auto',
     modo: 'sprite',
     duracion: 10,
-    textura: 'tex-veh-trineo',
+    textura: 'tex-veh-camion',
     color: COLOR.dorado,
     ancho: 200,
     alto: 100,
@@ -78,13 +78,14 @@ export const VEHICULOS = {
   },
 
   // El control al revés es el truco: hay que desaprender el juego por
-  // trece segundos. Es el que más se comenta cuando lo agarrás.
-  rudolph: {
-    nombre: 'Rudolph',
+  // trece segundos. Es el que más se comenta cuando lo agarrás, y ahora
+  // además tiene excusa: la ola es la que lleva la tabla.
+  tabla: {
+    nombre: 'Tabla de surf',
     control: 'invertido',
     modo: 'sprite',
     duracion: 13,
-    textura: 'tex-veh-rudolph',
+    textura: 'tex-veh-tabla',
     color: COLOR.rojo,
     ancho: 195,
     alto: 110,
@@ -92,12 +93,12 @@ export const VEHICULOS = {
 
   // No vuela: corre. Cambia el juego de "esquivar en el aire" a
   // "saltar lo que viene", que es otro juego con el mismo dedo.
-  duende: {
-    nombre: 'Duende saltarín',
+  patineta: {
+    nombre: 'Patineta',
     control: 'salto',
     modo: 'sprite',
     duracion: 13,
-    textura: 'tex-veh-duende',
+    textura: 'tex-veh-patineta',
     color: COLOR.verde,
     ancho: 92,
     alto: 135,
@@ -108,12 +109,12 @@ export const VEHICULOS = {
 
   // Pesado y lento, pero cada aterrizaje limpia lo que tenga cerca.
   // Premia caer a propósito en vez de quedarse arriba.
-  cascanueces: {
-    nombre: 'Megacascanueces',
+  carrito: {
+    nombre: 'Carrito heladero',
     control: 'salto',
     modo: 'sprite',
     duracion: 12,
-    textura: 'tex-veh-cascanueces',
+    textura: 'tex-veh-carrito',
     color: COLOR.azulClaro,
     ancho: 100,
     alto: 138,
@@ -125,12 +126,12 @@ export const VEHICULOS = {
 
   // Atraviesa todo y crece con lo que junta. El riesgo es que crece la
   // hitbox junto con el dibujo.
-  bola: {
-    nombre: 'Bola de nieve',
+  pelotaPlaya: {
+    nombre: 'Pelota de playa',
     control: 'salto',
     modo: 'sprite',
     duracion: 12,
-    textura: 'tex-veh-bola',
+    textura: 'tex-veh-pelota',
     color: COLOR.celeste,
     ancho: 128,
     alto: 128,
@@ -202,7 +203,7 @@ export const GRACIA_TRAS_PERDER = 0.9;
  */
 export const RADIO_LIMPIEZA = 420;
 
-/** Radio de la onda del Megacascanueces al aterrizar. */
+/** Radio de la onda del carrito heladero al aterrizar. */
 export const RADIO_ONDA = 300;
 
 /**
@@ -219,8 +220,8 @@ export const GRAVEDAD_SUELO = 1.6;
 /** Imán de la bolsa mágica. */
 export const IMAN = { radio: 330, fuerza: 1100 };
 
-/** Cuánto crece la bola de nieve por cucurucho, y hasta dónde. */
+/** Cuánto crece la pelota de playa por cucurucho, y hasta dónde. */
 export const CRECIMIENTO = { paso: 0.035, maximo: 1.55 };
 
-/** Segundos entre cajas de regalo. Bajan a medida que sube la dificultad. */
+/** Segundos entre conservadoras doradas. Bajan al subir la dificultad. */
 export const CADA_REGALO = { inicial: 13, final: 9 };

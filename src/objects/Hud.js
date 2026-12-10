@@ -169,7 +169,7 @@ export default class Hud {
    * excluyentes: nunca hay dos puestos a la vez. Grido lo pidió en el
    * punto 9 ("indicador de tiempo") y en el 11 ("poder activo").
    *
-   * El nombre va escrito al lado y no sólo el ícono: a 40 px un trineo y
+   * El nombre va escrito al lado y no sólo el ícono: a 40 px un camión y
    * un reno se parecen bastante, y el nombre es además lo que la gente
    * repite cuando cuenta la partida.
    */
@@ -211,7 +211,7 @@ export default class Hud {
     this.yIndicador = y;
   }
 
-  /** Dónde está el indicador, para animarle la llegada del regalo. */
+  /** Dónde está el indicador, para animarle la llegada de la conservadora. */
   posicionIndicador() {
     return { x: this.xIndicador, y: this.yIndicador };
   }

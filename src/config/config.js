@@ -113,7 +113,7 @@ export const CONOS = {
 
 /** Física del cono lanzado.
  *
- * El cono conserva la inercia de Papá Noel, así que en pantalla cae casi
+ * El cono conserva la inercia del repartidor, así que en pantalla cae casi
  * vertical mientras el suelo se desplaza. Eso obliga a anticipar: hay que
  * soltarlo cuando la sucursal todavía viene llegando. Es la curva de
  * aprendizaje principal del juego.
@@ -158,11 +158,11 @@ export const PUNTOS = {
   buena: 70,
 
   // Coleccionables del punto 10, de menor a mayor. La jerarquía importa:
-  // si todos valieran parecido, juntar un bastón o una estrella no se
+  // si todos valieran parecido, juntar un palito o una estrella no se
   // sentiría distinto de juntar un cucurucho más.
   conitoDorado: 10,
   helado: 10,
-  baston: 30,
+  palito: 30,
   estrella: 50,
   letra: 60,
   /** Las cinco letras de GRIDO en una misma partida. */
@@ -298,7 +298,7 @@ export const HITBOX = {
 /*
  * Los power-ups se fueron: los reemplazaron las ocho transformaciones del
  * punto 5 del documento de Grido. Todo lo suyo (duraciones, controles,
- * imán, cada cuánto sale una caja de regalo) vive en vehiculos.js, que es
+ * imán, cada cuánto sale una conservadora) vive en vehiculos.js, que es
  * donde se toca el balance de los poderes.
  */
 
@@ -384,7 +384,7 @@ export const RANKING = {
  *
  * Vacía, se arma sola con la del navegador, que es lo correcto mientras
  * viva en GitHub Pages. Cuando Grido le ponga dominio propio
- * (`navidad.grido.com.uy`) conviene fijarla acá, porque la imagen de
+ * (`verano.grido.com.uy`) conviene fijarla acá, porque la imagen de
  * historia y el texto de compartir pueden armarse en una pestaña abierta
  * desde un link viejo.
  *

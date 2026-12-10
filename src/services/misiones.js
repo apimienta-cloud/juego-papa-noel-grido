@@ -23,31 +23,37 @@ const CLAVE = 'misiones';
  * un id que cambia deja la misión de ayer sin progreso y el jugador ve
  * que se le borró lo que había hecho. Agregar es gratis; renombrar no.
  *
+ * Se renombraron dos (`rudolph` y `bastones`) cuando Grido sacó la
+ * Navidad del juego y esos objetos dejaron de existir. Costaba el
+ * progreso de un día y sólo en los equipos donde se probó, porque el
+ * juego todavía no estaba publicado. No es un permiso para renombrar
+ * otro una vez que salga.
+ *
  * Con dieciséis misiones y tres por día, dos días seguidos difícilmente
  * repitan la misma terna, que es lo que hace que valga la pena volver.
  * Las tres que nombra el punto 10 del documento de Grido están acá:
  * `sinDanio` (cinco entregas sin daño), `helados` (recoger helados) y
- * `rudolph` (completar un departamento con Rudolph).
+ * `tabla` (completar un departamento con la tabla de surf).
  */
 const CATALOGO = [
   { id: 'perfectas', modo: 'suma', metrica: 'perfectas', metas: [5, 8, 12], texto: (n) => `Hacé ${n} entregas perfectas` },
-  { id: 'entregas', modo: 'suma', metrica: 'entregas', metas: [15, 25, 40], texto: (n) => `Entregá ${n} conservadoras` },
+  { id: 'entregas', modo: 'suma', metrica: 'entregas', metas: [30, 55, 90], texto: (n) => `Abastecé ${n} sucursales` },
   { id: 'deptos', modo: 'suma', metrica: 'departamentos', metas: [3, 5, 8], texto: (n) => `Visitá ${n} departamentos` },
   { id: 'combo', modo: 'max', metrica: 'comboMax', metas: [4, 5, 6], texto: (n) => `Llegá a combo x${n}` },
   { id: 'conitos', modo: 'suma', metrica: 'conitos', metas: [25, 40, 60], texto: (n) => `Juntá ${n} cucuruchos dorados` },
-  { id: 'puntaje', modo: 'max', metrica: 'puntaje', metas: [1500, 2500, 4000], texto: (n) => `Hacé ${n} puntos en una partida` },
-  { id: 'powerups', modo: 'suma', metrica: 'powerups', metas: [3, 5, 8], texto: (n) => `Agarrá ${n} cajas de regalo` },
-  { id: 'aguante', modo: 'max', metrica: 'duracion', metas: [45, 60, 75], texto: (n) => `Aguantá ${n} segundos en una partida` },
+  { id: 'puntaje', modo: 'max', metrica: 'puntaje', metas: [4000, 7000, 11000], texto: (n) => `Hacé ${n} puntos en una partida` },
+  { id: 'powerups', modo: 'suma', metrica: 'powerups', metas: [3, 5, 8], texto: (n) => `Agarrá ${n} conservadoras doradas` },
+  { id: 'aguante', modo: 'max', metrica: 'duracion', metas: [300, 600, 870], texto: (n) => `Aguantá ${Math.round(n / 60)} minutos en una partida` },
 
   // --- las de la prioridad Baja del punto 13 ---
   { id: 'sinDanio', modo: 'max', metrica: 'sinDanio', metas: [5, 8, 12], texto: (n) => `Hacé ${n} entregas seguidas sin chocar` },
   { id: 'helados', modo: 'suma', metrica: 'helados', metas: [20, 35, 50], texto: (n) => `Juntá ${n} helados de sabores` },
-  { id: 'rudolph', modo: 'suma', metrica: 'rudolph', metas: [1, 2], texto: (n) => (n === 1 ? 'Abastecé un departamento con Rudolph' : `Abastecé ${n} departamentos con Rudolph`) },
+  { id: 'tabla', modo: 'suma', metrica: 'tabla', metas: [1, 2], texto: (n) => (n === 1 ? 'Abastecé un departamento con la tabla' : `Abastecé ${n} departamentos con la tabla`) },
   { id: 'grido', modo: 'suma', metrica: 'gridos', metas: [1, 2, 3], texto: (n) => (n === 1 ? 'Completá G-R-I-D-O una vez' : `Completá G-R-I-D-O ${n} veces`) },
   { id: 'abastecidos', modo: 'suma', metrica: 'deptosCompletos', metas: [2, 4, 7], texto: (n) => `Abastecé ${n} departamentos enteros` },
   { id: 'vehiculos', modo: 'max', metrica: 'vehiculos', metas: [3, 4, 5], texto: (n) => `Usá ${n} transformaciones en una partida` },
   { id: 'estrellas', modo: 'suma', metrica: 'estrellas', metas: [6, 10, 16], texto: (n) => `Juntá ${n} estrellas` },
-  { id: 'bastones', modo: 'suma', metrica: 'bastones', metas: [8, 14, 20], texto: (n) => `Juntá ${n} bastones de caramelo` },
+  { id: 'palitos', modo: 'suma', metrica: 'palitos', metas: [8, 14, 20], texto: (n) => `Juntá ${n} palitos de agua` },
 ];
 
 /** Cucuruchos que paga cada misión. */

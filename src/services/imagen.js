@@ -353,13 +353,15 @@ export async function dibujarStory(datos) {
     ctx.drawImage(datos.guirnalda, STORY_ANCHO * 0.58, 0, STORY_ANCHO * 0.62, altoG);
   }
 
-  // Título de campaña, o su equivalente en texto si no vino la imagen.
+  // Título de campaña. Se acepta una imagen por si algún día Grido
+  // manda un render, pero el camino normal es el texto: el título dejó
+  // de ser un .webp cuando dejó de ser de Navidad.
   if (datos.titulo?.width) {
     pegarPorAncho(ctx, datos.titulo, cx, 215, 840);
   } else {
     ctx.fillStyle = COLOR.blanco;
     ctx.font = `700 72px ${FUENTE.familia}`;
-    ctx.fillText('Estas Fiestas', cx, 280);
+    ctx.fillText(T.titulo, cx, 280);
   }
 
   // --- puntaje ---

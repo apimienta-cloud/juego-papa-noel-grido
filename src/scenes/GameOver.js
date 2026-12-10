@@ -120,12 +120,12 @@ export default class GameOver extends Phaser.Scene {
         // Las métricas nuevas de la prioridad Baja.
         sinDanio: d.sinDanio ?? 0,
         helados: d.helados ?? 0,
-        rudolph: d.rudolph ?? 0,
+        tabla: d.tabla ?? 0,
         gridos: d.gridos ?? 0,
         deptosCompletos: d.deptosCompletos ?? completos.length,
         vehiculos: d.vehiculos ?? 0,
         estrellas: d.estrellas ?? 0,
-        bastones: d.bastones ?? 0,
+        palitos: d.palitos ?? 0,
       });
 
       // Récords personales y medallas. Va **después** de las misiones a
@@ -380,9 +380,10 @@ export default class GameOver extends Phaser.Scene {
         departamentos: d.departamentos.length,
         entregas: d.entregas,
         url,
-        titulo: imagen('tituloFiestas'),
+        // El título y la guirnalda eran imágenes de la campaña de
+        // Navidad. La guirnalda no se reemplaza —era adorno— y el
+        // título lo escribe `dibujarStory` con la tipografía de marca.
         personaje: imagen('pnFestejo'),
-        guirnalda: imagen('guirnalda'),
       });
     } catch {
       blob = null;
@@ -632,7 +633,7 @@ export default class GameOver extends Phaser.Scene {
    * El cierre del punto 12 del documento de Grido.
    *
    * "Al completar los 19 departamentos, iluminar el mapa con los colores
-   * de Grido y mostrar a Papá Noel sobrevolando Uruguay en su trineo,
+   * de Grido y mostrar a Papá Noel sobrevolando Uruguay en su camion,
    * junto con los resultados."
    *
    * Es el único momento del juego que frena todo para mirar: se gana una
@@ -749,7 +750,7 @@ export default class GameOver extends Phaser.Scene {
   /**
    * Papá Noel cruzando por encima del mapa, en loop.
    *
-   * Va de derecha a izquierda —el trineo mira a la derecha, así que
+   * Va de derecha a izquierda —el camion mira a la derecha, así que
    * invertido parece que vuela hacia atrás— y sube y baja un poco para
    * que no parezca una calcomanía corriendo.
    *
@@ -758,11 +759,11 @@ export default class GameOver extends Phaser.Scene {
   sobrevuelo(c, w, h) {
     const y = h * 0.295;
 
-    const trineo = this.add.image(-140, y, 'tex-veh-trineo').setDisplaySize(190, 120);
-    c.add(trineo);
+    const camion = this.add.image(-140, y, 'tex-veh-camion').setDisplaySize(190, 120);
+    c.add(camion);
 
     this.tweens.add({
-      targets: trineo,
+      targets: camion,
       x: w + 140,
       duration: 5200,
       repeat: -1,
@@ -772,7 +773,7 @@ export default class GameOver extends Phaser.Scene {
     });
 
     this.tweens.add({
-      targets: trineo,
+      targets: camion,
       y: y - 26,
       duration: 1300,
       yoyo: true,
@@ -782,7 +783,7 @@ export default class GameOver extends Phaser.Scene {
 
     // Estelita de polvo de nieve detrás.
     const brillos = this.add.particles(0, 0, 'tex-brillo', {
-      follow: trineo,
+      follow: camion,
       followOffset: { x: -70, y: 10 },
       lifespan: 900,
       speedX: { min: -70, max: -20 },

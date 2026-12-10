@@ -6,15 +6,15 @@ import { HITBOX, VISTA } from '../config/config.js';
  *
  * `anclaje` dice de dónde cuelga cada uno:
  *   'suelo' — sale del piso hacia arriba (antena, chimenea);
- *   'techo' — cuelga desde arriba hacia abajo (guirnalda);
+ *   'techo' — cuelga desde arriba hacia abajo (banderines);
  *   'aire'  — aparece a una altura al azar dentro de `banda`;
- *   'alto'  — entra por arriba de la pantalla (el regalo que cae).
+ *   'alto'  — entra por arriba de la pantalla (el coco que cae).
  *
  * `movimiento` dice qué hace mientras viene:
  *   (nada)    va derecho, con el vaivén de `flota` si lo tiene;
  *   'escalon' cambia de altura cada tanto y se queda ahí (dron);
  *   'rebota'  pica contra el piso (pelota de playa);
- *   'cae'     cae con gravedad propia (regalo).
+ *   'cae'     cae con gravedad propia (coco).
  *
  * `vel` es un multiplicador sobre la velocidad de scroll: la gaviota y la
  * avioneta vienen de frente y por eso se mueven más rápido que el mundo.
@@ -98,8 +98,8 @@ export const TIPOS = {
 
   // Cuelga desde arriba y obliga a bajar, que es lo contrario de lo que
   // pide todo el resto del juego.
-  guirnalda: {
-    textura: 'tex-guirnalda',
+  banderines: {
+    textura: 'tex-banderines',
     anclaje: 'techo',
     vel: 1,
     ancho: 150,
@@ -107,11 +107,11 @@ export const TIPOS = {
     altoMax: 420,
   },
 
-  // Cae girando. Es verde y rojo y no se parece a la caja dorada que da
-  // una transformación: si alguna vez se confunden, hay que separarlos
-  // más todavía.
-  regalo: {
-    textura: 'tex-regalo-obs',
+  // Cae girando. Es marrón y opaco y no se parece a la conservadora
+  // dorada que da una transformación: si alguna vez se confunden, hay
+  // que separarlos más todavía.
+  coco: {
+    textura: 'tex-coco',
     anclaje: 'alto',
     vel: 1,
     movimiento: 'cae',
@@ -139,7 +139,7 @@ const REBOTE = 880;
  *
  * Grido pidió bajar globos y gaviotas entre 15% y 20% sin aflojar la
  * dificultad general, así que esos dos van por debajo de 1. La avioneta y
- * el regalo van bajos por otro motivo: son los dos más agresivos (uno
+ * el coco van bajos por otro motivo: son los dos más agresivos (uno
  * viene al doble de velocidad, el otro aparece arriba y cae encima), y
  * en cantidad cansan.
  */
@@ -152,9 +152,9 @@ const PESO = {
   cometa: 0.9,
   dron: 0.9,
   pelota: 0.85,
-  guirnalda: 0.8,
+  banderines: 0.8,
   avioneta: 0.5,
-  regalo: 0.6,
+  coco: 0.6,
 };
 
 /**
@@ -191,7 +191,7 @@ export function tiposDisponibles(segundos) {
   if (segundos < 55) {
     return [
       'chimenea', 'globo', 'antena', 'gaviota', 'nube',
-      'cometa', 'pelota', 'dron', 'guirnalda',
+      'cometa', 'pelota', 'dron', 'banderines',
     ];
   }
   return Object.keys(TIPOS);
@@ -227,7 +227,7 @@ export default class Obstacle extends Phaser.Physics.Arcade.Image {
       this.setOrigin(0.5, 1);
       this.y = suelo;
     } else if (def.anclaje === 'techo') {
-      // Largo al azar: una guirnalda siempre igual se esquiva de memoria.
+      // Largo al azar: unos banderines siempre iguales se esquivan de memoria.
       this.setOrigin(0.5, 0);
       this.setDisplaySize(def.ancho, Phaser.Math.Between(def.altoMin, def.altoMax));
       this.y = VISTA.techo;

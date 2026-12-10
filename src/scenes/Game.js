@@ -117,9 +117,9 @@ export default class Game extends Phaser.Scene {
     /** Transformaciones distintas usadas en la partida. */
     this.vehiculosUsados = new Set();
     /** Departamentos abastecidos enteros con Rudolph puesto. */
-    this.deptosConRudolph = 0;
+    this.deptosConTabla = 0;
     /** Coleccionables por tipo, para las misiones del punto 10. */
-    this.juntados = { helado: 0, baston: 0, estrella: 0, letra: 0, conito: 0 };
+    this.juntados = { helado: 0, palito: 0, estrella: 0, letra: 0, conito: 0 };
     this.combo = 1;
     this.conos = CONOS.inicial;
     this.conitos = 0;
@@ -492,7 +492,7 @@ export default class Game extends Phaser.Scene {
       SCROLL.rampaSegundos,
     );
 
-    // Hay vehículos que aceleran el mundo entero (el trineo y el cohete).
+    // Hay vehículos que aceleran el mundo entero (el camión y el cohete).
     // Es puro puntaje: pasás más sucursales por segundo.
     this.velocidad = this.velocidadBase * (this.vehiculo?.def.velocidad ?? 1);
 
@@ -774,7 +774,7 @@ export default class Game extends Phaser.Scene {
 
   /** Departamento abastecido entero: es lo que pinta el mapa del final. */
   celebrarDepartamento(nombre) {
-    if (this.vehiculo?.id === 'rudolph') this.deptosConRudolph += 1;
+    if (this.vehiculo?.id === 'tabla') this.deptosConTabla += 1;
     this.departamentosCompletos.add(nombre);
     this.sumarPuntos(DEPARTAMENTO.bonus, 'entrega');
     this.hud.setPuntaje(this.puntaje);
@@ -936,7 +936,7 @@ export default class Game extends Phaser.Scene {
   spawnObstaculo() {
     let candidatos = tiposDisponibles(this.tiempo);
 
-    // Con un vehículo que corre por el piso (duende, cascanueces, bola)
+    // Con un vehículo que corre por el piso (patineta, carrito, pelota)
     // una antena de 330 px es inesquivable: ni el salto más alto la pasa.
     // Mientras dura la transformación salen los demás, que sí se saltan.
     if (this.vehiculo?.def.suelo) {
@@ -1025,7 +1025,7 @@ export default class Game extends Phaser.Scene {
    * Qué coleccionable va en cada lugar de una formación.
    *
    * Casi todo es cucurucho, que es la moneda del juego. Lo que cambia es
-   * la punta: a veces el del medio es un bastón o una estrella, y así la
+   * la punta: a veces el del medio es un palito o una estrella, y así la
    * formación tiene un lugar que vale la pena ir a buscar en vez de ser
    * cinco cosas iguales en fila.
    *
@@ -1038,7 +1038,7 @@ export default class Game extends Phaser.Scene {
     if (i === medio) {
       const r = Math.random();
       if (r < 0.14) return 'estrella';
-      if (r < 0.34) return 'baston';
+      if (r < 0.34) return 'palito';
     }
     return Math.random() < 0.3 ? 'helado' : 'conito';
   }
@@ -1137,8 +1137,11 @@ export default class Game extends Phaser.Scene {
   }
 
   spawnArbol() {
+    // Era un arbolito de Navidad. Ahora es una palmera, que es lo mismo
+    // en función —un bulto de adorno que pasa por el fondo— y lo
+    // contrario en estación.
     const a = this.add
-      .image(this.ancho + 60, this.suelo + 18, 'arbol')
+      .image(this.ancho + 60, this.suelo + 18, 'tex-palmera')
       .setOrigin(0.5, 1)
       .setDepth(7)
       .setScale(Phaser.Math.FloatBetween(0.45, 0.75));
@@ -1574,7 +1577,7 @@ export default class Game extends Phaser.Scene {
    * Trineo supersónico: entrega sola al pasar por una sucursal.
    *
    * Gasta una conservadora igual que una entrega a mano. Si no queda
-   * stock no entrega: el trineo es un premio de puntaje, no una forma de
+   * stock no entrega: el camión es un premio de puntaje, no una forma de
    * saltearse la economía de la partida.
    */
   autoEntregar() {
@@ -1592,7 +1595,7 @@ export default class Game extends Phaser.Scene {
   }
 
   /**
-   * La onda del Megacascanueces al aterrizar.
+   * La onda del carrito heladero al aterrizar.
    *
    * Es lo que hace que valga la pena bajar a propósito en vez de quedarse
    * arriba esperando que pase el tiempo.
@@ -1773,7 +1776,7 @@ export default class Game extends Phaser.Scene {
 
     const def = this.vehiculo?.def;
 
-    // El trineo y la bola de nieve pasan por arriba de todo.
+    // El camión y la pelota de playa pasan por arriba de todo.
     if (def?.atraviesa) return;
 
     // Cualquier otro vehículo se rompe de un golpe y deja seguir.
@@ -1945,10 +1948,10 @@ export default class Game extends Phaser.Scene {
         sinDanio: this.mejorSinDanio,
         metros: this.metros,
         vehiculos: this.vehiculosUsados.size,
-        rudolph: this.deptosConRudolph,
+        tabla: this.deptosConTabla,
         deptosCompletos: this.departamentosCompletos.size,
         helados: this.juntados.helado,
-        bastones: this.juntados.baston,
+        palitos: this.juntados.palito,
         estrellas: this.juntados.estrella,
         /** Dónde arrancó: es lo que repite el "de nuevo" de una práctica. */
         desde: this.desde,

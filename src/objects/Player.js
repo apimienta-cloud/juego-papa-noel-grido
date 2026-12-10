@@ -116,7 +116,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     /** Se prende en el frame en que toca el piso; lo consume la escena. */
     this.aterrizo = false;
 
-    /** Cuánto creció la bola de nieve, de 1 a `CRECIMIENTO.maximo`. */
+    /** Cuánto creció la pelota de playa, de 1 a `CRECIMIENTO.maximo`. */
     this.crecimiento = 1;
 
     /**
@@ -137,7 +137,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
   /**
    * Recalcula la hitbox a partir del tamaño que tiene el sprite ahora.
    *
-   * Se llama en cada cambio de vehículo y cada vez que la bola de nieve
+   * Se llama en cada cambio de vehículo y cada vez que la pelota
    * crece. La hitbox es bastante más chica que el dibujo: los renders
    * tienen brazos, astas y aletas, y si cobráramos por ellos el juego se
    * sentiría injusto.
@@ -180,7 +180,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.crecimiento = 1;
     this.saltosRestantes = def.saltos ?? 0;
     // Arranca "en el suelo" para los de piso, así el primer frame no
-    // cuenta como aterrizaje y el cascanueces no tira una onda de regalo.
+    // cuenta como aterrizaje y el carrito no tira su onda.
     this.enSuelo = !!def.suelo;
     this.aterrizo = false;
     this.pulsoPendiente = false;
@@ -206,7 +206,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
 
     body.setAccelerationY(0);
     body.setGravityY(def.suelo ? VUELO.gravedad * GRAVEDAD_SUELO : VUELO.gravedad);
-    // El trineo vuela solo: la gravedad molestaría.
+    // El camión vuela solo: la gravedad molestaría.
     body.setAllowGravity(def.control !== 'auto');
 
     if (def.suelo) {
@@ -254,7 +254,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     body.setAccelerationY(0);
   }
 
-  /** La bola de nieve se agranda con cada cucurucho que junta. */
+  /** La pelota de playa se agranda con cada cucurucho que junta. */
   crecer() {
     const def = this.vehiculo;
     if (!def?.crece) return;
@@ -406,7 +406,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     // El toque dura un frame: si no se limpia acá, el cohete impulsaría
-    // para siempre y el duende saltaría en cada frame del aire.
+    // para siempre y la patineta saltaría en cada frame del aire.
     this.pulsoPendiente = false;
 
     this.limitarVelocidad(body);
@@ -425,7 +425,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   /**
-   * Rudolph: al revés.
+   * Tabla de surf: al revés, que la ola manda.
    *
    * Soltando sube solo (el reno vuela), y mantener apretado lo hace
    * picar hacia abajo. Los dos números están elegidos contra la gravedad:
@@ -443,7 +443,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   /**
-   * Duende, cascanueces y bola: corren por el piso y saltan.
+   * Patineta, carrito y pelota: corren por el piso y saltan.
    *
    * El piso acá no es el "limiteAbajo" del vuelo sino `yPiso()`, que deja
    * al vehículo apoyado. Al tocarlo se recargan los saltos de aire.
@@ -478,7 +478,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  /** Trineo: vuela solo a una altura cómoda y el dedo no hace nada. */
+  /** Camión: va solo a una altura cómoda y el dedo no hace nada. */
   volarSolo(body, dt) {
     body.setAccelerationY(0);
     body.setVelocityY(0);
@@ -642,7 +642,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.pulsoPendiente = false;
 
     // Si muere transformado hay que volver al personaje antes de poner la
-    // pose de choque, o quedaría un trineo con la hitbox de otra cosa.
+    // pose de choque, o quedaría un camión con la hitbox de otra cosa.
     if (this.vehiculo) this.quitarVehiculo();
 
     this.setTexture('pnChoque');

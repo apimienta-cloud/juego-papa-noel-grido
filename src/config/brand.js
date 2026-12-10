@@ -95,9 +95,10 @@ export const IMAGENES = {
   mochilaCeleste: 'mochila-celeste.webp',
   sucursal: 'sucursal.webp',
   conservadora: 'conservadora.webp',
-  arbol: 'arbol.webp',
-  guirnalda: 'guirnalda.webp',
-  tituloFiestas: 'titulo-fiestas.webp',
+  // arbol, guirnalda y tituloFiestas se fueron con la Navidad: el
+  // arbolito es ahora una palmera dibujada por código y el título se
+  // escribe con la tipografía de marca, que además se puede cambiar sin
+  // pedirle un render a nadie. Los .webp siguen en public/assets/.
   logo: 'logo-grido.png',
   prodFrutilla: 'prod-palito-frutilla.webp',
   prodNaranja: 'prod-palito-naranja.webp',
