@@ -541,28 +541,6 @@ export default class Hud {
   }
 
   /**
-   * Aturdido tras un golpe: el repartidor no suelta helado.
-   *
-   * Se avisa en el stock de conservadoras, que es donde el jugador ya
-   * mira para saber si puede repartir, y no con un cartel nuevo.
-   *
-   * @param {boolean} activo
-   */
-  setAturdido(activo) {
-    this.iconoCono.setAlpha(activo ? 0.3 : 1);
-    this.conos.setAlpha(activo ? 0.3 : 1);
-    this.scene.tweens.killTweensOf(this.iconoCono);
-    if (!activo) return;
-    this.scene.tweens.add({
-      targets: this.iconoCono,
-      alpha: 0.75,
-      duration: 180,
-      yoyo: true,
-      repeat: -1,
-    });
-  }
-
-  /**
    * Texto flotante de feedback ("¡PERFECTA!", "+150"…).
    * @param {number} x
    * @param {number} y

@@ -30,7 +30,7 @@ const MOTIVOS = {
   vuelta: T.finVuelta,
   tiempo: T.finTiempo,
   // Partidas viejas guardadas antes del rediseño.
-  choque: T.finTiempo,
+  choque: T.finChoque,
   derretido: T.finTiempo,
   amanecer: T.finTiempo,
 };

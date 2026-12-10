@@ -181,7 +181,7 @@ ${depto}`,
   finVuelta: '¡Llegaste a la playa!',
   finTiempo: 'Se terminó el día',
   /** Quedan por compatibilidad con partidas viejas guardadas. */
-  finChoque: 'Se terminó el día',
+  finChoque: '¡Te caíste!',
   finDerretido: 'Se terminó el día',
   finAmanecer: 'Se terminó el día',
   finPuntaje: 'Puntaje',

@@ -310,12 +310,21 @@ export const PARTIDA = {
  * correcto: en una partida de cuatro minutos, perder todo por un error a
  * los catorce sería el mejor motivo para no volver a jugar.
  */
+/**
+ * Qué cuesta un golpe.
+ *
+ * Sin vehículo: la partida. Con vehículo puesto: el vehículo, y la
+ * partida sigue — es la única forma de sobrevivir a un impacto y es lo
+ * que hace que valga la pena ir a buscarlos.
+ *
+ * Ya no hay aturdimiento. Existió mientras la partida duraba quince
+ * minutos, donde perder todo por un error del minuto trece era cruel;
+ * con cuatro minutos volver a empezar no duele y el golpe tiene que
+ * costar, o esquivar no importa.
+ */
 export const CHOQUE = {
-  /** Segundos sin poder repartir después de un golpe. */
-  aturdido: 2.5,
-  /** Cuánto sube la barra de calor cada golpe. */
-  calor: 14,
-  /** Invulnerabilidad al recuperarse, para no encadenar dos golpes. */
+  /** Invulnerabilidad justo después de romper un vehículo, para que el
+   * mismo obstáculo no termine la partida en el frame siguiente. */
   gracia: 1.4,
 };
 

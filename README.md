@@ -29,6 +29,43 @@ quince minutos, con un reloj en pantalla.
 - Las tres rampas de dificultad pasaron de 300 s a 200, para que el
   último tramo se juegue al tope y la llegada se gane.
 
+## Chocar termina la partida (10/12/2026)
+
+Pedido de Grido. Antes un golpe aturdía 2,5 s y dejaba seguir, porque
+con partidas de quince minutos perder todo por un error del minuto trece
+era cruel; con cuatro minutos esa razón desapareció.
+
+- Sin vehículo, el golpe termina la partida (`motivo: 'choque'`).
+- **Con vehículo puesto, el golpe rompe el vehículo y la partida sigue.**
+  Es el único escudo que hay y es lo que le da sentido a ir a buscarlos.
+- Se fue el aturdimiento entero: `CHOQUE.aturdido`, `Game.aturdido`,
+  `actualizarAturdimiento` y `Hud.setAturdido`.
+
+### Lo que esto le hace al cupón
+
+Medido instrumentando el juego: **126 obstáculos por recorrido, uno cada
+1,94 s**, y 23 conservadoras doradas (los escudos). Con muerte al primer
+golpe eso cambia la partida de forma radical, y `npm run balance` ahora
+lo simula —esquiva, escudo y calor— sobre 2000 partidas por perfil.
+
+| perfil | duración mediana | entregas | llega | **cupón** |
+|---|---|---|---|---|
+| novato | 20 s | 1 | 0% | **0%** |
+| flojo | 53 s | 3 | 0% | **1%** |
+| promedio | 139 s | 13 | 23% | **35%** |
+| bueno | 245 s | 24 | 57% | **69%** |
+| experto | 245 s | 28 | 91% | **94%** |
+
+**Bajar `CUPON.sucursales` no lo arregla.** Aun pidiendo 4 entregas, el
+perfil flojo se gana el cupón el 47% de las veces y el novato el 8%: el
+problema no es el umbral sino que las partidas débiles duran veinte
+segundos. Si el cupón tiene que seguir siendo alcanzable, la regla tiene
+que pasar a **acumular entregas entre partidas** en vez de pedirlas en
+una sola. Está sin decidir.
+
+Las columnas `esquiva` y `agarra` de los perfiles son supuestos, no
+mediciones: son las dos perillas a calibrar con jugadores de verdad.
+
 `npm run balance` ahora simula el recorrido completo y contesta lo único
 que importa: si el jugador promedio llega y se gana el cupón.
 

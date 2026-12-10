@@ -137,7 +137,6 @@ export default class Game extends Phaser.Scene {
      * mayor que cero el repartidor no suelta helado: los locales que pasen
      * en el medio quedan sin abastecer, y ése es todo el costo de chocar.
      */
-    this.aturdido = 0;
     /** Locales que pasaron sin recibir nada, para el resumen final. */
     this.perdidas = 0;
     this.comboMax = 1;
@@ -448,7 +447,6 @@ export default class Game extends Phaser.Scene {
       this.actualizarVehiculo(dt);
       this.actualizarDificultad();
       this.actualizarCalor(dt);
-      this.actualizarAturdimiento(dt);
       this.spawnear(dt);
     }
 
@@ -514,13 +512,6 @@ export default class Game extends Phaser.Scene {
     // cada tres, que es el segundo costo de chocar mucho.
     const derretido = this.calor / CALOR.max;
     this.velocidad *= 1 - derretido * (1 - CALOR.frenoAlTope);
-  }
-
-  /** Descuenta el aturdimiento del último golpe. */
-  actualizarAturdimiento(dt) {
-    if (this.aturdido <= 0) return;
-    this.aturdido = Math.max(0, this.aturdido - dt);
-    if (this.aturdido === 0) this.hud.setAturdido(false);
   }
 
   actualizarCalor(dt) {
@@ -1183,8 +1174,6 @@ export default class Game extends Phaser.Scene {
    */
   soltarAutomatico() {
     if (this.terminada || this.pausado || !this.jugador.vivo) return;
-    // Aturdido tras un golpe: no suelta nada y los locales se pierden.
-    if (this.aturdido > 0) return;
 
     const manoX = this.jugador.manoX();
     const manoY = this.jugador.manoY();
@@ -1800,29 +1789,27 @@ export default class Game extends Phaser.Scene {
     }
 
     if (this.tieneActivo('gracia')) return;
-    if (this.aturdido > 0) return;
 
-    // Chocar ya no termina la partida: aturde. Mientras dura, el
-    // repartidor no suelta helado y los locales que pasan se pierden.
-    this.aturdido = CHOQUE.aturdido;
-    this.activos.gracia = {
-      restante: CHOQUE.aturdido + CHOQUE.gracia,
-      duracion: CHOQUE.aturdido + CHOQUE.gracia,
-    };
-
-    this.calor = Math.min(CALOR.max, this.calor + CHOQUE.calor);
-    this.hud.setCalor(this.calor);
-    this.jugador.setCalor(this.calor / CALOR.max);
-    this.hud.setAturdido(true);
-
+    // Sin vehículo, el golpe termina la partida.
+    //
+    // Hubo una versión en la que aturdía 2,5 s y dejaba seguir, porque
+    // con partidas de quince minutos perder todo por un error del
+    // minuto trece era cruel. Con cuatro minutos esa razón desapareció:
+    // la partida es corta, volver a empezar no duele, y que el golpe
+    // cueste la partida es lo que hace que esquivar importe.
+    //
+    // El vehículo sigue siendo el escudo: con uno puesto, el golpe lo
+    // rompe y la partida sigue (ver arriba). Es la única forma de
+    // sobrevivir a un impacto, y eso le da sentido a buscarlos.
     this.combo = 1;
     this.hud.setCombo(this.combo);
 
     this.jugador.golpear?.();
     this.hud.flotante(this.jugador.x, this.jugador.y - 90, T.golpe, COLOR.rojo);
-    this.sacudir(220, 0.010);
+    this.sacudir(320, 0.016);
     audio.sfx('choque');
-    vibrar(90);
+    vibrar(140);
+    this.terminar('choque');
   }
 
   // ======================================================================
@@ -1913,7 +1900,9 @@ export default class Game extends Phaser.Scene {
     this.terminada = true;
     this.motivo = motivo;
 
-    this.jugador.festejar?.();
+    // Festeja el que llegó; el que chocó se cae.
+    if (motivo === 'choque') this.jugador.morir?.();
+    else this.jugador.festejar?.();
     audio.sfx(motivo === 'vuelta' ? 'logro' : 'buena');
     audio.musica(false);
     vibrar(motivo === 'vuelta' ? [20, 60, 20] : 20);
