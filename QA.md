@@ -37,6 +37,50 @@ Instagram no se puede.
 
 ---
 
+## Sondeo de superposiciones (automático)
+
+El alto lógico va de 1150 a 1700 px y casi todo está puesto en fracciones de
+esa altura, así que **a 1150 las cosas se juntan**. Peor: `Boton` agrega 32 px
+de zona sensible alrededor del dibujo, así que dos botones que se ven
+separados pueden compartir píxeles táctiles.
+
+Para no buscarlo a ojo, pegá esto en la consola con el juego abierto. Sondea
+la pantalla punto por punto preguntándole a Phaser qué hay debajo, así mide lo
+que toca el dedo y no lo que uno cree que dibujó:
+
+```js
+const g = window.__GRIDO__;
+const LISTA = (sc) => { const ip = sc.input;
+  // Los recién creados viven en _pendingInsertion hasta el primer update.
+  return [...(ip._list||[]), ...(ip._pendingInsertion||[])]
+    .filter(o => o.input && o.input.enabled && o.visible); };
+const TACTIL = (sc, H, paso = 4) => {
+  const W = 720, cam = sc.cameras.main, lista = LISTA(sc);
+  const nom = (o) => o.text ? o.text.slice(0,22).replace(/\n/g,'·')
+    : (o.list && o.list.find(c=>c.text)?.text?.slice(0,22)) || o.type+'@'+Math.round(o.y);
+  const ch = new Map(), vistos = new Set(), p = {x:0,y:0};
+  for (let y=2;y<H;y+=paso) for (let x=2;x<W;x+=paso) { p.x=x; p.y=y;
+    const hits = sc.input.manager.hitTest(p, lista, cam);
+    hits.forEach(o=>vistos.add(o));
+    for (let i=0;i<hits.length;i++) for (let j=i+1;j<hits.length;j++)
+      ch.set(nom(hits[i])+' | '+nom(hits[j]), 1);
+  }
+  return { choques: [...ch.keys()], mudos: lista.filter(o=>!vistos.has(o)).map(nom) };
+};
+// Cambiá la altura y recorré las pantallas:
+g.scale.resize(720, 1150); g.scene.start('Menu');
+```
+
+`choques` son zonas táctiles pisadas y `mudos` son interactivos a los que no
+llega ni un píxel (tapados o fuera de pantalla). Las dos listas tienen que
+dar vacías a 1150 **y** a 1559.
+
+El sondeo **no ve** las superposiciones que son sólo visuales: un texto que
+cruza un botón sin ser tocable no aparece. Para eso hay que comparar las
+cajas de dibujo de los textos, y ojo que la caja de texto de Phaser es más
+alta que la letra (deja lugar para acentos y colas), así que una pantalla de
+pares etiqueta-arriba/valor-abajo como Récords da falsos positivos.
+
 ## Dispositivos mínimos
 
 | # | Equipo | Navegador | Por qué |

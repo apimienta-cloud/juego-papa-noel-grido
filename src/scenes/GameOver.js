@@ -151,28 +151,37 @@ export default class GameOver extends Phaser.Scene {
 
     this.personaje(w, h, d.motivo);
 
+    const filas = this.filasDeAbajo(h);
+
     if (this.practica) this.avisoDePractica(w, h);
     else {
-      this.recompensas(w, h, d, misiones, logros);
-      this.bloqueCupon(w, h, d);
+      this.recompensas(w, filas.premios, d, misiones, logros);
+      this.bloqueCupon(w, h, d, filas.cupon);
     }
 
     // --- botones ---
-    this.botonera(w, h);
+    this.botonera(w, filas.botones);
 
-    botonTexto(this, w * 0.2, h * 0.937, T.finMenu, () => this.scene.start('Menu'), 20).setDepth(10);
+    botonTexto(this, w * 0.2, filas.pie, T.finMenu, () => this.scene.start('Menu'), 20).setDepth(10);
 
-    this.botonCompartir = botonTexto(this, w * 0.5, h * 0.937, T.finCompartir, () => this.compartir(), 20)
+    this.botonCompartir = botonTexto(this, w * 0.5, filas.pie, T.finCompartir, () => this.compartir(), 20)
       .setDepth(10);
 
-    botonTexto(this, w * 0.8, h * 0.937, T.menuRecords, () => {
+    botonTexto(this, w * 0.8, filas.pie, T.menuRecords, () => {
       this.scene.pause();
       this.scene.launch('Records', { encima: true });
     }, 20).setDepth(10);
 
     // Línea de la vuelta: cuántos locales quedaron sin abastecer.
+    //
+    // Va acá arriba, pegada a las tres cifras de la partida, porque es
+    // una cifra más de la partida. Estaba en 0,747 de la altura, que es
+    // donde vivía la línea del ranking, y a 1150 px le caía justo encima
+    // del botón del cupón: no se pisaban las zonas táctiles —este texto
+    // no es tocable— así que el sondeo no la veía, pero en pantalla era
+    // un renglón celeste atravesando el botón.
     this.lineaRanking = this.add
-      .text(w / 2, h * 0.747, '', estilo(16, COLOR.celeste, { align: 'center' }))
+      .text(w / 2, h * 0.355, '', estilo(16, COLOR.celeste, { align: 'center' }))
       .setOrigin(0.5)
       .setDepth(10);
 
@@ -221,10 +230,34 @@ export default class GameOver extends Phaser.Scene {
    * quedaste en Montevideo, que es donde arranca cualquier carrera: sería
    * un botón que no hace nada.
    */
-  botonera(w, h) {
+  /**
+   * Las tres filas del tercio de abajo: cupón, botones grandes y pie.
+   *
+   * Van separadas por una distancia **en píxeles** y no por fracciones de
+   * la altura. Con fracciones las tres se juntaban al achicarse la
+   * pantalla, y como `Boton` agrega 32 px de zona sensible alrededor del
+   * dibujo, a 1150 px las zonas se pisaban aunque los botones se vieran
+   * separados: el dedo apuntaba a JUGAR DE NUEVO y a veces compartía.
+   *
+   * Las distancias salen de las zonas sensibles, no de los dibujos:
+   * 56 + 54 + aire entre el cupón y los botones, 56 + 25 + aire entre los
+   * botones y el pie.
+   *
+   * @param {number} h
+   */
+  filasDeAbajo(h) {
+    const pie = Math.min(h - 65, h * 0.945);
+    const cupon = pie - 223;
+    // La línea del logro también es táctil —lleva a Récords— así que
+    // entra en la misma cuenta que los botones. Estaba puesta en una
+    // fracción de la altura y a 1150 px le caía adentro del botón del
+    // cupón: se veían separados y compartían píxeles.
+    return { pie, botones: pie - 97, cupon, premios: cupon - 110 };
+  }
+
+  botonera(w, y) {
     const depto = this.practica ? '' : this.datos.deptoFinal || getUltimoDepto();
     const hayAtajo = !!depto && depto !== 'Montevideo';
-    const y = h * 0.872;
 
     if (!hayAtajo) {
       new Boton(this, w / 2, y, T.finDeNuevo, () => this.deNuevo(), {
@@ -238,9 +271,12 @@ export default class GameOver extends Phaser.Scene {
     // El hueco entre los dos tiene que ser mayor que los 32 px de margen
     // sensible que Boton agrega alrededor: si no, las zonas táctiles se
     // pisan en el medio y un dedo que apunta a JUGAR DE NUEVO arranca una
-    // práctica, que no cuenta para nada. Con 0,43 de ancho y los centros
-    // en los cuartos quedan 50 px de aire.
-    const ancho = w * 0.43;
+    // práctica, que no cuenta para nada.
+    //
+    // Con 0,43 el comentario decía 50 px de aire y medidos eran 18, y
+    // además las zonas llegaban a 11 px de cada borde de la pantalla.
+    // Con 0,40 quedan 40 px en el medio y 20 contra cada borde.
+    const ancho = w * 0.40;
 
     new Boton(this, w * 0.25, y, T.finDeNuevo, () => this.deNuevo(), {
       ancho,
@@ -556,9 +592,7 @@ export default class GameOver extends Phaser.Scene {
    * La colección de departamentos no se repite acá: ya la dice el
    * contador que el propio mapa dibuja justo arriba.
    */
-  recompensas(w, h, d, misiones, logros) {
-    const y = h * 0.695;
-
+  recompensas(w, y, d, misiones, logros) {
     const total = d.conitos + misiones.conitosGanados + logros.conitosGanados;
     this.add
       .text(w / 2, y, T.finConitos(total), estilo(22, COLOR.dorado))
@@ -809,8 +843,7 @@ export default class GameOver extends Phaser.Scene {
    * tener el vale sería prometer algo que todavía no sabemos si el servidor
    * va a dar, y el cupón es lo único de este juego que vale plata.
    */
-  bloqueCupon(w, h, d) {
-    const y = h * 0.793;
+  bloqueCupon(w, h, d, y) {
     const miCupon = getCupon();
 
     if (miCupon) {
@@ -836,11 +869,11 @@ export default class GameOver extends Phaser.Scene {
     }
 
     this.add
-      .text(w / 2, y - 48, T.cuponGanaste, estilo(24, COLOR.dorado, { align: 'center' }))
+      .text(w / 2, y - 52, T.cuponGanaste, estilo(24, COLOR.dorado, { align: 'center' }))
       .setOrigin(0.5)
       .setDepth(10);
 
-    this.botonCupon = new Boton(this, w / 2, y + 4, T.cuponQuiero, () => this.irAlCupon(), {
+    this.botonCupon = new Boton(this, w / 2, y, T.cuponQuiero, () => this.irAlCupon(), {
       ancho: w - 140,
       alto: 76,
       tamano: 27,
@@ -848,7 +881,7 @@ export default class GameOver extends Phaser.Scene {
     this.botonCupon.setDepth(10).setActivo(false);
 
     this.notaCupon = this.add
-      .text(w / 2, y + 54, hayBackend() ? T.formEnviando : T.formErrSinBackend, estilo(13, COLOR.blanco, {
+      .text(w / 2, y + 50, hayBackend() ? T.formEnviando : T.formErrSinBackend, estilo(13, COLOR.blanco, {
         fontStyle: '400',
         align: 'center',
         wordWrap: { width: w - 120 },

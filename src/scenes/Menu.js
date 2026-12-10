@@ -69,9 +69,13 @@ export default class Menu extends Phaser.Scene {
     // Era un render de "Estas Fiestas". Ahora es texto con la tipografía
     // de marca: se lee igual, pesa cero y se cambia sin pedir un archivo.
     // El contorno azul es lo que lo despega del cielo celeste.
+    // El título va **debajo** de la fila del engranaje y la nota, no en
+    // una fracción de la altura. A 1150 px el 0,17 lo subía hasta los
+    // iconos y el engranaje quedaba apoyado sobre la "o" de Grido.
     const tam = Math.min(74, (w - 80) / 7.4);
+    const tituloY = Math.max(h * 0.17, 258);
     this.add
-      .text(w / 2, h * 0.17, T.titulo, estilo(tam, COLOR.blanco, {
+      .text(w / 2, tituloY, T.titulo, estilo(tam, COLOR.blanco, {
         align: 'center',
         stroke: COLOR.azul,
         strokeThickness: Math.round(tam * 0.13),
@@ -86,13 +90,13 @@ export default class Menu extends Phaser.Scene {
     // El radio es chico a propósito: con uno grande el arco barría hacia
     // abajo y le pasaba por encima a la bajada.
     sonrisa.arc(
-      w / 2, h * 0.17 + tam * 0.04, tam * 0.78,
+      w / 2, tituloY + tam * 0.04, tam * 0.78,
       Phaser.Math.DegToRad(32), Phaser.Math.DegToRad(148),
     );
     sonrisa.strokePath();
 
     this.add
-      .text(w / 2, h * 0.262, T.menuBajada, estilo(21, COLOR.blanco, {
+      .text(w / 2, tituloY + 100, T.menuBajada, estilo(21, COLOR.blanco, {
         align: 'center',
         fontStyle: '400',
       }))

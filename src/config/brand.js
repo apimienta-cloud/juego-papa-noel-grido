@@ -40,38 +40,65 @@ export const FUENTE = {
  * Helper para estilos de texto de Phaser, para no repetir la familia
  * en cada `this.add.text(...)`.
  */
+/**
+ * ¿Este color es claro?
+ *
+ * Se usa para decidir si el texto lleva sombra. La cuenta es la
+ * luminancia percibida de toda la vida (el verde pesa más que el azul
+ * porque el ojo lo ve más), no el promedio de los tres canales, que
+ * daría que el azul de marca es tan claro como el dorado.
+ *
+ * @param {string} hex color en formato `#rrggbb`
+ */
+function esClaro(hex) {
+  const n = parseInt(String(hex).replace('#', ''), 16);
+  if (Number.isNaN(n)) return true;
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55;
+}
+
 export function estilo(tamano, color = COLOR.blanco, opciones = {}) {
-  return {
+  const base = {
     fontFamily: FUENTE.familia,
     fontSize: `${tamano}px`,
     fontStyle: FUENTE.bold,
     color,
-    /**
-     * Sombra suave bajo todo el texto.
-     *
-     * El juego se dibujó sobre una noche y casi toda la tipografía es
-     * blanca. Al pasar a verano de día, ese blanco quedó sobre cielo
-     * celeste y edificios claros: legible en el monitor del que lo hizo,
-     * ilegible en un celular al sol, que es donde se va a jugar.
-     *
-     * La sombra se pone acá y no escena por escena porque `estilo()` es
-     * la única puerta por la que pasa todo el texto del juego: así no
-     * queda un cartel sin arreglar en una pantalla que nadie miró.
-     *
-     * No se usa `stroke`, que engorda la letra y le come la redondez a
-     * la Gotham Rounded; una sombra despegada un píxel alcanza para
-     * separar el blanco del fondo sin tocar la forma.
-     */
-    shadow: {
+  };
+
+  /**
+   * Sombra suave, sólo debajo del texto claro.
+   *
+   * El juego se dibujó sobre una noche y casi toda la tipografía es
+   * blanca. Al pasar a verano de día, ese blanco quedó sobre cielo
+   * celeste y edificios claros: legible en el monitor del que lo hizo,
+   * ilegible en un celular al sol, que es donde se va a jugar.
+   *
+   * Va acá y no escena por escena porque `estilo()` es la única puerta
+   * por la que pasa todo el texto del juego: así no queda un cartel sin
+   * arreglar en una pantalla que nadie miró.
+   *
+   * Pero sólo si el texto es claro. Sobre el azul de marca de un botón
+   * dorado, las sombras de las letras se juntaban en una banda oscura
+   * que parecía un tachado. Ese texto no necesita ayuda: ya va oscuro
+   * sobre un fondo que elegimos nosotros.
+   *
+   * No se usa `stroke`, que engorda la letra y le come la redondez a la
+   * Gotham Rounded; una sombra despegada un píxel alcanza.
+   */
+  if (esClaro(color) && !opciones.stroke) {
+    base.shadow = {
       offsetX: 0,
       offsetY: 2,
       color: '#0b2b3d',
       blur: 6,
       stroke: true,
       fill: true,
-    },
-    ...opciones,
-  };
+    };
+  }
+
+  return { ...base, ...opciones };
 }
 
 /**
