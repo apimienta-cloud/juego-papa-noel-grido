@@ -8,3 +8,6 @@ dist/
 # pesan ~80 MB y lo que se publica son los derivados ya procesados
 # que deja `npm run assets` en public/assets/.
 materiales/
+
+# Entregables para el cliente: se arman desde el repo, no viven en él.
+*.docx
