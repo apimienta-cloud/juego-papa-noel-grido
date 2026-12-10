@@ -93,11 +93,11 @@ export async function iniciarPartida() {
 }
 
 /**
- * Cierra la partida y, si vino alias, la mete en el ranking.
+ * Cierra la partida. El servidor devuelve el vale del cupón si llegó
+ * a las sucursales que hacen falta.
  *
  * @param {{token:string, puntaje:number, duracion:number, entregas:number,
- *          perfectas:number, departamentos:number, alias?:string,
- *          departamento?:string}} datos
+ *          perfectas:number, departamentos:number, departamento?:string}} datos
  */
 export async function terminarPartida(datos) {
   if (!datos.token) return { ok: false, error: 'sinToken' };
@@ -119,11 +119,3 @@ export async function pedirCupon(datos) {
   return postear('pedirCupon', datos);
 }
 
-// ---------------------------------------------------------------------------
-// Ranking
-// ---------------------------------------------------------------------------
-
-/** @param {string} [alias] para que además devuelva tu puesto */
-export async function getRanking(alias = '') {
-  return postear('ranking', alias ? { alias } : {});
-}

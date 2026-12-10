@@ -2,7 +2,12 @@ import Phaser from 'phaser';
 import { COLOR, estilo } from '../config/brand.js';
 import { CUPON, BASE } from '../config/config.js';
 import { T, DEPARTAMENTOS } from '../config/texts.js';
-import { getCupon, setCupon, getDepartamentoPropio } from '../services/storage.js';
+import {
+  getCupon,
+  setCupon,
+  getDepartamentoPropio,
+  setDepartamentoPropio,
+} from '../services/storage.js';
 import { pedirCupon } from '../services/api.js';
 import { dibujarCupon, guardarOCompartir, copiar } from '../services/imagen.js';
 import { audio } from '../services/audio.js';
@@ -78,10 +83,12 @@ export default class Cupon extends Phaser.Scene {
       .createFromHTML(this.html())
       .setDepth(20);
 
-    // Si ya dijo de dónde es al elegir su apodo para el ranking, se lo
-    // dejamos puesto. No usamos el primer departamento que recorrió en la
-    // partida: el recorrido siempre arranca en Montevideo y le pondríamos
-    // Montevideo a todo el país.
+    // Si ya pidió un cupón antes, le dejamos puesto el departamento que
+    // dijo esa vez. Antes esto lo llenaba la pantalla del apodo, que se
+    // fue con el ranking; ahora este formulario es el único lugar donde
+    // el jugador dice de dónde es. No usamos el primer departamento que
+    // recorrió en la partida: el recorrido siempre arranca en Montevideo
+    // y le pondríamos Montevideo a todo el país.
     const sugerido = getDepartamentoPropio();
     const select = this.campo('departamento');
     if (sugerido && select) select.value = sugerido;
@@ -244,6 +251,7 @@ export default class Cupon extends Phaser.Scene {
     if (r.ok && r.codigo) {
       const cupon = { codigo: r.codigo, vence: r.vence || CUPON.vence, nombre };
       setCupon(cupon);
+      setDepartamentoPropio(departamento);
 
       // El evento estándar de Meta, el que se usa para optimizar la
       // campaña. No lleva nombre ni contacto: lo que la plataforma

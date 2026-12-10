@@ -11,7 +11,6 @@ import {
   getUltimoDepto,
   setUltimoDepto,
   sumarConitos,
-  getAlias,
   getDepartamentoPropio,
   getCupon,
 } from '../services/storage.js';
@@ -330,7 +329,8 @@ export default class GameOver extends Phaser.Scene {
       entregas: d.entregas,
       perfectas: d.perfectas,
       departamentos: d.departamentos.length,
-      alias: getAlias(),
+      // El apodo se fue con el ranking. El departamento sigue, porque
+      // Grido lo quiere para saber de dónde salen los cupones.
       departamento: getDepartamentoPropio(),
     });
 

@@ -18,7 +18,6 @@ import Practica from './scenes/Practica.js';
 import Records from './scenes/Records.js';
 import Opciones from './scenes/Opciones.js';
 import Cupon from './scenes/Cupon.js';
-import Alias from './scenes/Alias.js';
 import Legales from './scenes/Legales.js';
 
 // Medición: sólo arranca si Grido configuró los IDs **y** esta persona ya
@@ -83,7 +82,6 @@ const config = {
     Records,
     Opciones,
     Cupon,
-    Alias,
     Legales,
   ],
 };

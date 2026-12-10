@@ -34,8 +34,15 @@ Grido pidió un cambio de fondo, no un ajuste. Lo que cambió:
   en tres ambientaciones seguidas — ciudad (Montevideo), campo (interior) y
   playa (los locales de la costa). El ambiente de cada local está en
   `src/data/sucursales.json` y Grido lo puede cambiar sin tocar código.
-- **Se fue el ranking** y con él `src/scenes/Ranking.js`. El cupón ya no se
-  desbloquea por puntaje sino por **25 sucursales abastecidas** (`CUPON.sucursales`).
+- **Se fue el ranking** y con él `src/scenes/Ranking.js`, la pantalla del
+  apodo (`src/scenes/Alias.js`) —existía sólo para el ranking— y `getRanking`
+  en `src/services/api.js`. El formulario del cupón es ahora el único lugar
+  donde el jugador dice de qué departamento es, y lo guarda para la próxima.
+- **El cupón se gana con 25 sucursales abastecidas** (`CUPON.sucursales`), no
+  con 3.000 puntos. El backend valida lo mismo: `CONFIG.sucursalesCupon` en
+  `apps-script/Codigo.gs`, y el vale firmado lleva las entregas además del
+  puntaje. `CONFIG.duracionMaxima` pasó de 95 a 920 segundos, que si no el
+  anticheat rechazaba toda partida larga.
 - Misiones, récords, medallas, mochilas y práctica quedan.
 
 ### Lo que era de Navidad y ya no está

@@ -33,14 +33,23 @@ function secreto_() {
 }
 
 const CONFIG = {
-  /** Puntaje mínimo para el cupón. Tiene que coincidir con CUPON.umbral del juego. */
-  umbralCupon: 3000,
+  /**
+   * Sucursales abastecidas que hacen falta para el cupón. Tiene que
+   * coincidir con CUPON.sucursales del juego.
+   *
+   * Era un puntaje mínimo. Cambió cuando la partida dejó de ser una
+   * carrera de noventa segundos y pasó a ser la vuelta al país: con
+   * quince minutos de juego el puntaje depende demasiado de la suerte
+   * con las transformaciones, y las sucursales son lo que el jugador
+   * entiende que hizo.
+   */
+  sucursalesCupon: 25,
 
   /** Hasta cuándo vale el cupón (formato ISO, zona horaria de Uruguay). */
   venceEl: '2027-01-31',
 
   /** Duración máxima de una partida, en segundos. Viene de PARTIDA.duracionMaxima. */
-  duracionMaxima: 95,
+  duracionMaxima: 920,
 
   /**
    * Techo de puntaje por segundo que aceptamos como humanamente posible.
@@ -296,6 +305,7 @@ function terminarPartida_(p) {
 
   const puntaje = Math.round(Number(p.puntaje) || 0);
   const duracion = Math.round(Number(p.duracion) || 0);
+  const entregas = Math.round(Number(p.entregas) || 0);
 
   const motivo = implausible_(puntaje, duracion, Date.now() - datos.t);
   if (motivo) return { ok: false, error: 'implausible', motivo: motivo };
@@ -310,7 +320,7 @@ function terminarPartida_(p) {
     semana,
     puntaje,
     duracion,
-    Math.round(Number(p.entregas) || 0),
+    entregas,
     Math.round(Number(p.perfectas) || 0),
     Math.round(Number(p.departamentos) || 0),
     alias || '',
@@ -325,14 +335,16 @@ function terminarPartida_(p) {
     resultado.alias = alias;
   }
 
-  // Vale para pedir el cupón: lleva el puntaje firmado, así el formulario no
-  // puede decir que sacó 9000 puntos cuando sacó 200.
-  if (puntaje >= CONFIG.umbralCupon) {
+  // Vale para pedir el cupón: lleva las entregas firmadas, así el
+  // formulario no puede decir que abasteció 40 sucursales cuando
+  // abasteció 3. Se sigue guardando el puntaje para la planilla.
+  if (entregas >= CONFIG.sucursalesCupon) {
     resultado.vale = emitirToken_({
       n: Utilities.getUuid(),
       t: Date.now(),
       k: 'cupon',
       p: puntaje,
+      e: entregas,
     });
   }
 
@@ -436,7 +448,7 @@ function ranking_(p) {
 function pedirCupon_(p) {
   const vale = leerToken_(p.vale);
   if (!vale || vale.k !== 'cupon') return { ok: false, error: 'token' };
-  if (Number(vale.p) < CONFIG.umbralCupon) return { ok: false, error: 'puntaje' };
+  if (Number(vale.e) < CONFIG.sucursalesCupon) return { ok: false, error: 'entregas' };
 
   const nombre = String(p.nombre || '').trim().slice(0, 60);
   const departamento = String(p.departamento || '').trim().slice(0, 40);
