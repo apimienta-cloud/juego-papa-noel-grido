@@ -37,14 +37,8 @@ export default class Boot extends Phaser.Scene {
     this.texAmbientes();
     this.texHitos();
     this.texEstrella();
-    this.texTormenta();
-    this.texRayo();
-    this.texGranizo();
-    this.texRemolino();
-    this.texOla();
-    this.texRafaga();
-    this.texCentella();
-    this.texPedrisco();
+    this.texNube();
+    this.texLluvia();
     this.texConitoDorado();
     this.texCajaConos();
     this.texColeccionables();
@@ -148,398 +142,86 @@ export default class Boot extends Phaser.Scene {
   // ------------------------------------------------------------------
 
   /**
-   * Nube de tormenta, con la lluvia colgando.
+   * La nube de tormenta: el obstaculo que flota.
    *
-   * Antes se llamaba `nube` y traia el rayo adentro. El rayo se fue a su
-   * propio obstaculo, que entra desde arriba y pide otra cosa del
-   * jugador; aca queda la nube con el chaparron, que es lo que se ve
+   * Antes traia el chaparron colgando y se llamaba `tormenta`. La
+   * lluvia se fue a su propio obstaculo, que cuelga del techo y pide
+   * otra cosa del jugador; aca queda la nube sola, que es lo que se ve
    * venir de frente.
+   *
+   * El dibujo deja 8 px de aire arriba y a los costados. La version
+   * anterior no los dejaba: el circulo de arriba estaba centrado en
+   * y=44 con radio 52, o sea que empezaba en y=-8 y Phaser lo recortaba
+   * al generar la textura. La nube tenia la cupula plana y se veia
+   * cortada. Cualquier circulo que se agregue aca tiene que entrar
+   * entero en la caja.
    */
-  texTormenta() {
+  texNube() {
     const W = 230;
-    const H = 150;
+    const H = 120;
     const g = this.g();
 
     g.fillStyle(0x3a3f63, 1);
-    g.fillCircle(62, 56, 42);
-    g.fillCircle(118, 44, 52);
-    g.fillCircle(176, 58, 38);
-    g.fillRoundedRect(28, 56, 176, 36, 18);
+    g.fillCircle(62, 64, 42);
+    g.fillCircle(118, 54, 50);
+    g.fillCircle(176, 66, 38);
+    g.fillRoundedRect(28, 64, 176, 36, 18);
 
     g.fillStyle(0x4b5180, 1);
-    g.fillCircle(104, 38, 34);
+    g.fillCircle(104, 48, 34);
 
     // Panza mas oscura: es lo que la separa de las nubes del fondo, que
     // son blancas y no hacen nada.
     g.fillStyle(0x2b2f4d, 1);
-    g.fillRoundedRect(34, 76, 164, 18, 9);
+    g.fillRoundedRect(34, 84, 164, 18, 9);
 
-    // Lluvia. Es la mitad de la silueta y es por donde el jugador va a
-    // pasar raspando, asi que tiene que leerse sobre el cielo celeste
-    // claro: va en dos pasadas, una gruesa del azul de la nube que hace
-    // de contorno y una fina celeste adentro. En celeste solo se perdia.
-    for (const [grosor, color] of [[9, 0x2b2f4d], [4, HEX.celeste]]) {
-      g.lineStyle(grosor, color, 1);
-      for (let i = 0; i < 6; i++) {
-        const x = 44 + i * 29;
-        const largo = 26 + ((i * 17) % 24);
-        g.beginPath();
-        g.moveTo(x + 9, 94);
-        g.lineTo(x - 3, 94 + largo);
-        g.strokePath();
-      }
-    }
-
-    g.generateTexture('tex-tormenta', W, H);
+    g.generateTexture('tex-nube', W, H);
     g.destroy();
   }
 
   /**
-   * El rayo: cuelga desde arriba y obliga a bajar.
+   * La lluvia: una cortina de agua que cuelga desde arriba.
    *
-   * El obstaculo lo estira a un largo al azar, asi que el dibujo no
-   * puede tener detalle que se note deformado.
+   * Ocupa el lugar que tenia el rayo —anclaje 'techo', largo al azar—
+   * porque es la unica forma de clima que puede cerrar media pantalla
+   * de alto sin que parezca puesto a mano.
    *
-   * Son tres tramos rectos, cada uno un cuadrilatero, y no un poligono
-   * de rayo "de verdad": a 78 px de ancho por 400 de alto, un zigzag
-   * fino se lee como dos rayas paralelas y no como un rayo. Con tres
-   * quiebres grandes la silueta se entiende de una.
+   * Todo el dibujo es recto a proposito: el obstaculo lo estira a un
+   * largo distinto cada vez, y una gota con forma de gota se deformaria
+   * en cada estirada. Las rayas, estiradas, siguen siendo lluvia.
+   *
+   * Detras de los hilos va un velo lleno. Sin el, una columna de
+   * rayitas no se lee como "aca no se pasa" y chocar se siente injusto:
+   * el jugador tiene que ver una pared, no una decoracion.
    */
-  texRayo() {
-    const W = 86;
+  texLluvia() {
+    const W = 110;
     const H = 400;
     const g = this.g();
 
-    // (x, y) de los quiebres, de arriba a abajo.
-    const quiebres = [[60, 0], [22, 150], [64, 250], [20, 400]];
+    g.fillStyle(0x2b2f4d, 0.42);
+    g.fillRect(10, 0, 90, H);
 
-    const tramos = (ancho) => {
-      for (let i = 0; i < quiebres.length - 1; i++) {
-        const [ax, ay] = quiebres[i];
-        const [bx, by] = quiebres[i + 1];
-        g.fillPoints([
-          { x: ax - ancho, y: ay }, { x: ax + ancho, y: ay },
-          { x: bx + ancho, y: by }, { x: bx - ancho, y: by },
-        ], true);
-      }
-    };
-
-    g.fillStyle(HEX.doradoOscuro, 1);
-    tramos(17);
-    g.fillStyle(HEX.dorado, 1);
-    tramos(10);
-
-    g.generateTexture('tex-rayo', W, H);
-    g.destroy();
-  }
-
-  /**
-   * Granizo: el frio que cae.
-   *
-   * Cae igual que el coco, pero se lee al reves —claro, celeste y
-   * anguloso— asi que no se confunden aunque entren los dos seguidos.
-   *
-   * Son hexagonos y no circulos: con circulos y relleno claro parecian
-   * burbujas de jabon. El contorno grueso y oscuro es el mismo recurso
-   * que usa todo el arte del juego para despegarse del cielo.
-   */
-  texGranizo() {
-    const S = 104;
-    const g = this.g();
-
-    const hexagono = (cx, cy, r, giro) => {
-      const pts = [];
-      for (let i = 0; i < 6; i++) {
-        const a = giro + (i * Math.PI) / 3;
-        pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
-      }
-      return pts;
-    };
-
-    // (x, y, radio, giro en radianes)
-    const piedras = [[36, 40, 25, 0.3], [74, 32, 18, 0.9], [60, 70, 23, 0.1], [26, 76, 15, 0.6]];
-
-    for (const [x, y, r, giro] of piedras) {
-      const pts = hexagono(x, y, r, giro);
-      g.fillStyle(0x16203c, 1);
-      g.fillPoints(hexagono(x, y, r + 4, giro), true);
-      g.fillStyle(0x8fd3f7, 1);
-      g.fillPoints(pts, true);
-      // Cara clara arriba a la izquierda: le da volumen sin degrade.
-      g.fillStyle(0xe6f7ff, 1);
-      g.fillPoints([pts[2], pts[3], pts[4], { x, y }], true);
-    }
-
-    g.generateTexture('tex-granizo', S, S);
-    g.destroy();
-  }
-
-  /**
-   * Remolino de polvo, el que sube del piso.
-   *
-   * Ocupa el lugar que tenia la antena de techo: alto, angosto y
-   * anclado al suelo, asi que se salta igual.
-   *
-   * Dos cosas que costaron y conviene no volver a hacer: con elipses
-   * apiladas se leia como una pila de platos, y en arena clara con
-   * galones cruzados se leia como **un cucurucho dado vuelta**, que es
-   * justo lo que el jugador junta. Por eso va en gris polvo y los
-   * remolinos de adentro son arcos y no galones.
-   */
-  texRemolino() {
-    const W = 112;
-    const H = 300;
-    const g = this.g();
-
-    const OSCURO = 0x4a4036;
-    const CUERPO = 0xa89883;
-    const VUELTA = 0x7f705d;
-
-    const pasos = 26;
-    const eje = (t) => W / 2 + Math.sin(t * 5.6) * 12;
-    const radio = (t) => 8 + t * t * 40 + t * 6;
-    const yDe = (t) => H - 8 - t * (H - 60);
-
-    const silueta = (extra) => {
-      const izq = [];
-      const der = [];
-      for (let i = 0; i <= pasos; i++) {
-        const t = i / pasos;
-        const y = yDe(t);
-        const r = radio(t) + extra;
-        izq.push({ x: eje(t) - r, y });
-        der.push({ x: eje(t) + r, y });
-      }
-      return izq.concat(der.reverse());
-    };
-
-    // Cabeza de polvo arriba: un remolino no termina en punta, se
-    // deshace. Va primero para que el embudo le tape la union.
-    const puf = [[28, 42, 23], [60, 26, 27], [90, 44, 20]];
-    g.fillStyle(OSCURO, 1);
-    for (const [x, y, r] of puf) g.fillCircle(x, y, r + 5);
-    g.fillStyle(CUERPO, 1);
-    for (const [x, y, r] of puf) g.fillCircle(x, y, r);
-
-    g.fillStyle(OSCURO, 1);
-    g.fillPoints(silueta(5), true);
-    g.fillStyle(CUERPO, 1);
-    g.fillPoints(silueta(0), true);
-
-    // Las vueltas: arcos que cruzan el embudo de lado a lado. Son lo que
-    // lo hace girar en vez de ser un cono liso.
-    for (let i = 1; i < 8; i++) {
-      const t = i / 8;
-      const y = yDe(t);
-      const r = radio(t) * 0.95;
-      const cx = eje(t);
-      g.lineStyle(7, VUELTA, 0.95);
-      g.beginPath();
-      g.arc(cx, y - 7, r, Math.PI * 0.08, Math.PI * 0.92, false);
-      g.strokePath();
-    }
-
-    // Polvo que se escapa.
-    g.fillStyle(VUELTA, 1);
-    for (const [x, y, r] of [[8, 110, 6], [104, 150, 5], [14, 222, 5], [102, 84, 5]]) {
-      g.fillCircle(x, y, r);
-    }
-
-    g.generateTexture('tex-remolino', W, H);
-    g.destroy();
-  }
-
-  /**
-   * Ola rompiendo, la que ocupa el lugar de la chimenea.
-   *
-   * Es el obstaculo de suelo ancho: no se esquiva de costado, se salta.
-   *
-   * Tres intentos: una columna azul con bochas arriba se leia como un
-   * dispenser de jabon; un rulo hecho con un arco grueso, como una
-   * canilla; y una torre pareja con la espuma centrada, como un vaso de
-   * agua. Lo que la nombra es la **asimetria**: alta y con la cresta
-   * volcada del lado izquierdo —de donde viene el jugador— y una
-   * espalda larga que baja hasta el piso del otro lado.
-   */
-  texOla() {
-    const W = 152;
-    const H = 240;
-    const g = this.g();
-
-    const OSCURO = 0x0d355c;
-
-    const cuerpo = [
-      { x: 10, y: H }, { x: 8, y: 150 }, { x: 20, y: 104 },
-      { x: 44, y: 72 }, { x: 74, y: 66 }, { x: 100, y: 88 },
-      { x: 122, y: 136 }, { x: 140, y: 192 }, { x: 150, y: H },
-    ];
-    // La cresta vuelca hacia la izquierda y sobresale del cuerpo.
-    const espuma = [[14, 72, 24], [44, 50, 28], [78, 50, 24], [104, 70, 17]];
-
-    g.fillStyle(OSCURO, 1);
-    g.fillPoints(cuerpo.map((p) => ({ x: p.x, y: p.y - 5 })), true);
-    for (const [x, y, r] of espuma) g.fillCircle(x, y, r + 5);
-
-    g.fillStyle(0x2a7fc4, 1);
-    g.fillPoints(cuerpo, true);
-    // Espalda mas clara: separa la pared de la ola de su caida.
-    g.fillStyle(0x4fa8e0, 1);
-    g.fillPoints([
-      { x: 86, y: 96 }, { x: 110, y: 126 }, { x: 132, y: 184 },
-      { x: 144, y: H }, { x: 78, y: H },
-    ], true);
-
-    g.fillStyle(0xf4fbff, 1);
-    for (const [x, y, r] of espuma) g.fillCircle(x, y, r);
-
-    // Agua cayendo por la cara de adelante.
-    g.lineStyle(8, 0x7cc6ef, 0.9);
-    for (const [x0, x1] of [[34, 26], [62, 54]]) {
-      g.beginPath();
-      g.moveTo(x0, 104);
-      g.lineTo(x1, 182);
-      g.strokePath();
-    }
-
-    g.generateTexture('tex-ola', W, H);
-    g.destroy();
-  }
-
-  /**
-   * Rafaga de viento, rapida y a poca altura.
-   *
-   * Hereda el lugar de la gaviota: viene de frente y mas rapido que el
-   * mundo.
-   *
-   * Tres trazos rectos se leian como rayas de un logo. Lo que los
-   * convierte en viento es el gancho del final: cada trazo se cierra en
-   * una vuelta, que es como se dibuja el viento en todos lados.
-   */
-  texRafaga() {
-    const W = 176;
-    const H = 84;
-    const g = this.g();
-
-    // [x donde arranca, y, largo, radio del gancho]
-    const trazos = [[8, 26, 108, 13], [16, 50, 124, 16], [40, 70, 88, 11]];
-
-    for (const [grosor, color] of [[15, 0x22364f], [8, 0xeaf6ff]]) {
+    // Los hilos, en dos pasadas: una gruesa oscura que hace de contorno
+    // y una fina celeste adentro. En celeste solo se perdian contra el
+    // cielo, que es del mismo lado del circulo cromatico.
+    for (const [grosor, color] of [[9, 0x1b2038], [4, HEX.celeste]]) {
       g.lineStyle(grosor, color, 1);
-      for (const [x, y, largo, gancho] of trazos) {
-        g.beginPath();
-        g.moveTo(x, y);
-        g.lineTo(x + largo, y);
-        // El gancho: casi una vuelta entera hacia arriba.
-        g.arc(x + largo, y - gancho, gancho, Math.PI / 2, Math.PI * 1.75, false);
-        g.strokePath();
+      for (let i = 0; i < 5; i++) {
+        const x = 22 + i * 17;
+        for (let j = 0; j < 8; j++) {
+          // Las columnas impares van corridas medio paso: alineadas se
+          // leen como una reja y no como agua cayendo.
+          const y = -40 + j * 62 + (i % 2) * 31;
+          g.beginPath();
+          g.moveTo(x + 7, y);
+          g.lineTo(x - 7, y + 48);
+          g.strokePath();
+        }
       }
     }
 
-    // Dos hojas arrastradas, con nervadura para que no sean manchas.
-    for (const [x, y, r, giro] of [[150, 14, 12, -0.5], [130, 76, 9, 0.4]]) {
-      g.fillStyle(0x12431c, 1);
-      g.fillEllipse(x, y, r * 2 + 6, r + 7);
-      g.fillStyle(0x3fa84f, 1);
-      g.fillEllipse(x, y, r * 2, r);
-      g.lineStyle(3, 0x12431c, 1);
-      g.beginPath();
-      g.moveTo(x - r, y - giro * 4);
-      g.lineTo(x + r, y + giro * 4);
-      g.strokePath();
-    }
-
-    g.generateTexture('tex-rafaga', W, H);
-    g.destroy();
-  }
-
-  /**
-   * Centella: una bola de rayo que salta de altura en altura.
-   *
-   * Toma la mecanica del dron, que cambiaba de carril a los saltos. Una
-   * bola electrica es lo unico del clima que puede aparecer de golpe en
-   * otro lado sin que se sienta tramposo.
-   *
-   * La primera version era una bola dorada con rayos parejos alrededor
-   * y era **el sol**, que ademas esta dibujado en el fondo de todas las
-   * partidas. Por eso ahora el nucleo es oscuro, del mismo azul que la
-   * nube de tormenta, y lo dorado son solo los zigzags: se lee como
-   * electricidad y no como un dia lindo.
-   */
-  texCentella() {
-    const S = 128;
-    const c = S / 2;
-    const g = this.g();
-
-    // Chispas: zigzags de largo desparejo, no rayos de sol.
-    g.lineStyle(7, HEX.dorado, 1);
-    const chispas = [0.25, 1.35, 2.3, 3.4, 4.5, 5.5];
-    chispas.forEach((a, i) => {
-      const largo = i % 2 ? 62 : 46;
-      const co = Math.cos(a);
-      const si = Math.sin(a);
-      // Perpendicular, para quebrar el trazo a mitad de camino.
-      const px = -si;
-      const py = co;
-      const q = i % 2 ? 9 : -9;
-      g.beginPath();
-      g.moveTo(c + co * 30, c + si * 30);
-      g.lineTo(c + co * 44 + px * q, c + si * 44 + py * q);
-      g.lineTo(c + co * largo, c + si * largo);
-      g.strokePath();
-    });
-
-    g.fillStyle(0x2b2f4d, 1);
-    g.fillCircle(c, c, 34);
-    g.lineStyle(5, HEX.dorado, 1);
-    g.strokeCircle(c, c, 34);
-
-    // Zigzag adentro, bien grande: es lo que la nombra.
-    g.lineStyle(9, HEX.dorado, 1);
-    g.beginPath();
-    g.moveTo(c - 11, c - 24);
-    g.lineTo(c + 5, c - 5);
-    g.lineTo(c - 7, c + 3);
-    g.lineTo(c + 11, c + 24);
-    g.strokePath();
-
-    g.generateTexture('tex-centella', S, S);
-    g.destroy();
-  }
-
-  /**
-   * Pedrisco: una piedra de granizo sola, de las que pican contra el
-   * piso.
-   *
-   * Es el lugar que tenia la pelota de playa. Se diferencia del
-   * `granizo` —que es un racimo y cae de arriba— por ser una sola y
-   * mucho mas grande.
-   */
-  texPedrisco() {
-    const S = 124;
-    const c = S / 2;
-    const g = this.g();
-
-    const caras = 7;
-    const punto = (r, i) => {
-      const a = (i * 2 * Math.PI) / caras - Math.PI / 2;
-      return { x: c + Math.cos(a) * r, y: c + Math.sin(a) * r };
-    };
-    const poli = (r) => Array.from({ length: caras }, (_, i) => punto(r, i));
-
-    g.fillStyle(0x16203c, 1);
-    g.fillPoints(poli(58), true);
-    g.fillStyle(0x7cc6ef, 1);
-    g.fillPoints(poli(51), true);
-
-    // Cara clara arriba a la izquierda: volumen sin degrade.
-    g.fillStyle(0xdff3ff, 1);
-    g.fillPoints([punto(51, 4), punto(51, 5), punto(51, 6), { x: c, y: c }], true);
-
-    // Brillo chico, que es lo que lo hace leer como hielo y no piedra.
-    g.fillStyle(0xffffff, 1);
-    g.fillEllipse(c - 16, c - 20, 20, 13);
-
-    g.generateTexture('tex-pedrisco', S, S);
+    g.generateTexture('tex-lluvia', W, H);
     g.destroy();
   }
 
@@ -875,13 +557,24 @@ export default class Boot extends Phaser.Scene {
     this.sueloPlaya();
   }
 
-  /** Nubes blancas de verano, la capa más lenta. */
+  /**
+   * Nubes blancas de verano, la capa más lenta.
+   *
+   * Es un respaldo: `fondo-nubes.webp`, que dibujó el diseñador, pisa
+   * esta textura en Preload. Queda por si esa imagen no baja.
+   *
+   * La tira se repite de costado, así que tiene que cerrar con ella
+   * misma. Por eso cada nube se dibuja dos veces, una en su x y otra
+   * corrida un ancho entero: la mitad que se va por la derecha vuelve a
+   * entrar por la izquierda y la costura desaparece. Antes no se hacía,
+   * y la nube de x=648 quedaba partida contra el borde.
+   */
   texNubesDia() {
     const W = 720;
     const H = 200;
     const g = this.g();
 
-    const nube = (x, y, e, alfa) => {
+    const dibujar = (x, y, e, alfa) => {
       g.fillStyle(0xffffff, alfa);
       g.fillEllipse(x, y, 160 * e, 38 * e);
       g.fillEllipse(x - 46 * e, y + 7 * e, 96 * e, 28 * e);
@@ -890,6 +583,13 @@ export default class Boot extends Phaser.Scene {
       // Sombra abajo: sin esto la nube es una mancha y no un volumen.
       g.fillStyle(0xd3e7f2, alfa * 0.75);
       g.fillEllipse(x - 10 * e, y + 15 * e, 120 * e, 14 * e);
+    };
+
+    // Las dos pasadas que hacen que la tira cierre consigo misma.
+    const nube = (x, y, e, alfa) => {
+      dibujar(x, y, e, alfa);
+      dibujar(x - W, y, e, alfa);
+      dibujar(x + W, y, e, alfa);
     };
 
     nube(130, 54, 1, 0.92);
@@ -1637,34 +1337,8 @@ export default class Boot extends Phaser.Scene {
   }
 
   texCapasFondo() {
-    this.texNubes();
     this.texLejania();
     this.texCosta();
-  }
-
-  /** Capa 1: nubes finas de noche. Es la que se mueve más despacio. */
-  texNubes() {
-    const W = 720;
-    const H = 200;
-    const g = this.g();
-
-    const nube = (x, y, e, alfa) => {
-      g.fillStyle(0x3a2f7a, alfa);
-      g.fillEllipse(x, y, 150 * e, 34 * e);
-      g.fillEllipse(x - 42 * e, y + 6 * e, 90 * e, 26 * e);
-      g.fillEllipse(x + 46 * e, y + 5 * e, 100 * e, 24 * e);
-      g.fillStyle(0x4a3d95, alfa * 0.8);
-      g.fillEllipse(x + 6 * e, y - 9 * e, 96 * e, 20 * e);
-    };
-
-    nube(130, 50, 1, 0.5);
-    nube(360, 118, 1.25, 0.38);
-    nube(560, 44, 0.85, 0.44);
-    nube(250, 166, 0.7, 0.3);
-    nube(640, 150, 1, 0.26);
-
-    g.generateTexture('tex-nubes', W, H);
-    g.destroy();
   }
 
   /**

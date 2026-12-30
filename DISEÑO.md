@@ -19,6 +19,11 @@ transformaciones, los diez obstáculos y los diez coleccionables. De esas,
 choca fuera todo clima — están listados en [§5](#5-prioridad-4--obstáculos-y-cosas-para-juntar)
 y guardados en `materiales/`. Las otras 22 siguen en el juego tal cual.
 
+Después de eso Grido acortó dos veces más: primero a ocho piezas de
+clima, y enseguida a **dos, la nube y la lluvia**. Así que de los
+obstáculos queda por dibujar mucho menos de lo que decía este documento
+hace unas horas: dos piezas en vez de ocho.
+
 Faltan tres cosas:
 
 | Qué | Cuántas | Dónde está el detalle |
@@ -26,7 +31,7 @@ Faltan tres cosas:
 | Las tres costas y los tres suelos | 6 | [§6](#6-prioridad-5--los-fondos) |
 | Los hitos departamentales | 19 | [§7](#7-prioridad-6--los-19-hitos-departamentales) |
 | Los otros cuatro personajes (skins) | 4 | acá abajo |
-| Los ocho obstáculos de clima | 8 | [§5](#5-prioridad-4--obstáculos-y-cosas-para-juntar) |
+| Los dos obstáculos: nube y lluvia | 2 | [§5](#5-prioridad-4--obstáculos-y-cosas-para-juntar) |
 
 ### Los cuatro personajes que faltan
 
@@ -174,28 +179,44 @@ perfil, mirando a la derecha, **con el personaje arriba o adentro**.
 Piezas chicas. Se ven un segundo y hay que reconocerlas al instante, así
 que importa más la silueta que el detalle.
 
-### Obstáculos: ahora son ocho y todos son clima
+### Obstáculos: son dos, la nube y la lluvia
 
-Grido pidió que **lo que choca sea todo clima**. Salieron los diez
-obstáculos que habías dibujado y entraron ocho piezas de tiempo, que
-hoy están **dibujadas por código**: funcionan y se leen, pero son
-geometría y se nota. Son las que más ganan si las dibujás.
+Grido pidió primero que **lo que choca sea todo clima** —y salieron los
+diez obstáculos que habías dibujado— y después que **los únicos
+obstáculos sean la nube y la lluvia**. Así quedó: dos piezas, hoy
+**dibujadas por código**.
 
-| Nombre | Medida @1x | Qué es | De dónde sale |
+| Nombre | Medida @1x | Qué es | Cómo se usa |
 |---|---|---|---|
-| `remolino` | 112×300 | Remolino de polvo que sube del piso: embudo que se abre hacia arriba y termina en una cabeza de polvo. Gris tierra, **nunca beige**: en beige se lee como un cucurucho dado vuelta. | Sale del piso, alto y angosto |
-| `ola` | 152×240 | Ola rompiendo. La cresta vuelca hacia la **izquierda** y la espalda baja larga hacia la derecha. Lo que la hace ola es esa asimetría, no la espuma. | Sale del piso, ancha |
-| `tormenta` | 230×150 | Nube de tormenta oscura con la lluvia colgando. La panza y los chorros son parte de la silueta: ahí es donde choca. | Flota en el aire |
-| `rafaga` | 176×84 | Ráfaga de viento: tres trazos horizontales que terminan en gancho, con dos hojas que arrastra. | Viene de frente y rápido |
-| `centella` | 128×128 | Bola de rayo. Núcleo **oscuro** con zigzags dorados: en dorado entero se lee como el sol, que ya está dibujado en el fondo. | Salta de altura en altura |
-| `pedrisco` | 124×124 | Una piedra de granizo sola y grande, angulosa. | Pica contra el piso |
-| `rayo` | 86×400 | Rayo que baja desde el borde de arriba. El juego lo estira a un largo al azar entre 260 y 460, así que tiene que aguantar el estiramiento vertical: zigzag parejo, sin detalle chico. | Cuelga del techo |
-| `granizo` | 104×104 | Racimo de cuatro o cinco piedras de hielo que cae girando. | Cae desde arriba |
+| `nube` | 230×120 | Nube de tormenta oscura, **sin lluvia**: la lluvia es la otra pieza y no pueden parecerse. La panza es parte de la silueta, porque ahí es donde choca. Que se distinga de un vistazo de las nubes blancas del fondo, que no hacen nada. | Flota en el aire, a cualquier altura |
+| `lluvia` | 110×400 | Cortina de agua que cuelga desde el borde de arriba. | Cuelga del techo, estirada a un largo al azar |
 
-Los ocho se ven **sobre cielo celeste claro**, así que necesitan
-contorno oscuro propio. Y ninguno puede parecerse a un cucurucho, a una
-caja de conos ni al sol: son las tres cosas que el jugador ya tiene en
-pantalla y confundirlas cuesta una partida.
+Dos cosas que condicionan el dibujo de la **lluvia**, y que no son
+caprichos:
+
+- **El juego la estira.** La saca con un largo al azar entre 260 y 460
+  px, siempre a 96 de ancho. Lo que dibujes se deforma en vertical, así
+  que todo tiene que ser recto y repetitivo: hilos de agua, no gotas con
+  forma de gota. Una gota estirada deja de ser una gota.
+- **Tiene que leerse como una pared.** Su caja entera mata. Si el dibujo
+  es un puñado de rayitas sueltas sobre cielo, el jugador no ve un
+  obstáculo y chocar se siente injusto. Por eso la versión de código
+  lleva un velo azul de fondo detrás de los hilos. Si encontrás otra
+  forma de que se lea lleno, mejor.
+
+Las dos se ven **sobre cielo celeste claro**, así que necesitan contorno
+oscuro propio. Y ninguna puede parecerse a un cucurucho, a una caja de
+conos ni al sol: son las tres cosas que el jugador ya tiene en pantalla
+y confundirlas cuesta una partida.
+
+### Los seis dibujos de clima que no llegaron a pedirse
+
+Entre un pedido y el otro hubo ocho obstáculos de clima, y este
+documento llegó a listarlos. **No los dibujes.** Quedan acá sólo para
+que no se pidan dos veces: `remolino` (112×300), `ola` (152×240),
+`rafaga` (176×84), `centella` (128×128), `pedrisco` (124×124) y `rayo`
+(86×400). De ésos sobrevive la mecánica del rayo, que es la que ahora
+usa la lluvia.
 
 ### Los diez dibujos de obstáculos que quedaron sin uso
 
@@ -208,12 +229,12 @@ están.
 | `Cometa.png` | Un barrilete tampoco. |
 | `Avioneta.png` | No es clima. |
 | `Guirnalda.png` (los banderines) | No es clima. |
-| `Antena.png` | No es clima. Su lugar lo tomó el remolino. |
-| `Chimenea.png` | No es clima. Su lugar lo tomó la ola. |
-| `Gaviota.png` | No es clima. Su lugar lo tomó la ráfaga. |
-| `Dron.png` | No es clima. Su lugar lo tomó la centella. |
-| `Pelota.png` | No es clima. Su lugar lo tomó el pedrisco. |
-| `Icono.png` (el coco) | No es clima, y además hacía exactamente lo mismo que el granizo: caer girando. |
+| `Antena.png` | No es clima. |
+| `Chimenea.png` | No es clima. |
+| `Gaviota.png` | No es clima. |
+| `Dron.png` | No es clima. |
+| `Pelota.png` | No es clima. |
+| `Icono.png` (el coco) | No es clima. |
 
 Con ellos se fue también el **fuego artificial**, que entraba desde la
 derecha más rápido que el mundo y explotaba. Era lo último que quedaba
@@ -247,6 +268,17 @@ distinta velocidad.
 **Las nueve tienen que ser repetibles en horizontal**: el borde derecho
 tiene que pegar exacto con el izquierdo, porque se repiten sin corte
 durante minutos.
+
+Esto es lo que más se rompió hasta ahora. `Nubes.png` llegó con media
+nube pegada al borde izquierdo y otra media, distinta, pegada al
+derecho; al repetirse quedaban una al lado de la otra y se veía un corte
+vertical cada pantalla. Y como el dibujo llegaba pegado también a los
+bordes de arriba y abajo, las nubes de las puntas se veían cortadas al
+ras. El build ahora lo corrige solo —corre la tira para que la costura
+caiga en un hueco y le agrega aire arriba y abajo—, pero el arreglo es
+un parche: **si la tira viene cerrada de origen queda mejor**. Lo mismo
+vale para el aire: dejá unos píxeles transparentes arriba y abajo, que
+nada toque el borde de la caja.
 
 | Nombre | Medida @1x | Capa |
 |---|---|---|

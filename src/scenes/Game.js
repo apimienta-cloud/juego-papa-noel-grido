@@ -40,11 +40,7 @@ import {
 import Player from '../objects/Player.js';
 import Cone from '../objects/Cone.js';
 import Branch from '../objects/Branch.js';
-import Obstacle, {
-  TIPOS,
-  tiposDisponibles,
-  elegirTipo,
-} from '../objects/Obstacle.js';
+import Obstacle, { tiposDisponibles, elegirTipo } from '../objects/Obstacle.js';
 import Pickup, { COLECCIONABLES, LETRAS_GRIDO } from '../objects/Pickup.js';
 import Regalo from '../objects/Regalo.js';
 import Hud from '../objects/Hud.js';
@@ -861,8 +857,8 @@ export default class Game extends Phaser.Scene {
   }
 
   /**
-   * ¿Hay una sucursal lo bastante cerca de `x` como para que taparla con
-   * un obstáculo de suelo sea injusto?
+   * ¿Hay una sucursal lo bastante cerca de `x` como para que poner algo
+   * encima sea injusto?
    *
    * 230 px a cada lado: es lo que ocupa el local más el aire que hace
    * falta para apuntar el helado antes de pasarlo.
@@ -874,42 +870,36 @@ export default class Game extends Phaser.Scene {
   }
 
   spawnObstaculo() {
-    let candidatos = tiposDisponibles(this.tiempo);
+    const candidatos = tiposDisponibles(this.tiempo);
+    const tipo = elegirTipo(candidatos);
+    const x = this.ancho + 120;
 
-    // Con un vehículo que corre por el piso (patineta, carrito, pelota)
-    // un remolino de 300 px es inesquivable: ni el salto más alto lo
-    // pasa. Mientras dura la transformación salen los demás, que sí se
-    // saltan. La ola queda: con 240 px de alto todavía entra.
-    if (this.vehiculo?.def.suelo) {
-      const sinRemolino = candidatos.filter((t) => t !== 'remolino');
-      if (sinRemolino.length) candidatos = sinRemolino;
-    }
-
-    let tipo = elegirTipo(candidatos);
-
-    // Si justo hay una sucursal al lado, no ponemos un obstáculo de
-    // suelo encima: tapar el objetivo con algo que te mata no es
-    // dificultad, es bronca.
+    // Si justo hay una sucursal al lado, la nube se va arriba de todo.
     //
-    // Esto antes comparaba contra `this.xLibreHasta`, una x de pantalla
+    // Entregar es el único momento de la partida en que hay que bajar a
+    // propósito, y una nube flotando a media altura encima del local
+    // convierte eso en una trampa: morís yendo a hacer lo que el juego
+    // te pide. Eso no es dificultad, es bronca.
+    //
+    // La lluvia no necesita esto. Cuelga del techo y baja 460 px como
+    // mucho, o sea que termina a media pantalla y nunca llega al piso,
+    // que es donde está el local.
+    //
+    // Antes esto comparaba contra `this.xLibreHasta`, una x de pantalla
     // que se guardaba al soltar la sucursal y no se tocaba nunca más.
     // Como la sucursal sale en 890 y el obstáculo en 840, la condición
     // `840 < 1120` daba verdadera desde la primera sucursal de la
-    // partida y para siempre: **no salía un solo obstáculo de suelo en
-    // toda la partida**. Se medía una distancia entre una cosa que se
-    // mueve y un número que no.
-    //
-    // Ahora se miran las sucursales vivas, que tienen su x al día.
-    const x = this.ancho + 120;
-    if (TIPOS[tipo].anclaje === 'suelo' && this.sucursalCerca(x)) {
-      const aereos = candidatos.filter((t) => TIPOS[t].anclaje === 'aire');
-      if (aereos.length) tipo = elegirTipo(aereos);
-      else return;
-    }
+    // partida y para siempre: no salía un solo obstáculo de suelo en
+    // toda la partida. Se medía la distancia entre una cosa que se
+    // mueve y un número que no. Ahora se miran las sucursales vivas,
+    // que tienen su x al día.
+    const yForzada = tipo === 'nube' && this.sucursalCerca(x)
+      ? VISTA.techo + 90
+      : undefined;
 
     /** @type {Obstacle | null} */
     const o = this.obstaculos.get(x, 0);
-    if (o) o.aparecer(tipo, x);
+    if (o) o.aparecer(tipo, x, yForzada);
   }
 
   /**
@@ -1440,11 +1430,11 @@ export default class Game extends Phaser.Scene {
 
     this.limpiarCerca(RADIO_LIMPIEZA);
 
-    // Los vehículos de piso no pasan un remolino de 300 px ni con el
-    // salto más alto. `spawnObstaculo` deja de sacarlos mientras dura la
-    // transformación, pero los que ya venían en camino hay que sacarlos
-    // acá: si no, el jugador se come uno que no podía esquivar.
-    if (def.suelo) this.limpiarTipo('remolino');
+    // Acá se limpiaba el remolino cuando salía un vehículo de piso: con
+    // 300 px de alto no lo pasaba ni el salto más alto. El remolino ya
+    // no existe, y ni la nube ni la lluvia tocan el piso, así que un
+    // vehículo de piso puede con las dos. `limpiarTipo`, que era lo que
+    // hacía esa limpieza, se fue con él: era su único llamador.
 
     // Si ya había uno puesto se cambia directo, sin pasar por el estado
     // normal: `setVehiculo` deja al jugador consistente igual.
@@ -1582,21 +1572,6 @@ export default class Game extends Phaser.Scene {
       const dy = o.y - jy;
       if (dx * dx + dy * dy > r2) continue;
       this.puf(o.x, o.y);
-      o.guardar();
-    }
-  }
-
-  /**
-   * Saca de pantalla todos los obstáculos de un tipo.
-   *
-   * @param {string} tipo
-   */
-  limpiarTipo(tipo) {
-    for (const o of this.obstaculos.getChildren()) {
-      if (!o.active || o.tipo !== tipo) continue;
-      // Puf sólo si está a la vista: hacer humo fuera de pantalla es
-      // gastar tweens en algo que nadie ve.
-      if (o.x < this.ancho) this.puf(o.x, o.y);
       o.guardar();
     }
   }

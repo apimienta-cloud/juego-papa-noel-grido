@@ -8,10 +8,119 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 
 ---
 
+## Sólo la nube y la lluvia, y la tira de nubes cierra (30/12/2026)
+
+Cuarta y última pasada sobre los obstáculos, y el arreglo de la nube
+cortada. Son dos cosas distintas que se tocan en el mismo lugar.
+
+### De ocho obstáculos a dos
+
+Grido pidió que **los únicos obstáculos sean la nube y la lluvia**. De
+los ocho de clima quedan dos:
+
+| Queda | Era | Qué pide del jugador |
+|---|---|---|
+| `nube` | la `tormenta`, sin la lluvia colgando | Elegir altura |
+| `lluvia` | la mecánica del `rayo`, con otro dibujo | Pasar por abajo |
+
+Se fueron `remolino`, `ola`, `rafaga`, `centella`, `pedrisco`, `rayo` y
+`granizo`, y con ellos **todo el código que sólo ellos usaban**: los
+movimientos de escalón, rebote y caída, los anclajes `suelo` y `alto`,
+las constantes `GRAVEDAD` y `REBOTE`, y `limpiarTipo()` en `Game.js`,
+que se quedó sin llamadores. Nada de eso quedó comentado ni "por si
+acaso": está en el commit `c1da122` y de ahí se saca si hace falta. Un
+`case` que nadie ejecuta se pudre sin que nadie se entere.
+
+**Dos tipos es poco y se nota.** Lo que antes daba variedad eran ocho
+siluetas; ahora tiene que darlo el lugar donde aparecen. Quedan dos
+perillas y son las únicas:
+
+- la nube usa casi toda la columna de aire (`banda` de 0,06 a 0,82,
+  antes de 0,12 a 0,62), así que aparece tan arriba como abajo;
+- la lluvia cambia de largo en cada aparición (260 a 460 px).
+
+Si el juego se siente repetitivo, es por acá y no por la dificultad.
+
+### Dos arreglos que salieron de esto
+
+**La nube se metía en el HUD.** `banda` son proporciones y no sabe
+cuánto mide el dibujo, así que en la pantalla más baja que admite el
+juego (1150) la nube salía centrada en y=202 —borde de arriba en 142,
+18 px adentro del HUD—. Ahora `aparecer()` la recorta contra el techo y
+el piso midiendo el sprite ya puesto, así que vale para cualquier alto y
+para cualquier dibujo que venga después.
+
+**Tapar la sucursal.** La guarda que evitaba poner un obstáculo encima
+de una sucursal cambió de forma: antes cambiaba el tipo, ahora manda la
+nube bien arriba. La lluvia no la necesita, porque cuelga del techo y
+baja 460 px como mucho, o sea que nunca llega al piso, que es donde está
+el local.
+
+### La nube cortada: eran dos cortes, no uno
+
+El reporte era "la nube sigue cortada". Mirando el juego había **dos
+cosas distintas**, y la pasada anterior no había arreglado ninguna de
+las dos de raíz.
+
+**1. La tira del fondo no cerraba consigo misma.** `fondo-nubes.webp` se
+dibuja con `tileSprite`, o sea que se repite de costado. Medido sobre el
+archivo: la columna 0 tenía 32 píxeles de nube opaca y la 719 tenía 64.
+Son dos nubes distintas, y al repetirse quedaban pegadas una a la otra:
+un corte vertical cada 720 px, toda la partida. El origen está en el
+dibujo entregado, que no está pensado como baldosa.
+
+El arreglo va en `scripts/build_assets.py`, en un modo nuevo `"tira"`:
+
+- busca la columna con menos tinta de todo el dibujo y lo **rota** para
+  que esa columna caiga en el borde. La costura queda en el hueco entre
+  dos nubes. No se pierde nada: sólo cambia el orden en que pasan las
+  nubes;
+- no mira una columna sola sino la **ventana** del ancho que después va
+  a promediar el reescalado. Con una sola columna quedaban 6 píxeles de
+  nube contra el borde; con la ventana quedan 2, con alfa 16 sobre 255.
+
+**2. El build cortaba las nubes de arriba y de abajo.** `recortar_alpha`
+le saca el aire transparente a los bordes. Para una pieza suelta está
+bien; para una tira que se dibuja con el alto exacto de la textura
+significa que las nubes quedan pegadas al borde de la banda y se ven
+rebanadas. El modo `"tira"` **no recorta** y encima agrega un 5 % de
+aire arriba y abajo.
+
+Medido en el archivo que entra al juego, antes y después:
+
+| Borde | Antes | Ahora |
+|---|---|---|
+| columna 0 | 32 px opacos | alfa máximo 1 |
+| columna 719 | 64 px opacos | alfa máximo 16, 2 px |
+| fila 0 | alfa hasta 116 | vacía |
+| fila 199 | alfa hasta 197 | vacía |
+
+De paso el archivo bajó de 31,4 a 23,1 KB.
+
+**Y una tercera, que era la que se veía de cerca:** el dibujo por código
+de la nube de tormenta tenía el círculo de arriba centrado en y=44 con
+radio 52 — empezaba en y=−8 y Phaser lo recortaba al generar la textura.
+La nube tenía la cúpula plana. El dibujo nuevo (`texNube`) deja 8 px de
+aire en los cuatro bordes.
+
+El respaldo por código de la tira (`texNubesDia`, que corre si el `.webp`
+no baja) tenía el mismo problema de costura: la nube de x=648 se partía
+contra el borde. Ahora cada nube se dibuja tres veces —en su x, un ancho
+antes y un ancho después— así que la tira cierra con ella misma.
+
+### Lo que esto no dice
+
+Igual que la vez pasada: **`npm run balance` no mide nada de esto.** Da
+los mismos números porque el simulador no modela tipos de obstáculo ni
+anclajes. Pasar de ocho obstáculos a dos cambia el juego de una forma
+que ese script no ve.
+
+---
+
 ## Todos los obstáculos son clima (30/12/2026)
 
-Tercera y última pasada: los seis obstáculos que quedaban sin ser clima
-se convirtieron. **Las mecánicas no se tocaron** — cada uno de los
+Tercera pasada: los seis obstáculos que quedaban sin ser clima se
+convirtieron. **Las mecánicas no se tocaron** — cada uno de los
 nuevos hereda el anclaje, la velocidad y el movimiento del que
 reemplaza, así que el juego se juega igual y se ve distinto.
 

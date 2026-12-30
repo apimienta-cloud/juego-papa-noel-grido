@@ -62,6 +62,57 @@ def recortar_alpha(im: Image.Image, umbral: int = 8) -> Image.Image:
     return im.crop(caja) if caja else im
 
 
+def tira(im: Image.Image, ancho: int, alto: int, aire: float = 0.05) -> Image.Image:
+    """
+    Prepara un dibujo para repetirse de costado con `tileSprite`.
+
+    Hace dos cosas que `estirar` no hace, y que son toda la diferencia
+    entre una baldosa y una imagen suelta:
+
+    1. **La costura.** El dibujo entregado no esta pensado como baldosa:
+       tiene una nube pegada al borde izquierdo y otra pegada al
+       derecho, y no son la misma nube. Al repetirlo, esas dos mitades
+       quedan una al lado de la otra y se ve un corte vertical cada
+       ancho de pantalla. Buscamos la columna con menos tinta de todo el
+       dibujo y lo rotamos para que esa columna caiga en el borde: la
+       costura queda en el hueco entre dos nubes y deja de notarse. No
+       se pierde nada; solo cambia el orden en que pasan las nubes.
+
+    2. **El aire de arriba y de abajo.** `recortar_alpha` deja el dibujo
+       pegado a los cuatro bordes de su caja, y la banda se dibuja con
+       el alto exacto de la textura, asi que las nubes de arriba y de
+       abajo quedaban cortadas al ras. Por eso la tira NO se recorta y
+       encima se le agrega un margen transparente.
+
+    `aire` es ese margen, en proporcion del alto.
+    """
+    im = im.convert("RGBA")
+    alpha = im.getchannel("A")
+
+    # Tinta por columna. `resize` a una sola fila lo hace en C: calcular
+    # 2172 columnas a mano en Python tarda segundos.
+    tinta = list(alpha.resize((im.width, 1), Image.BOX).getdata())
+
+    # No alcanza con la columna mas vacia: despues viene un reescalado
+    # que promedia varias columnas vecinas, asi que una columna limpia
+    # pegada a una nube vuelve a ensuciarse. Buscamos la ventana mas
+    # vacia, del ancho que va a pesar ese promedio.
+    lupa = max(1, round(im.width / ancho)) * 2 + 1
+    peor = lambda x: sum(tinta[(x + d) % im.width]
+                         for d in range(-(lupa // 2), lupa // 2 + 1))
+    corte = min(range(im.width), key=peor)
+
+    rodado = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    rodado.paste(im.crop((corte, 0, im.width, im.height)), (0, 0))
+    rodado.paste(im.crop((0, 0, corte, im.height)), (im.width - corte, 0))
+
+    margen = max(1, round(im.height * aire))
+    con_aire = Image.new("RGBA", (im.width, im.height + margen * 2), (0, 0, 0, 0))
+    con_aire.paste(rodado, (0, margen))
+
+    return con_aire.resize((ancho, alto), Image.LANCZOS)
+
+
 def alto_a(im: Image.Image, alto: int) -> Image.Image:
     ancho = max(1, round(im.width * alto / im.height))
     return im.resize((ancho, alto), Image.LANCZOS)
@@ -525,6 +576,10 @@ VERANO = SRC / "verano"
 #   estirar   lleva el dibujo al tamano exacto de la caja. Solo para los
 #             fondos, que se repiten en horizontal con tileSprite y por
 #             eso necesitan un ancho exacto.
+#   tira      como estirar, pero ademas corre el dibujo para que la
+#             costura caiga donde no hay nada y le deja aire arriba y
+#             abajo. Es lo que necesita algo que se repite de verdad.
+#             Ver `tira()` para el porque de cada paso.
 #
 # El juego carga 1x y no 2x a proposito: el canvas se renderiza a 720 de
 # ancho (Phaser.Scale.FIT) y despues lo estira el navegador, asi que una
@@ -567,7 +622,7 @@ PIEZAS = [
     # Faltan las tres costas y los tres suelos: hasta que lleguen, esas
     # tres capas las sigue dibujando Boot y conviven sin problema con
     # estas, porque cada capa es una textura aparte.
-    ("Fondos/Nubes.png", "fondo-nubes.webp", 720, 200, "estirar"),
+    ("Fondos/Nubes.png", "fondo-nubes.webp", 720, 200, "tira"),
     ("Fondos/lejania-ciudad-repetible.png", "fondo-lejania-ciudad.webp", 720, 280, "estirar"),
     ("Fondos/lejania-campo-repetible.png", "fondo-lejania-campo.webp", 720, 280, "estirar"),
     ("Fondos/Playa.png", "fondo-lejania-playa.webp", 720, 280, "estirar"),
@@ -608,9 +663,15 @@ def verano() -> None:
         if not origen.exists():
             print(f"  (falta {relativo}, lo salteo)")
             continue
-        im = recortar_alpha(abrir(origen))
-        im = (contener(im, ancho, alto) if modo == "contener"
-              else im.resize((ancho, alto), Image.LANCZOS))
+        im = abrir(origen)
+        if modo == "tira":
+            # La tira no se recorta: el aire de los bordes es parte del
+            # dibujo, no basura que sobra.
+            im = tira(im, ancho, alto)
+        elif modo == "contener":
+            im = contener(recortar_alpha(im), ancho, alto)
+        else:
+            im = recortar_alpha(im).resize((ancho, alto), Image.LANCZOS)
         guardar(im, salida, calidad=90)
         total += (OUT / salida).stat().st_size
     print(f"  ---> {len(PIEZAS)} piezas, {total / 1024:.0f} KB")
