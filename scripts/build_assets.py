@@ -550,13 +550,6 @@ PIEZAS = [
     ("Transformacion/Ni\u00f1o sonriente sobre cubo de hielo derriti\u00e9ndose (1).png", "veh-hielo.webp", 112, 110, "contener"),
 
     # --- obstaculos ------------------------------------------------------
-    ("Obstaculos/Antena.png", "obs-antena.webp", 96, 295, "contener"),
-    ("Obstaculos/Chimenea.png", "obs-chimenea.webp", 98, 240, "contener"),
-    ("Obstaculos/Dron.png", "obs-dron.webp", 160, 90, "contener"),
-    ("Obstaculos/Gaviota.png", "obs-gaviota.webp", 96, 52, "contener"),
-    # "Icono" es el coco. El nombre salio del exportador, no del brief.
-    ("Obstaculos/Icono.png", "obs-coco.webp", 112, 110, "contener"),
-    ("Obstaculos/Pelota.png", "obs-pelota.webp", 113, 120, "contener"),
 
     # --- coleccionables --------------------------------------------------
     ("Coleccionables/Helado Dorado.png", "pick-conito.webp", 51, 66, "contener"),

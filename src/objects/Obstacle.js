@@ -4,53 +4,53 @@ import { HITBOX, VISTA } from '../config/config.js';
 /**
  * Catálogo de obstáculos.
  *
+ * **Todos son clima.** Grido lo pidió así: lo que amenaza una partida de
+ * helado es el tiempo, no una antena ni una pelota de playa. Lo que
+ * había antes —antena, chimenea, gaviota, dron, pelota, coco, globo,
+ * cometa, avioneta, banderines— se fue, pero las mecánicas se quedaron:
+ * cada uno de los de ahora hereda el lugar y el movimiento de uno de
+ * aquellos, así que el juego se juega igual y se ve distinto.
+ *
  * `anclaje` dice de dónde cuelga cada uno:
- *   'suelo' — sale del piso hacia arriba (antena, chimenea);
+ *   'suelo' — sale del piso hacia arriba (remolino, ola);
  *   'techo' — cuelga desde arriba hacia abajo (el rayo);
  *   'aire'  — aparece a una altura al azar dentro de `banda`;
- *   'alto'  — entra por arriba de la pantalla (el coco y el granizo,
- *             que caen).
+ *   'alto'  — entra por arriba de la pantalla (el granizo, que cae).
  *
  * `movimiento` dice qué hace mientras viene:
  *   (nada)    va derecho, con el vaivén de `flota` si lo tiene;
- *   'escalon' cambia de altura cada tanto y se queda ahí (dron);
- *   'rebota'  pica contra el piso (pelota de playa);
- *   'cae'     cae con gravedad propia (coco).
+ *   'escalon' cambia de altura cada tanto y se queda ahí (centella);
+ *   'rebota'  pica contra el piso (pedrisco);
+ *   'cae'     cae con gravedad propia (granizo).
  *
- * `vel` es un multiplicador sobre la velocidad de scroll: la gaviota
+ * `vel` es un multiplicador sobre la velocidad de scroll: la ráfaga
  * viene de frente y por eso se mueve más rápido que el mundo.
  */
 export const TIPOS = {
-  antena: {
-    textura: 'tex-antena',
+  // --- los dos que salen del piso ---
+
+  // Remolino de arena. Hereda el lugar de la antena: alto y angosto.
+  //
+  // Los de anclaje 'suelo' se dibujan al tamaño de la textura, así que
+  // este `alto` es documentación — el número que manda está en el
+  // dibujo, en Boot.js.
+  remolino: {
+    textura: 'tex-remolino',
     anclaje: 'suelo',
     vel: 1,
-    // 295 y no 330: el dibujo que entregó el diseñador es algo más ancho
-    // que el que había, y se bajó el alto para que la silueta ocupara lo
-    // mismo que antes. Los de anclaje 'suelo' se dibujan al tamaño de la
-    // textura, así que este número es documentación: el que manda es el
-    // de la caja en scripts/build_assets.py.
-    alto: 295,
+    alto: 300,
   },
-  chimenea: {
-    textura: 'tex-chimenea',
+
+  // Ola rompiendo. Hereda el lugar de la chimenea: más baja y más
+  // ancha, se salta igual pero deja menos aire arriba.
+  ola: {
+    textura: 'tex-ola',
     anclaje: 'suelo',
     vel: 1,
     alto: 240,
   },
-  gaviota: {
-    textura: 'tex-gaviota',
-    anclaje: 'aire',
-    vel: 1.45,
-    banda: [0.12, 0.62],
-    flota: 14,
-  },
-  // --- el clima, que es el enemigo de un helado ---
-  //
-  // Acá estaban el globo y la cometa, y Grido los sacó: un globo de
-  // playa y un barrilete no amenazan a nadie, y lo que amenaza a una
-  // partida de helado es el tiempo. En su lugar están la tormenta, el
-  // rayo y el granizo.
+
+  // --- los del aire ---
 
   // La nube de tormenta con el chaparrón colgando. Es la primera que
   // aparece: viene despacio, de frente y bien alta, así que se puede
@@ -63,6 +63,41 @@ export const TIPOS = {
     flota: 18,
   },
 
+  // Ráfaga de viento. Hereda el lugar de la gaviota: rápida, baja y de
+  // frente.
+  rafaga: {
+    textura: 'tex-rafaga',
+    anclaje: 'aire',
+    vel: 1.45,
+    banda: [0.12, 0.62],
+    flota: 14,
+  },
+
+  // Bola de rayo. Hereda el lugar del dron: cambia de altura a saltos,
+  // así que no alcanza con elegir un carril. Una bola eléctrica es lo
+  // único del clima que puede aparecer de golpe en otro lado sin que se
+  // sienta tramposo.
+  centella: {
+    textura: 'tex-centella',
+    anclaje: 'aire',
+    vel: 1.15,
+    banda: [0.14, 0.76],
+    movimiento: 'escalon',
+  },
+
+  // Piedra de granizo sola. Hereda el lugar de la pelota de playa: pica
+  // contra el piso, y es el único obstáculo que ocupa el suelo y el aire
+  // alternadamente.
+  pedrisco: {
+    textura: 'tex-pedrisco',
+    anclaje: 'aire',
+    vel: 1.1,
+    banda: [0.25, 0.55],
+    movimiento: 'rebota',
+  },
+
+  // --- el que cuelga y el que cae ---
+
   // Cuelga desde el borde de arriba: es el único con anclaje 'techo' y
   // se esquiva por abajo y rápido.
   rayo: {
@@ -74,9 +109,10 @@ export const TIPOS = {
     altoMax: 460,
   },
 
-  // El frío que cae. Mismo movimiento que el coco y a propósito lo
-  // contrario en lectura: claro, celeste y con brillo, para que entren
-  // los dos seguidos sin que se confundan.
+  // Racimo de granizo que cae girando. Se comió al coco, que hacía
+  // exactamente lo mismo: dos cosas que caen de arriba con la misma
+  // física no son dos obstáculos, son uno con dos dibujos. Se queda el
+  // granizo porque es clima; el coco no lo era.
   granizo: {
     textura: 'tex-granizo',
     anclaje: 'alto',
@@ -84,65 +120,34 @@ export const TIPOS = {
     movimiento: 'cae',
     gira: 90,
   },
-
-  // --- los del punto 4 del documento de Grido ---
-
-  // Cambia de altura a saltos, así que no alcanza con elegir un carril.
-  dron: {
-    textura: 'tex-dron',
-    anclaje: 'aire',
-    vel: 1.15,
-    banda: [0.14, 0.76],
-    movimiento: 'escalon',
-  },
-
-  // Pica contra el piso: es el único obstáculo que ocupa el suelo y el
-  // aire alternadamente.
-  pelota: {
-    textura: 'tex-pelota',
-    anclaje: 'aire',
-    vel: 1.1,
-    banda: [0.25, 0.55],
-    movimiento: 'rebota',
-  },
-
-  // Cae girando. Es marrón y opaco y no se parece a la conservadora
-  // dorada que da una transformación: si alguna vez se confunden, hay
-  // que separarlos más todavía.
-  coco: {
-    textura: 'tex-coco',
-    anclaje: 'alto',
-    vel: 1,
-    movimiento: 'cae',
-    gira: 220, // grados por segundo
-  },
 };
 
 
 /** Gravedad de los que caen o rebotan, en px/s². */
 const GRAVEDAD = 1500;
 
-/** Velocidad con la que la pelota sale del piso: la deja picar ~260 px. */
+/** Velocidad con la que el pedrisco sale del piso: lo deja picar ~260 px. */
 const REBOTE = 880;
 
 /**
  * Cada cuánto sale cada tipo, en peso relativo.
  *
- * Grido pidió bajar las gaviotas entre 15% y 20% sin aflojar la
- * dificultad general, así que van por debajo de 1. El coco y el granizo
- * van bajos por otro motivo: aparecen arriba y caen encima, y en
- * cantidad cansan.
+ * Grido pidió bajar las rápidas de frente entre 15% y 20% sin aflojar
+ * la dificultad general, así que la ráfaga va por debajo de 1. El rayo
+ * y el granizo van bajos por otro motivo: uno tapa media pantalla de
+ * alto y el otro cae encima, y en cantidad cansan.
  */
 const PESO = {
-  chimenea: 1,
-  antena: 1,
+  ola: 1,
+  remolino: 1,
   tormenta: 1,
   rayo: 0.8,
-  granizo: 0.7,
-  gaviota: 0.82,
-  dron: 0.9,
-  pelota: 0.85,
-  coco: 0.6,
+  // El granizo se comió al coco, así que sube de 0.7 a 0.9: la cantidad
+  // de cosas que caen de arriba tiene que quedar igual que antes.
+  granizo: 0.9,
+  rafaga: 0.82,
+  centella: 0.9,
+  pedrisco: 0.85,
 };
 
 /**
@@ -171,15 +176,15 @@ export function elegirTipo(candidatos) {
  * primero altura, después movimiento, después los que piden anticipar.
  */
 export function tiposDisponibles(segundos) {
-  if (segundos < 12) return ['chimenea', 'tormenta'];
-  if (segundos < 24) return ['chimenea', 'tormenta', 'antena', 'gaviota'];
+  if (segundos < 12) return ['ola', 'tormenta'];
+  if (segundos < 24) return ['ola', 'tormenta', 'remolino', 'rafaga'];
   if (segundos < 38) {
-    return ['chimenea', 'tormenta', 'antena', 'gaviota', 'granizo', 'pelota'];
+    return ['ola', 'tormenta', 'remolino', 'rafaga', 'granizo', 'pedrisco'];
   }
   if (segundos < 55) {
     return [
-      'chimenea', 'tormenta', 'antena', 'gaviota', 'granizo',
-      'pelota', 'dron', 'rayo',
+      'ola', 'tormenta', 'remolino', 'rafaga', 'granizo',
+      'pedrisco', 'centella', 'rayo',
     ];
   }
   return Object.keys(TIPOS);

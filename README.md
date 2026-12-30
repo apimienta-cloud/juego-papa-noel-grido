@@ -8,6 +8,86 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 
 ---
 
+## Todos los obstáculos son clima (30/12/2026)
+
+Tercera y última pasada: los seis obstáculos que quedaban sin ser clima
+se convirtieron. **Las mecánicas no se tocaron** — cada uno de los
+nuevos hereda el anclaje, la velocidad y el movimiento del que
+reemplaza, así que el juego se juega igual y se ve distinto.
+
+| Salió | Entró | Mecánica que hereda |
+|---|---|---|
+| `antena` | `remolino` | Suelo, alto y angosto |
+| `chimenea` | `ola` | Suelo, ancha |
+| `gaviota` | `rafaga` | Aire, rápida y baja, de frente |
+| `dron` | `centella` | Aire, cambia de altura a saltos |
+| `pelota` | `pedrisco` | Aire, pica contra el piso |
+| `coco` | — se fundió en `granizo` | Cae de arriba girando |
+
+El coco y el granizo hacían exactamente lo mismo con la misma física:
+dos cosas que caen de arriba no son dos obstáculos, son uno con dos
+dibujos. El peso del granizo subió de 0.7 a 0.9 para que la cantidad de
+cosas que caen quede igual.
+
+Quedan ocho tipos, todos clima. Los cinco dibujos nuevos están por
+código en `Boot.js` y anotados en `DISEÑO.md` §5 con sus medidas; los
+diez `.webp` de obstáculos salieron de `public/assets`.
+
+### El bug que escondía: nunca hubo obstáculos de suelo
+
+Al medir el reparto de tipos en una partida de 240 s aparecieron
+**cero** `remolino` y cero `ola`. Y revisando las corridas anteriores,
+tampoco había habido nunca una `antena` ni una `chimenea`.
+
+La causa estaba en `spawnObstaculo`:
+
+```js
+const x = this.ancho + 120;               // 840, siempre
+if (TIPOS[tipo].anclaje === 'suelo' && x < (this.xLibreHasta ?? -1)) {
+```
+
+`xLibreHasta` se escribía al soltar una sucursal (`x + 230`, o sea 1120)
+y no se tocaba nunca más. `840 < 1120` daba verdadera desde la primera
+sucursal de la partida y para siempre, así que **todo obstáculo de suelo
+se cambiaba por uno de aire**. Se estaba midiendo la distancia entre una
+cosa que se mueve y un número que no.
+
+Ahora se consultan las sucursales vivas, que tienen su `x` al día:
+
+```js
+sucursalCerca(x) {
+  return this.sucursales.some((s) => Math.abs(s.x - x) < 230);
+}
+```
+
+Con el arreglo la partida reparte los ocho tipos parejo (en una corrida
+de 240 s: tormenta 25, remolino 22, ola 16, pedrisco 14, ráfaga 13,
+granizo 13, centella 13, rayo 10).
+
+**Ojo con esto:** el juego ahora tiene obstáculos de piso que hay que
+saltar, y nunca los tuvo. Es más difícil que antes. `npm run balance` da
+los mismos números, pero el simulador no modela tipos ni anclajes, así
+que esa igualdad no dice nada sobre este cambio — hay que probarlo a
+mano.
+
+### Cuatro dibujos que hubo que rehacer
+
+Quedan anotados porque el diseñador se va a topar con lo mismo:
+
+- el **remolino** empezó como elipses apiladas (una pila de platos) y
+  después como un embudo beige con galones cruzados, que se leía como
+  **un cucurucho dado vuelta** — justo lo que el jugador junta. Va en
+  gris tierra;
+- la **ola** pasó por dispenser de jabón y por canilla antes de
+  funcionar. Lo que la hace ola es la asimetría, no la espuma;
+- la **ráfaga** eran tres rayas rectas que parecían un logo. El gancho
+  al final de cada trazo es lo que la vuelve viento;
+- la **centella** era una bola dorada con rayos parejos, o sea **el
+  sol**, que además está dibujado en el fondo de todas las partidas.
+  Ahora el núcleo es oscuro y lo dorado son sólo los zigzags.
+
+---
+
 ## Sólo el clima choca (30/12/2026)
 
 Segunda pasada sobre lo mismo: Grido pidió que **todo lo que mata sea

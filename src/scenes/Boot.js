@@ -37,12 +37,14 @@ export default class Boot extends Phaser.Scene {
     this.texAmbientes();
     this.texHitos();
     this.texEstrella();
-    this.texAntena();
-    this.texChimenea();
-    this.texGaviota();
     this.texTormenta();
     this.texRayo();
     this.texGranizo();
+    this.texRemolino();
+    this.texOla();
+    this.texRafaga();
+    this.texCentella();
+    this.texPedrisco();
     this.texConitoDorado();
     this.texCajaConos();
     this.texColeccionables();
@@ -144,89 +146,6 @@ export default class Boot extends Phaser.Scene {
   // ------------------------------------------------------------------
   // Obstáculos
   // ------------------------------------------------------------------
-
-  /** Antena de comunicaciones. Se apoya en el suelo. */
-  texAntena() {
-    const W = 78;
-    const H = 330;
-    const g = this.g();
-
-    g.lineStyle(7, 0x55607a, 1);
-    g.beginPath();
-    g.moveTo(8, H);
-    g.lineTo(W / 2 - 5, 16);
-    g.moveTo(W - 8, H);
-    g.lineTo(W / 2 + 5, 16);
-    g.strokePath();
-
-    // Travesaños
-    g.lineStyle(4, 0x6d7892, 1);
-    for (let i = 0; i < 9; i++) {
-      const t = i / 9;
-      const y = 24 + t * (H - 34);
-      const ancho = 10 + t * (W - 26);
-      g.beginPath();
-      g.moveTo(W / 2 - ancho / 2, y);
-      g.lineTo(W / 2 + ancho / 2, y);
-      g.strokePath();
-    }
-
-    // Baliza roja
-    g.fillStyle(HEX.rojo, 1);
-    g.fillCircle(W / 2, 12, 9);
-    g.fillStyle(0xff8a88, 0.5);
-    g.fillCircle(W / 2, 12, 15);
-
-    g.generateTexture('tex-antena', W, H);
-    g.destroy();
-  }
-
-  /** Chimenea de ladrillo. Se apoya en el suelo. */
-  texChimenea() {
-    const W = 96;
-    const H = 240;
-    const g = this.g();
-
-    g.fillStyle(0x8c4a35, 1);
-    g.fillRect(10, 22, W - 20, H - 22);
-    g.fillStyle(0xa85c43, 1);
-    g.fillRoundedRect(0, 0, W, 26, 5);
-
-    // Ladrillos
-    g.fillStyle(0x7a3e2c, 1);
-    for (let y = 36, fila = 0; y < H; y += 20, fila++) {
-      for (let x = 10 + (fila % 2 ? 0 : 16); x < W - 20; x += 32) {
-        g.fillRect(x, y, 28, 14);
-      }
-    }
-
-    g.generateTexture('tex-chimenea', W, H);
-    g.destroy();
-  }
-
-  /** Gaviota. Viene de frente, así que se lee como una "M". */
-  texGaviota() {
-    const W = 96;
-    const H = 52;
-    const g = this.g();
-
-    g.lineStyle(9, 0xf2f5ff, 1);
-    g.beginPath();
-    g.moveTo(4, 34);
-    g.lineTo(26, 12);
-    g.lineTo(48, 32);
-    g.lineTo(70, 12);
-    g.lineTo(92, 34);
-    g.strokePath();
-
-    g.fillStyle(0xf2f5ff, 1);
-    g.fillEllipse(48, 34, 26, 15);
-    g.fillStyle(HEX.dorado, 1);
-    g.fillTriangle(58, 32, 70, 35, 58, 38);
-
-    g.generateTexture('tex-gaviota', W, H);
-    g.destroy();
-  }
 
   /**
    * Nube de tormenta, con la lluvia colgando.
@@ -355,6 +274,275 @@ export default class Boot extends Phaser.Scene {
     g.destroy();
   }
 
+  /**
+   * Remolino de polvo, el que sube del piso.
+   *
+   * Ocupa el lugar que tenia la antena de techo: alto, angosto y
+   * anclado al suelo, asi que se salta igual.
+   *
+   * Dos cosas que costaron y conviene no volver a hacer: con elipses
+   * apiladas se leia como una pila de platos, y en arena clara con
+   * galones cruzados se leia como **un cucurucho dado vuelta**, que es
+   * justo lo que el jugador junta. Por eso va en gris polvo y los
+   * remolinos de adentro son arcos y no galones.
+   */
+  texRemolino() {
+    const W = 112;
+    const H = 300;
+    const g = this.g();
+
+    const OSCURO = 0x4a4036;
+    const CUERPO = 0xa89883;
+    const VUELTA = 0x7f705d;
+
+    const pasos = 26;
+    const eje = (t) => W / 2 + Math.sin(t * 5.6) * 12;
+    const radio = (t) => 8 + t * t * 40 + t * 6;
+    const yDe = (t) => H - 8 - t * (H - 60);
+
+    const silueta = (extra) => {
+      const izq = [];
+      const der = [];
+      for (let i = 0; i <= pasos; i++) {
+        const t = i / pasos;
+        const y = yDe(t);
+        const r = radio(t) + extra;
+        izq.push({ x: eje(t) - r, y });
+        der.push({ x: eje(t) + r, y });
+      }
+      return izq.concat(der.reverse());
+    };
+
+    // Cabeza de polvo arriba: un remolino no termina en punta, se
+    // deshace. Va primero para que el embudo le tape la union.
+    const puf = [[28, 42, 23], [60, 26, 27], [90, 44, 20]];
+    g.fillStyle(OSCURO, 1);
+    for (const [x, y, r] of puf) g.fillCircle(x, y, r + 5);
+    g.fillStyle(CUERPO, 1);
+    for (const [x, y, r] of puf) g.fillCircle(x, y, r);
+
+    g.fillStyle(OSCURO, 1);
+    g.fillPoints(silueta(5), true);
+    g.fillStyle(CUERPO, 1);
+    g.fillPoints(silueta(0), true);
+
+    // Las vueltas: arcos que cruzan el embudo de lado a lado. Son lo que
+    // lo hace girar en vez de ser un cono liso.
+    for (let i = 1; i < 8; i++) {
+      const t = i / 8;
+      const y = yDe(t);
+      const r = radio(t) * 0.95;
+      const cx = eje(t);
+      g.lineStyle(7, VUELTA, 0.95);
+      g.beginPath();
+      g.arc(cx, y - 7, r, Math.PI * 0.08, Math.PI * 0.92, false);
+      g.strokePath();
+    }
+
+    // Polvo que se escapa.
+    g.fillStyle(VUELTA, 1);
+    for (const [x, y, r] of [[8, 110, 6], [104, 150, 5], [14, 222, 5], [102, 84, 5]]) {
+      g.fillCircle(x, y, r);
+    }
+
+    g.generateTexture('tex-remolino', W, H);
+    g.destroy();
+  }
+
+  /**
+   * Ola rompiendo, la que ocupa el lugar de la chimenea.
+   *
+   * Es el obstaculo de suelo ancho: no se esquiva de costado, se salta.
+   *
+   * Tres intentos: una columna azul con bochas arriba se leia como un
+   * dispenser de jabon; un rulo hecho con un arco grueso, como una
+   * canilla; y una torre pareja con la espuma centrada, como un vaso de
+   * agua. Lo que la nombra es la **asimetria**: alta y con la cresta
+   * volcada del lado izquierdo —de donde viene el jugador— y una
+   * espalda larga que baja hasta el piso del otro lado.
+   */
+  texOla() {
+    const W = 152;
+    const H = 240;
+    const g = this.g();
+
+    const OSCURO = 0x0d355c;
+
+    const cuerpo = [
+      { x: 10, y: H }, { x: 8, y: 150 }, { x: 20, y: 104 },
+      { x: 44, y: 72 }, { x: 74, y: 66 }, { x: 100, y: 88 },
+      { x: 122, y: 136 }, { x: 140, y: 192 }, { x: 150, y: H },
+    ];
+    // La cresta vuelca hacia la izquierda y sobresale del cuerpo.
+    const espuma = [[14, 72, 24], [44, 50, 28], [78, 50, 24], [104, 70, 17]];
+
+    g.fillStyle(OSCURO, 1);
+    g.fillPoints(cuerpo.map((p) => ({ x: p.x, y: p.y - 5 })), true);
+    for (const [x, y, r] of espuma) g.fillCircle(x, y, r + 5);
+
+    g.fillStyle(0x2a7fc4, 1);
+    g.fillPoints(cuerpo, true);
+    // Espalda mas clara: separa la pared de la ola de su caida.
+    g.fillStyle(0x4fa8e0, 1);
+    g.fillPoints([
+      { x: 86, y: 96 }, { x: 110, y: 126 }, { x: 132, y: 184 },
+      { x: 144, y: H }, { x: 78, y: H },
+    ], true);
+
+    g.fillStyle(0xf4fbff, 1);
+    for (const [x, y, r] of espuma) g.fillCircle(x, y, r);
+
+    // Agua cayendo por la cara de adelante.
+    g.lineStyle(8, 0x7cc6ef, 0.9);
+    for (const [x0, x1] of [[34, 26], [62, 54]]) {
+      g.beginPath();
+      g.moveTo(x0, 104);
+      g.lineTo(x1, 182);
+      g.strokePath();
+    }
+
+    g.generateTexture('tex-ola', W, H);
+    g.destroy();
+  }
+
+  /**
+   * Rafaga de viento, rapida y a poca altura.
+   *
+   * Hereda el lugar de la gaviota: viene de frente y mas rapido que el
+   * mundo.
+   *
+   * Tres trazos rectos se leian como rayas de un logo. Lo que los
+   * convierte en viento es el gancho del final: cada trazo se cierra en
+   * una vuelta, que es como se dibuja el viento en todos lados.
+   */
+  texRafaga() {
+    const W = 176;
+    const H = 84;
+    const g = this.g();
+
+    // [x donde arranca, y, largo, radio del gancho]
+    const trazos = [[8, 26, 108, 13], [16, 50, 124, 16], [40, 70, 88, 11]];
+
+    for (const [grosor, color] of [[15, 0x22364f], [8, 0xeaf6ff]]) {
+      g.lineStyle(grosor, color, 1);
+      for (const [x, y, largo, gancho] of trazos) {
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + largo, y);
+        // El gancho: casi una vuelta entera hacia arriba.
+        g.arc(x + largo, y - gancho, gancho, Math.PI / 2, Math.PI * 1.75, false);
+        g.strokePath();
+      }
+    }
+
+    // Dos hojas arrastradas, con nervadura para que no sean manchas.
+    for (const [x, y, r, giro] of [[150, 14, 12, -0.5], [130, 76, 9, 0.4]]) {
+      g.fillStyle(0x12431c, 1);
+      g.fillEllipse(x, y, r * 2 + 6, r + 7);
+      g.fillStyle(0x3fa84f, 1);
+      g.fillEllipse(x, y, r * 2, r);
+      g.lineStyle(3, 0x12431c, 1);
+      g.beginPath();
+      g.moveTo(x - r, y - giro * 4);
+      g.lineTo(x + r, y + giro * 4);
+      g.strokePath();
+    }
+
+    g.generateTexture('tex-rafaga', W, H);
+    g.destroy();
+  }
+
+  /**
+   * Centella: una bola de rayo que salta de altura en altura.
+   *
+   * Toma la mecanica del dron, que cambiaba de carril a los saltos. Una
+   * bola electrica es lo unico del clima que puede aparecer de golpe en
+   * otro lado sin que se sienta tramposo.
+   *
+   * La primera version era una bola dorada con rayos parejos alrededor
+   * y era **el sol**, que ademas esta dibujado en el fondo de todas las
+   * partidas. Por eso ahora el nucleo es oscuro, del mismo azul que la
+   * nube de tormenta, y lo dorado son solo los zigzags: se lee como
+   * electricidad y no como un dia lindo.
+   */
+  texCentella() {
+    const S = 128;
+    const c = S / 2;
+    const g = this.g();
+
+    // Chispas: zigzags de largo desparejo, no rayos de sol.
+    g.lineStyle(7, HEX.dorado, 1);
+    const chispas = [0.25, 1.35, 2.3, 3.4, 4.5, 5.5];
+    chispas.forEach((a, i) => {
+      const largo = i % 2 ? 62 : 46;
+      const co = Math.cos(a);
+      const si = Math.sin(a);
+      // Perpendicular, para quebrar el trazo a mitad de camino.
+      const px = -si;
+      const py = co;
+      const q = i % 2 ? 9 : -9;
+      g.beginPath();
+      g.moveTo(c + co * 30, c + si * 30);
+      g.lineTo(c + co * 44 + px * q, c + si * 44 + py * q);
+      g.lineTo(c + co * largo, c + si * largo);
+      g.strokePath();
+    });
+
+    g.fillStyle(0x2b2f4d, 1);
+    g.fillCircle(c, c, 34);
+    g.lineStyle(5, HEX.dorado, 1);
+    g.strokeCircle(c, c, 34);
+
+    // Zigzag adentro, bien grande: es lo que la nombra.
+    g.lineStyle(9, HEX.dorado, 1);
+    g.beginPath();
+    g.moveTo(c - 11, c - 24);
+    g.lineTo(c + 5, c - 5);
+    g.lineTo(c - 7, c + 3);
+    g.lineTo(c + 11, c + 24);
+    g.strokePath();
+
+    g.generateTexture('tex-centella', S, S);
+    g.destroy();
+  }
+
+  /**
+   * Pedrisco: una piedra de granizo sola, de las que pican contra el
+   * piso.
+   *
+   * Es el lugar que tenia la pelota de playa. Se diferencia del
+   * `granizo` —que es un racimo y cae de arriba— por ser una sola y
+   * mucho mas grande.
+   */
+  texPedrisco() {
+    const S = 124;
+    const c = S / 2;
+    const g = this.g();
+
+    const caras = 7;
+    const punto = (r, i) => {
+      const a = (i * 2 * Math.PI) / caras - Math.PI / 2;
+      return { x: c + Math.cos(a) * r, y: c + Math.sin(a) * r };
+    };
+    const poli = (r) => Array.from({ length: caras }, (_, i) => punto(r, i));
+
+    g.fillStyle(0x16203c, 1);
+    g.fillPoints(poli(58), true);
+    g.fillStyle(0x7cc6ef, 1);
+    g.fillPoints(poli(51), true);
+
+    // Cara clara arriba a la izquierda: volumen sin degrade.
+    g.fillStyle(0xdff3ff, 1);
+    g.fillPoints([punto(51, 4), punto(51, 5), punto(51, 6), { x: c, y: c }], true);
+
+    // Brillo chico, que es lo que lo hace leer como hielo y no piedra.
+    g.fillStyle(0xffffff, 1);
+    g.fillEllipse(c - 16, c - 20, 20, 13);
+
+    g.generateTexture('tex-pedrisco', S, S);
+    g.destroy();
+  }
+
   // ------------------------------------------------------------------
   // Coleccionables
   // ------------------------------------------------------------------
@@ -412,79 +600,9 @@ export default class Boot extends Phaser.Scene {
    * obstáculos se parecen va a esquivar el que no era.
    */
   texObstaculosNuevos() {
-    this.texDron();
-    this.texPelota();
     this.texPalmera();
-    this.texCoco();
   }
 
-
-  /** Dron: cuatro hélices y una luz. Cambia de altura a saltos. */
-  texDron() {
-    const W = 160;
-    const H = 90;
-    const g = this.g();
-
-    // Brazos.
-    g.lineStyle(7, 0x3b4160, 1);
-    g.beginPath();
-    g.moveTo(34, 30); g.lineTo(126, 58);
-    g.moveTo(126, 30); g.lineTo(34, 58);
-    g.strokePath();
-
-    // Hélices: óvalos aplastados, como se ven girando.
-    g.fillStyle(0x9aa3b2, 0.85);
-    for (const [x, y] of [[30, 26], [130, 26], [30, 62], [130, 62]]) {
-      g.fillEllipse(x, y, 52, 12);
-    }
-    g.fillStyle(0x2b2f45, 1);
-    for (const [x, y] of [[30, 26], [130, 26], [30, 62], [130, 62]]) {
-      g.fillCircle(x, y, 7);
-    }
-
-    // Cuerpo.
-    g.fillStyle(HEX.azul, 1);
-    g.fillRoundedRect(54, 28, 52, 32, 10);
-    g.fillStyle(HEX.rojo, 1);
-    g.fillCircle(80, 68, 8);
-    g.fillStyle(HEX.blanco, 0.9);
-    g.fillRect(62, 34, 36, 7);
-
-    g.generateTexture('tex-dron', W, H);
-    g.destroy();
-  }
-
-  /** Pelota de playa: franjas de colores. Rebota contra el piso. */
-  texPelota() {
-    const S = 120;
-    const g = this.g();
-    const r = 56;
-
-    g.fillStyle(HEX.blanco, 1);
-    g.fillCircle(60, 60, r);
-
-    // Gajos. Se dibujan como triángulos desde el centro: a esta escala
-    // se leen igual que los gajos curvos y cuestan la mitad.
-    const colores = [HEX.rojo, HEX.dorado, HEX.celeste, HEX.verde];
-    for (let i = 0; i < 8; i += 2) {
-      g.fillStyle(colores[(i / 2) % colores.length], 1);
-      const a0 = (i * Math.PI) / 4;
-      const a1 = ((i + 1) * Math.PI) / 4;
-      g.fillTriangle(
-        60, 60,
-        60 + Math.cos(a0) * r, 60 + Math.sin(a0) * r,
-        60 + Math.cos(a1) * r, 60 + Math.sin(a1) * r,
-      );
-    }
-
-    g.fillStyle(HEX.blanco, 1);
-    g.fillCircle(60, 60, 13);
-    g.fillStyle(0xffffff, 0.45);
-    g.fillCircle(42, 40, 11);
-
-    g.generateTexture('tex-pelota', S, S);
-    g.destroy();
-  }
 
   /**
    * La palmera del suelo.
@@ -548,45 +666,6 @@ export default class Boot extends Phaser.Scene {
    * girando. La dorada late en el lugar y tiene halo. Si alguna vez se
    * confunden, lo primero que hay que tocar es esto.
    */
-  /**
-   * El coco que cae.
-   *
-   * Reemplaza a la caja de regalo que caía girando. Importa que no se
-   * parezca a la conservadora que da una transformación: aquélla es
-   * blanca y azul con brillo, y ésta marrón y opaca. Si alguna vez se
-   * confunden, hay que separarlos más todavía.
-   */
-  texCoco() {
-    const S = 110;
-    const g = this.g();
-
-    // Cuerpo.
-    g.fillStyle(0x6b4423, 1);
-    g.fillCircle(S / 2, S / 2, 44);
-    g.fillStyle(0x875933, 1);
-    g.fillCircle(S / 2 - 8, S / 2 - 10, 34);
-
-    // Fibra: unas pocas rayas, no una textura entera, que a este tamaño
-    // se convierte en ruido.
-    g.lineStyle(3, 0x4e3119, 0.8);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      g.lineBetween(
-        S / 2 + Math.cos(a) * 16, S / 2 + Math.sin(a) * 16,
-        S / 2 + Math.cos(a) * 40, S / 2 + Math.sin(a) * 40,
-      );
-    }
-
-    // Los tres ojos del coco, que es lo que lo hace reconocible.
-    g.fillStyle(0x3a2412, 1);
-    g.fillCircle(S / 2 + 14, S / 2 - 12, 6);
-    g.fillCircle(S / 2 + 22, S / 2 + 2, 6);
-    g.fillCircle(S / 2 + 10, S / 2 + 12, 6);
-
-    g.generateTexture('tex-coco', S, S);
-    g.destroy();
-  }
-
   // ------------------------------------------------------------------
   // Coleccionables
   // ------------------------------------------------------------------

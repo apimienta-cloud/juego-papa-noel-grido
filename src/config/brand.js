@@ -131,12 +131,6 @@ export const IMAGENES = {
   'tex-veh-hielo': 'veh-hielo.webp',
 
   // --- obstáculos ----------------------------------------------------
-  'tex-antena': 'obs-antena.webp',
-  'tex-chimenea': 'obs-chimenea.webp',
-  'tex-dron': 'obs-dron.webp',
-  'tex-gaviota': 'obs-gaviota.webp',
-  'tex-coco': 'obs-coco.webp',
-  'tex-pelota': 'obs-pelota.webp',
 
   // --- coleccionables ------------------------------------------------
   'tex-conito-dorado': 'pick-conito.webp',

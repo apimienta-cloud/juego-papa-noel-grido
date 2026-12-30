@@ -832,8 +832,6 @@ export default class Game extends Phaser.Scene {
     this.sucursales.push(new Branch(this, x, datos));
     this.enviadasDepto += 1;
     this.vivasDepto += 1;
-    // Ventana sin obstáculos de suelo, para que el local sea alcanzable.
-    this.xLibreHasta = x + 230;
     return true;
   }
 
@@ -862,23 +860,48 @@ export default class Game extends Phaser.Scene {
     return base * ESPACIO.respiro;
   }
 
+  /**
+   * ¿Hay una sucursal lo bastante cerca de `x` como para que taparla con
+   * un obstáculo de suelo sea injusto?
+   *
+   * 230 px a cada lado: es lo que ocupa el local más el aire que hace
+   * falta para apuntar el helado antes de pasarlo.
+   *
+   * @param {number} x
+   */
+  sucursalCerca(x) {
+    return this.sucursales.some((s) => Math.abs(s.x - x) < 230);
+  }
+
   spawnObstaculo() {
     let candidatos = tiposDisponibles(this.tiempo);
 
     // Con un vehículo que corre por el piso (patineta, carrito, pelota)
-    // una antena de 330 px es inesquivable: ni el salto más alto la pasa.
-    // Mientras dura la transformación salen los demás, que sí se saltan.
+    // un remolino de 300 px es inesquivable: ni el salto más alto lo
+    // pasa. Mientras dura la transformación salen los demás, que sí se
+    // saltan. La ola queda: con 240 px de alto todavía entra.
     if (this.vehiculo?.def.suelo) {
-      const sinAntena = candidatos.filter((t) => t !== 'antena');
-      if (sinAntena.length) candidatos = sinAntena;
+      const sinRemolino = candidatos.filter((t) => t !== 'remolino');
+      if (sinRemolino.length) candidatos = sinRemolino;
     }
 
     let tipo = elegirTipo(candidatos);
 
-    // Si justo hay una sucursal llegando, no ponemos una antena encima:
-    // tapar el objetivo con algo que te mata no es dificultad, es bronca.
+    // Si justo hay una sucursal al lado, no ponemos un obstáculo de
+    // suelo encima: tapar el objetivo con algo que te mata no es
+    // dificultad, es bronca.
+    //
+    // Esto antes comparaba contra `this.xLibreHasta`, una x de pantalla
+    // que se guardaba al soltar la sucursal y no se tocaba nunca más.
+    // Como la sucursal sale en 890 y el obstáculo en 840, la condición
+    // `840 < 1120` daba verdadera desde la primera sucursal de la
+    // partida y para siempre: **no salía un solo obstáculo de suelo en
+    // toda la partida**. Se medía una distancia entre una cosa que se
+    // mueve y un número que no.
+    //
+    // Ahora se miran las sucursales vivas, que tienen su x al día.
     const x = this.ancho + 120;
-    if (TIPOS[tipo].anclaje === 'suelo' && x < (this.xLibreHasta ?? -1)) {
+    if (TIPOS[tipo].anclaje === 'suelo' && this.sucursalCerca(x)) {
       const aereos = candidatos.filter((t) => TIPOS[t].anclaje === 'aire');
       if (aereos.length) tipo = elegirTipo(aereos);
       else return;
@@ -1417,11 +1440,11 @@ export default class Game extends Phaser.Scene {
 
     this.limpiarCerca(RADIO_LIMPIEZA);
 
-    // Los vehículos de piso no pasan una antena de 330 px ni con el
-    // salto más alto. `spawnObstaculo` deja de sacarlas mientras dura la
-    // transformación, pero las que ya venían en camino hay que sacarlas
-    // acá: si no, el jugador se come una que no podía esquivar.
-    if (def.suelo) this.limpiarTipo('antena');
+    // Los vehículos de piso no pasan un remolino de 300 px ni con el
+    // salto más alto. `spawnObstaculo` deja de sacarlos mientras dura la
+    // transformación, pero los que ya venían en camino hay que sacarlos
+    // acá: si no, el jugador se come uno que no podía esquivar.
+    if (def.suelo) this.limpiarTipo('remolino');
 
     // Si ya había uno puesto se cambia directo, sin pasar por el estado
     // normal: `setVehiculo` deja al jugador consistente igual.
