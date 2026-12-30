@@ -106,7 +106,7 @@ export default class Hud {
     ]);
 
     this.crearBotonPausa(w, alPausar);
-    this.crearLetrasGrido();
+    this.crearLetrasGrido(w);
     this.crearPanelDepartamento(w);
     this.crearCartelDepartamento(w, h);
     this.crearIndicadorVehiculo();
@@ -122,9 +122,14 @@ export default class Hud {
    * prende en dorado y pega un salto, que es el único momento en que
    * esta fila pide que la miren.
    */
-  crearLetrasGrido() {
-    const x0 = 26;
+  crearLetrasGrido(w) {
     const paso = 28;
+    // Centradas y no pegadas al borde izquierdo: ahí abajo está la
+    // etiqueta CALOR, y las dos filas se pisaban (la etiqueta ocupa de
+    // 104 a 116 y las letras de 88 a 112). Al medio hay lugar de sobra:
+    // arriba está el combo, que sólo aparece un segundo, y abajo la
+    // barra, que arranca recién en 127.
+    const x0 = w / 2 - (paso * 5) / 2 + 4;
     const y = 100;
 
     this.letras = ['G', 'R', 'I', 'D', 'O'].map((letra, i) =>

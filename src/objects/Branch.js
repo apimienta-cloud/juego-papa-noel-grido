@@ -38,13 +38,14 @@ export default class Branch extends Phaser.GameObjects.Container {
     /** @type {'pendiente'|'perfecta'|'buena'|'errada'} */
     this.estado = 'pendiente';
 
-    // El buzón Grido, que es material de marca. La ranura está centrada en
-    // X y ahí es donde cae la zona de entrega perfecta: el jugador apunta
-    // exactamente a lo que ve.
+    // La heladería Grido. La puerta está centrada en X y ahí es donde cae
+    // la zona de entrega perfecta: el jugador apunta exactamente a lo que
+    // ve. El 380/465 es la proporción del dibujo: si llega uno nuevo con
+    // otra forma, es el único número que hay que mover.
     const local = scene.add
       .image(0, 0, 'sucursal')
       .setOrigin(0.5, 1)
-      .setDisplaySize(ALTO_LOCAL * (380 / 492), ALTO_LOCAL);
+      .setDisplaySize(ALTO_LOCAL * (380 / 465), ALTO_LOCAL);
     this.local = local;
 
     // Cartel con el nombre del barrio, arriba del buzón.

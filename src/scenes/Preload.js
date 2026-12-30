@@ -21,6 +21,22 @@ export default class Preload extends Phaser.Scene {
 
     this.load.setPath(`${BASE}assets/`);
     for (const [clave, archivo] of Object.entries(IMAGENES)) {
+      // Boot ya dibujó por código casi todo lo que el diseñador después
+      // entregó dibujado de verdad, y Phaser no deja pisar una textura
+      // que ya existe: `addImage` avisa por consola y no hace nada. Así
+      // que el dibujo se borra acá, antes de que exista un solo objeto
+      // que lo use, y la imagen entra en su lugar con la clave de
+      // siempre. Ninguna escena se entera de nada.
+      //
+      // Hubo una versión que bajaba la imagen con un nombre temporal y
+      // recién al final cambiaba una por otra, para dejar el dibujo de
+      // Boot como respaldo si la imagen no bajaba. Se fue porque dejaba
+      // dos texturas apuntando a la misma imagen y, al borrar la
+      // temporal, Phaser se llevaba puesta la textura de GPU de la otra:
+      // el juego arrancaba a veces con los dibujos viejos y a veces con
+      // cuadrados verdes. El respaldo no valía ese precio, y además
+      // ninguna otra imagen del juego lo tenía.
+      if (this.textures.exists(clave)) this.textures.remove(clave);
       this.load.image(clave, archivo);
     }
 

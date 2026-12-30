@@ -27,7 +27,12 @@ export const TIPOS = {
     textura: 'tex-antena',
     anclaje: 'suelo',
     vel: 1,
-    alto: 330,
+    // 295 y no 330: el dibujo que entregó el diseñador es algo más ancho
+    // que el que había, y se bajó el alto para que la silueta ocupara lo
+    // mismo que antes. Los de anclaje 'suelo' se dibujan al tamaño de la
+    // textura, así que este número es documentación: el que manda es el
+    // de la caja en scripts/build_assets.py.
+    alto: 295,
   },
   chimenea: {
     textura: 'tex-chimenea',

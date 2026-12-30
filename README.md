@@ -8,6 +8,63 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 
 ---
 
+## Arte del diseñador (30/12/2026)
+
+Entraron **32 piezas dibujadas** que hasta ahora se generaban por código
+en `Boot.js`: el repartidor en sus cuatro poses, la heladería, las ocho
+transformaciones, los diez obstáculos, los diez coleccionables y tres de
+las diez capas de fondo. Lo que todavía no llegó —las tres costas, los
+tres suelos y los 19 hitos departamentales— lo sigue dibujando Boot, y
+las dos cosas conviven sin problema porque cada pieza es su propia
+textura.
+
+Cómo entran, para la próxima tanda:
+
+1. Los PNG crudos van a `materiales/verano/` (esa carpeta no se commitea:
+   son 29 MB).
+2. Se agrega la fila a `PIEZAS` en `scripts/build_assets.py` — archivo de
+   origen, nombre del WebP y la caja en píxeles— y se corre
+   `npm run assets`. Salen 615 KB de WebP para las 32 piezas; el total de
+   `public/assets/` quedó en 924 KB, dentro del presupuesto de 3 MB.
+3. Se agrega la clave a `IMAGENES` en `src/config/brand.js`. Preload borra
+   el dibujo de Boot que tuviera esa clave y carga la imagen en su lugar,
+   antes de que exista un solo objeto que la use. Ninguna escena se
+   entera.
+
+La caja de cada pieza es el tamaño con el que Boot la dibujaba, así que
+reemplazarla no mueve nada. Donde el dibujo nuevo tenía otra proporción
+—la patineta y el cohete son apaisados, el personaje volando es más ancho
+que alto, la pose de choque es horizontal porque se está cayendo— se movió
+la caja a la proporción del dibujo y se ajustó el tamaño en pantalla, que
+es un número en `vehiculos.js` o en `Player.js`. El personaje pasó de
+83×120 a 97×103: misma superficie, hitbox de 60×64 en vez de 51×74.
+
+Tres cosas cambiaron de verdad, no sólo de dibujo:
+
+- **La bolsa mágica** pasó de `modo: 'mochila'` a `modo: 'sprite'`. El
+  dibujo es el repartidor metido adentro de la bolsa, no una bolsa suelta.
+- **Las skins** pasaron de ser cinco mochilas a ser cinco personajes,
+  porque el repartidor dibujado ya trae la mochila puesta y una segunda
+  mochila encima no se leía. Hoy existe sólo el de la clásica: las otras
+  cuatro caen en `pnVuelo` y se ven iguales hasta que lleguen los
+  recoloreos (ver `DISEÑO.md`). La mochila suelta sigue en el código,
+  escondida, porque de su posición cuelga el chorro de bochas.
+- **El tinte de calor** ahora se aplica al personaje entero en vez de a la
+  mochila, que era la única pieza propia que había.
+
+La imagen de preview del link (`og.jpg`, lo que se ve al pegar el link en
+WhatsApp o Instagram) tambien se rehizo: era Papa Noel con una guirnalda de
+Navidad. Ahora se arma con las piezas ya procesadas de `public/assets/`, no
+con los materiales crudos, asi que es exactamente el dibujo que el jugador
+ve al entrar.
+
+### Lo que no hay que volver a probar a mano
+
+El sondeo táctil de `QA.md` dio limpio en las diez pantallas a 1150, 1559
+y 1700. De paso apareció una superposición vieja que el sondeo no ve
+porque es sólo visual: las letras G-R-I-D-O del HUD pisaban la etiqueta
+CALOR. Las letras se fueron al centro.
+
 ## Partida de cuatro minutos (10/12/2026)
 
 Grido pidió partidas de **cuatro minutos que terminen llegando a un

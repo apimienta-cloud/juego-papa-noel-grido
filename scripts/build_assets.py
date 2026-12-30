@@ -382,56 +382,83 @@ def og() -> None:
     Twitter la recortan distinto, asi que todo lo importante vive dentro
     del 80% central.
 
+    Se arma con las piezas ya procesadas de public/assets/ y no con los
+    materiales crudos: asi es exactamente el mismo dibujo que el jugador
+    va a ver cuando entre. Era una noche de Navidad con Papa Noel y una
+    guirnalda; ahora es la playa de la partida.
+
     Sale en JPG: los recortadores de las redes reconvierten igual, y un
     PNG de 1200x630 con degrade pesa cuatro veces mas sin verse mejor.
     """
     print("\nOpen Graph")
 
     ANCHO, ALTO = 1200, 630
-    im = Image.new("RGB", (ANCHO, ALTO), (6, 2, 42))
+    im = Image.new("RGB", (ANCHO, ALTO), (47, 138, 212))
 
-    # Degrade vertical, de noche profunda a azul de marca.
-    arriba = (6, 2, 42)
-    abajo = AZUL
+    # Cielo: el mismo degrade celeste que el juego.
+    arriba, abajo = (47, 138, 212), (190, 224, 242)
     d = ImageDraw.Draw(im)
     for y in range(ALTO):
         t = y / (ALTO - 1)
-        d.line(
-            [(0, y), (ANCHO, y)],
-            fill=tuple(round(arriba[i] + (abajo[i] - arriba[i]) * t) for i in range(3)),
-        )
+        d.line([(0, y), (ANCHO, y)],
+               fill=tuple(round(arriba[i] + (abajo[i] - arriba[i]) * t) for i in range(3)))
 
-    # Guirnalda cruzando arriba, dos veces para cubrir el ancho.
-    guirnalda = recortar_alpha(abrir(SRC / "Guirnalda de luces navideñas coloridas.png"))
-    g = ancho_a(guirnalda, 700)
-    im.paste(g, (-60, -20), g)
-    im.paste(g, (560, -20), g)
+    def pieza(nombre: str) -> Image.Image | None:
+        ruta = OUT / nombre
+        return abrir(ruta) if ruta.exists() else None
 
-    # Papa Noel a la derecha, apoyado contra el borde inferior.
-    pn = alto_a(recortar_alpha(abrir(DRIVE / "PN - CELEBRANDO.png")), 500)
-    im.paste(pn, (ANCHO - pn.width - 70, ALTO - pn.height - 10), pn)
+    # Nubes arriba, repetidas para cubrir el ancho.
+    nubes = pieza("fondo-nubes.webp")
+    if nubes:
+        n = ancho_a(nubes, 760)
+        for x in (-40, 520):
+            im.paste(n, (x, 30), n)
 
-    # Titulo de campana a la izquierda.
-    titulo = ancho_a(recortar_alpha(abrir(SRC / "Estas Fiestas Brillantes.png")), 520)
-    im.paste(titulo, (70, 130), titulo)
+    # La costa de playa abajo, como linea de horizonte.
+    playa = pieza("fondo-lejania-playa.webp")
+    if playa:
+        pl = ancho_a(playa, ANCHO)
+        im.paste(pl, (0, ALTO - pl.height), pl)
 
-    bajada = SRC / "Gotham Rounded" / "GothamRnd-Bold.otf"
-    libro = SRC / "Gotham Rounded" / "GothamRnd-Book.otf"
+    # El repartidor festejando, a la derecha y apoyado contra el borde.
+    festejo = pieza("pn-festejo.webp")
+    if festejo:
+        pn = alto_a(recortar_alpha(festejo), 470)
+        im.paste(pn, (ANCHO - pn.width - 90, ALTO - pn.height - 30), pn)
+
+    # Una palmera al borde izquierdo, para que la franja de abajo no quede
+    # vacia debajo del texto.
+    palmera = pieza("pick-palmera.webp")
+    if palmera:
+        pa = alto_a(recortar_alpha(palmera), 210)
+        im.paste(pa, (-20, ALTO - pa.height - 10), pa)
+
+    bold = SRC / "Gotham Rounded" / "GothamRnd-Bold.otf"
+    book = SRC / "Gotham Rounded" / "GothamRnd-Book.otf"
     try:
-        f_grande = ImageFont.truetype(str(bajada), 40)
-        f_chica = ImageFont.truetype(str(libro), 28)
+        f_titulo = ImageFont.truetype(str(bold), 86)
+        f_grande = ImageFont.truetype(str(bold), 38)
+        f_chica = ImageFont.truetype(str(book), 27)
     except OSError:
-        f_grande = f_chica = ImageFont.load_default()
+        f_titulo = f_grande = f_chica = ImageFont.load_default()
         print("  (sin Gotham: uso la tipografia por defecto)")
 
     d = ImageDraw.Draw(im)
-    d.text((70, 330), "Repartí conitos Grido", font=f_grande, fill=BLANCO)
-    d.text((70, 382), "en los 19 departamentos", font=f_grande, fill=BLANCO)
-    d.text((70, 448), "Antes de que se derrita todo. ¿Me ganás?", font=f_chica, fill=(210, 205, 255))
+    # El titulo con contorno azul, igual que en el menu: sobre celeste
+    # claro el blanco solo se pierde.
+    d.text((70, 96), "Verano Grido", font=f_titulo, fill=BLANCO,
+           stroke_width=7, stroke_fill=AZUL)
+    d.text((74, 210), "Abastec\u00e9 las helader\u00edas Grido", font=f_grande, fill=BLANCO,
+           stroke_width=4, stroke_fill=AZUL)
+    d.text((74, 258), "en los 19 departamentos", font=f_grande, fill=BLANCO,
+           stroke_width=4, stroke_fill=AZUL)
+    d.text((74, 322), "Antes de que se derrita todo. \u00bfMe gan\u00e1s?", font=f_chica,
+           fill=BLANCO, stroke_width=3, stroke_fill=AZUL)
 
-    # Logo abajo a la izquierda.
-    logo = abrir(SRC / "Logo_200x200.png").resize((96, 96), Image.LANCZOS)
-    im.paste(logo, (70, 500), logo)
+    logo = pieza("logo-grido.png")
+    if logo:
+        lg = logo.resize((92, 92), Image.LANCZOS)
+        im.paste(lg, (74, 386), lg)
 
     OUT.mkdir(parents=True, exist_ok=True)
     destino = OUT / "og.jpg"
@@ -473,6 +500,133 @@ def fuentes() -> None:
         print(f"  {salida.name:28} {salida.stat().st_size / 1024:6.1f} KB")
 
 
+
+# --------------------------------------------------------------------------
+# 3. Elementos de verano (entrega del disenador, diciembre 2026)
+# --------------------------------------------------------------------------
+
+VERANO = SRC / "verano"
+
+# Cada fila es: archivo de origen, nombre del WebP, caja en px y modo.
+#
+# La caja es el tamano exacto de la textura que el juego espera. No es
+# arbitrario: es el mismo tamano con el que Boot dibuja esa pieza por
+# codigo, asi que al reemplazarla nada cambia de lugar ni de escala.
+# Donde el dibujo entregado tiene otra proporcion que el dibujo viejo
+# (la patineta, el cohete, el personaje volando, la antena) la caja se
+# movio a la proporcion del dibujo nuevo y el tamano en pantalla se
+# ajusto en config: estirar el dibujo para que entrara en la caja vieja
+# habria sido peor que mover dos numeros.
+#
+# Modos:
+#   contener  escala el dibujo hasta que entra en la caja sin deformarlo
+#             y lo centra. Es lo que queremos para todo lo que es un
+#             objeto suelto: nunca deforma.
+#   estirar   lleva el dibujo al tamano exacto de la caja. Solo para los
+#             fondos, que se repiten en horizontal con tileSprite y por
+#             eso necesitan un ancho exacto.
+#
+# El juego carga 1x y no 2x a proposito: el canvas se renderiza a 720 de
+# ancho (Phaser.Scale.FIT) y despues lo estira el navegador, asi que una
+# textura de 2x no se ve mejor y pesa cuatro veces mas.
+PIEZAS = [
+    # --- personaje -------------------------------------------------------
+    ("Personaje/De costado.png", "pn-vuelo.webp", 258, 274, "contener"),
+    ("Personaje/Repartidor Grido en pleno choque.png", "pn-choque.webp", 320, 170, "contener"),
+    ("Personaje/\u00a1Salto triunfal del repartidor Grido!.png", "pn-festejo.webp", 256, 400, "contener"),
+    ("Personaje/Repartidor Grido agotado y acalorado.png", "pn-hot.webp", 256, 400, "contener"),
+
+    # --- la heladeria ----------------------------------------------------
+    ("Local/Kiosco de helados Grido colorido.png", "sucursal.webp", 380, 465, "contener"),
+
+    # --- las ocho transformaciones ---------------------------------------
+    ("Transformacion/Cami\u00f3n Grido.png", "veh-camion.webp", 300, 180, "contener"),
+    ("Transformacion/Surf.png", "veh-tabla.webp", 300, 199, "contener"),
+    ("Transformacion/Patineta.png", "veh-patineta.webp", 300, 200, "contener"),
+    ("Transformacion/Carrito de helados Grido colorido.png", "veh-carrito.webp", 168, 220, "contener"),
+    ("Transformacion/Ni\u00f1o sobre pelota de playa gigante.png", "veh-pelota.webp", 210, 210, "contener"),
+    ("Transformacion/Ni\u00f1o feliz viajando en cohete con helados.png", "veh-cohete.webp", 228, 300, "contener"),
+    ("Transformacion/Ilustraci\u00f3n del ni\u00f1o Grido y bolsa de helado.png", "veh-bolsa.webp", 270, 326, "contener"),
+    ("Transformacion/Ni\u00f1o sonriente sobre cubo de hielo derriti\u00e9ndose (1).png", "veh-hielo.webp", 112, 110, "contener"),
+
+    # --- obstaculos ------------------------------------------------------
+    ("Obstaculos/Antena.png", "obs-antena.webp", 96, 295, "contener"),
+    ("Obstaculos/Avioneta.png", "obs-avioneta.webp", 200, 84, "contener"),
+    ("Obstaculos/Chimenea.png", "obs-chimenea.webp", 98, 240, "contener"),
+    ("Obstaculos/Cometa.png", "obs-cometa.webp", 121, 230, "contener"),
+    ("Obstaculos/Dron.png", "obs-dron.webp", 160, 90, "contener"),
+    ("Obstaculos/Gaviota.png", "obs-gaviota.webp", 96, 52, "contener"),
+    ("Obstaculos/Globo.png", "obs-globo.webp", 97, 132, "contener"),
+    # "Guirnalda" es como el disenador llamo a los banderines de playa.
+    ("Obstaculos/Guirnalda.png", "obs-banderines.webp", 170, 420, "contener"),
+    # "Icono" es el coco. El nombre salio del exportador, no del brief.
+    ("Obstaculos/Icono.png", "obs-coco.webp", 112, 110, "contener"),
+    ("Obstaculos/Pelota.png", "obs-pelota.webp", 113, 120, "contener"),
+
+    # --- coleccionables --------------------------------------------------
+    ("Coleccionables/Helado Dorado.png", "pick-conito.webp", 51, 66, "contener"),
+    ("Coleccionables/Caja de conos de helado.png", "pick-caja.webp", 84, 73, "contener"),
+    ("Coleccionables/Nevera dorada.png", "pick-nevera.webp", 120, 111, "contener"),
+    ("Coleccionables/Palito de helado.png", "pick-palito.webp", 94, 130, "contener"),
+    ("Coleccionables/Helado 1.png", "pick-helado-0.webp", 90, 90, "contener"),
+    ("Coleccionables/Helado 2.png", "pick-helado-1.webp", 90, 90, "contener"),
+    ("Coleccionables/Helado 3.png", "pick-helado-2.webp", 90, 90, "contener"),
+    ("Coleccionables/Helado 4.png", "pick-helado-3.webp", 90, 90, "contener"),
+    ("Coleccionables/Estrella dorada.png", "pick-estrella.webp", 90, 88, "contener"),
+    ("Coleccionables/Palmera.png", "pick-palmera.webp", 171, 260, "contener"),
+
+    # --- fondos ----------------------------------------------------------
+    # Faltan las tres costas y los tres suelos: hasta que lleguen, esas
+    # tres capas las sigue dibujando Boot y conviven sin problema con
+    # estas, porque cada capa es una textura aparte.
+    ("Fondos/Nubes.png", "fondo-nubes.webp", 720, 200, "estirar"),
+    ("Fondos/lejania-ciudad-repetible.png", "fondo-lejania-ciudad.webp", 720, 280, "estirar"),
+    ("Fondos/lejania-campo-repetible.png", "fondo-lejania-campo.webp", 720, 280, "estirar"),
+    ("Fondos/Playa.png", "fondo-lejania-playa.webp", 720, 280, "estirar"),
+]
+
+# Queda sin usar "Caja de conos de helado con estrella.png": es la misma
+# caja con un cucurucho dorado asomando. El juego no distingue una caja
+# llena de una vacia, asi que no hay donde ponerla. Si alguna vez se
+# quiere marcar la caja que trae un dorado, el archivo ya existe.
+
+
+def contener(im: Image.Image, ancho: int, alto: int) -> Image.Image:
+    """Mete el dibujo en una caja exacta sin deformarlo."""
+    copia = im.copy()
+    copia.thumbnail((ancho, alto), Image.LANCZOS)
+    caja = Image.new("RGBA", (ancho, alto), (0, 0, 0, 0))
+    caja.alpha_composite(copia, ((ancho - copia.width) // 2,
+                                 (alto - copia.height) // 2))
+    return caja
+
+
+def verano() -> None:
+    """Las 32 piezas que dibujo el disenador para la version de verano.
+
+    Los originales son PNG de ~1250 px con mucho aire alrededor y pesan
+    29 MB entre todos. Lo que sale de aca son WebP al tamano exacto del
+    juego: unos 400 KB en total, que es lo que permite que el juego
+    entero siga entrando en el presupuesto de 3 MB.
+    """
+    print("\nVerano")
+    if not VERANO.exists():
+        print(f"  (no encuentro {VERANO}, salteo)")
+        return
+
+    total = 0
+    for relativo, salida, ancho, alto, modo in PIEZAS:
+        origen = VERANO / relativo
+        if not origen.exists():
+            print(f"  (falta {relativo}, lo salteo)")
+            continue
+        im = recortar_alpha(abrir(origen))
+        im = (contener(im, ancho, alto) if modo == "contener"
+              else im.resize((ancho, alto), Image.LANCZOS))
+        guardar(im, salida, calidad=90)
+        total += (OUT / salida).stat().st_size
+    print(f"  ---> {len(PIEZAS)} piezas, {total / 1024:.0f} KB")
+
 # --------------------------------------------------------------------------
 
 def main() -> int:
@@ -481,12 +635,26 @@ def main() -> int:
         return 1
 
     OUT.mkdir(parents=True, exist_ok=True)
-    personaje()
+
+    # El personaje, los vehiculos, los obstaculos, los coleccionables, la
+    # heladeria y tres de los fondos son dibujos del disenador y salen de
+    # materiales/verano/. Van primero porque pisan nombres que antes
+    # generabamos nosotros (pn-vuelo, pn-choque, pn-festejo, pn-hot y
+    # sucursal), y lo que tiene que quedar es el dibujo nuevo.
+    verano()
+
+    # Lo que sigue lo seguimos generando nosotros porque no vino dibujado:
+    # la conservadora que se tira a las sucursales, las cinco mochilas de
+    # las skins, los packshots de producto y el logo.
+    #
+    # `personaje()` y `decorados()` ya no se llaman: el primero recortaba
+    # los renders de Papa Noel, y el segundo el arbolito, la guirnalda y
+    # el titulo de las fiestas. Las funciones quedan en el archivo porque
+    # son la unica receta de como se armaron esos WebP, por si hiciera
+    # falta volver atras.
     conservadora()
-    decorados()
     productos()
     mochilas()
-    sucursal()
     og()
     fuentes()
 

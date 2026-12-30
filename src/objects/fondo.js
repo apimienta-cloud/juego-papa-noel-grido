@@ -41,7 +41,13 @@ export function fondoNocturno(scene, op = {}) {
   scene.add.circle(w * 0.84, solY, 52, 0xfff0ad, 1).setDepth(1);
 
   // Nubes sueltas, a distintas alturas y tamaños.
-  for (let i = 0; i < 5; i++) {
+  //
+  // Menos y más tenues en las pantallas que llevan el velo, que son las
+  // que tienen párrafos enteros: el dibujo nuevo de las nubes es mucho
+  // más marcado que el que había y detrás de un texto largo se leía como
+  // ruido. Donde manda la imagen (el menú, que apaga el velo) van todas.
+  const conTexto = op.scrim !== false;
+  for (let i = 0; i < (conTexto ? 3 : 5); i++) {
     scene.add
       .image(
         Phaser.Math.Between(0, w),
@@ -49,7 +55,11 @@ export function fondoNocturno(scene, op = {}) {
         'tex-nubes-dia',
       )
       .setScale(Phaser.Math.FloatBetween(0.55, 0.95))
-      .setAlpha(Phaser.Math.FloatBetween(0.5, 0.85))
+      .setAlpha(
+        conTexto
+          ? Phaser.Math.FloatBetween(0.12, 0.24)
+          : Phaser.Math.FloatBetween(0.5, 0.85),
+      )
       .setDepth(1);
   }
 

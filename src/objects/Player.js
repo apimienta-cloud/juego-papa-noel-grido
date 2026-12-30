@@ -11,11 +11,17 @@ import { getEfectosReducidos } from '../services/storage.js';
  * propósito alta — que cueste frenar es lo que hace que esquivar se
  * sienta un logro.
  *
- * El personaje y la mochila se dibujan los dos por código: las cuatro
- * poses salen de `texRepartidor` en Boot y la mochila es una pieza aparte
- * que va detrás del sprite y lo sigue cada frame. Si algún día llega un
- * render de diseño, entra cambiando esas texturas y la física no se
- * entera: lo único que importa acá es el alto del sprite.
+ * Las cuatro poses son dibujos del diseñador y ya traen la mochila de
+ * cucuruchos puesta, así que la mochila suelta —la pieza aparte que iba
+ * detrás del sprite— quedó escondida en el estado normal. Sigue existiendo
+ * porque es la que lleva el chorro de bochas y el tinte de calor, y
+ * porque alcanza con volver a mostrarla si algún día el personaje llega
+ * sin mochila dibujada.
+ *
+ * Las skins pasaron de ser cinco mochilas a ser cinco personajes: cada
+ * una nombra su pose de vuelo en `skin.personaje`. Mientras el diseñador
+ * no entregue los otros cuatro recoloreos, las cinco caen en `pnVuelo` y
+ * se ven iguales; el día que lleguen, entran solos.
  *
  * Además de volar, sabe **transformarse**: con un vehículo puesto
  * (`setVehiculo`) cambia el dibujo y, lo que importa de verdad, cambia
@@ -33,9 +39,20 @@ import { getEfectosReducidos } from '../services/storage.js';
  */
 const BOCHAS_ESTELA = [0xfff3d6, 0xf79aae, 0xe0a85a, 0xffffff];
 
-/** Tamaño del personaje sin transformar, en píxeles de pantalla. */
-const ANCHO_NORMAL = 83;
-const ALTO_NORMAL = 120;
+/**
+ * Tamaño del personaje sin transformar, en píxeles de pantalla.
+ *
+ * Era 83x120 cuando el repartidor estaba parado. El dibujo nuevo lo
+ * muestra volando de costado, que es bastante más ancho que alto, así
+ * que estos números son los que dejan la misma superficie de antes:
+ * la hitbox pasó de 51x74 a 60x64 y el juego se siente igual.
+ */
+const ANCHO_NORMAL = 97;
+const ALTO_NORMAL = 103;
+
+/** Tamaño de la pose de choque, que es horizontal: el repartidor cae. */
+const ANCHO_CHOQUE = 150;
+const ALTO_CHOQUE = 80;
 
 /** Tamaño de la mochila sin transformar. */
 const ANCHO_MOCHILA = 34;
@@ -46,27 +63,38 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
    * @param {Phaser.Scene} scene
    * @param {number} x
    * @param {number} y
-   * @param {string} [texturaMochila] clave de la skin elegida
+   * @param {import('../services/skins.js').Skin} [skin] la skin elegida
    */
-  constructor(scene, x, y, texturaMochila = 'mochilaClasica') {
+  constructor(scene, x, y, skin) {
     super(scene, x, y, 'pnVuelo');
 
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
+    /**
+     * La pose de vuelo de esta skin, para poder volver a ella al perder
+     * un vehículo. Si el recoloreo todavía no existe cae en `pnVuelo`,
+     * que es el que seguro está.
+     */
+    this.texturaPersonaje =
+      skin?.personaje && scene.textures.exists(skin.personaje)
+        ? skin.personaje
+        : 'pnVuelo';
+    /** La mochila suelta de esta skin. Hoy no se ve; ver el comentario de arriba. */
+    this.texturaMochila = skin?.textura ?? 'mochilaClasica';
+
+    this.setTexture(this.texturaPersonaje);
     this.setOrigin(0.5, 0.5);
     // 30% más chico que la primera versión (era 118x172), a pedido de
     // Grido: deja más aire arriba y abajo y se ve venir más cancha.
     this.setDisplaySize(ANCHO_NORMAL, ALTO_NORMAL);
 
-    /** La skin elegida, para poder volver a ella al perder un vehículo. */
-    this.texturaMochila = texturaMochila;
-
     /** La mochila va detrás del personaje. La textura es la skin elegida. */
     this.mochila = scene.add
-      .image(x, y, texturaMochila)
+      .image(x, y, this.texturaMochila)
       .setOrigin(0.5, 0.5)
       .setDisplaySize(ANCHO_MOCHILA, ALTO_MOCHILA)
+      .setVisible(false)
       .setDepth(this.depth - 1);
 
     // Guardamos la escala que deja `setDisplaySize` para poder multiplicarla
@@ -192,6 +220,10 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
       this.setDisplaySize(def.ancho, def.alto);
       this.mochila.setVisible(false);
     } else if (def.modo === 'mochila') {
+      // Hoy no lo usa ningún vehículo (ver `bolsa` en vehiculos.js), pero
+      // el camino queda entero: un vehículo que sólo cambie la mochila
+      // tiene que acordarse de volver a mostrarla.
+      this.mochila.setVisible(true);
       this.mochila.setTexture(def.textura);
       this.mochila.setDisplaySize(def.ancho, def.alto);
       this.escalaMochilaBase = this.mochila.scaleX;
@@ -224,12 +256,17 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
   restaurarAspecto() {
     if (this.vehiculo?.modo === 'aura') this.setEscudo(false);
 
-    this.setTexture('pnVuelo');
+    this.setTexture(this.texturaPersonaje);
     this.setDisplaySize(ANCHO_NORMAL, ALTO_NORMAL);
     this.setAngle(0);
+    this.clearTint();
 
+    // Sigue escondida: el personaje ya trae la mochila dibujada. Se le
+    // deja la textura y el tamaño puestos igual, porque de su posición
+    // cuelga el chorro de bochas y porque un `modo: 'mochila'` futuro
+    // la encontraría lista.
     this.mochila
-      .setVisible(true)
+      .setVisible(false)
       .setTexture(this.texturaMochila)
       .setDisplaySize(ANCHO_MOCHILA, ALTO_MOCHILA);
     this.escalaMochilaBase = this.mochila.scaleX;
@@ -572,12 +609,13 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
    * toque sin que el sprite "salte" cada vez que apretás.
    */
   actualizarEmpuje() {
+    if (!this.mochila.visible) return;
     const objetivo = this.empujando ? 1.06 : 1;
     this.escalaEmpuje = Phaser.Math.Linear(this.escalaEmpuje ?? 1, objetivo, 0.22);
     this.mochila.setScale(this.escalaMochilaBase * this.escalaEmpuje);
   }
 
-  /** Gotas y mochila caliente según la barra de calor. */
+  /** Gotas y personaje caliente según la barra de calor. */
   actualizarCalor() {
     const caliente = this.calor > 0.72;
 
@@ -587,9 +625,22 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
       this.sudor.setPosition(this.x + 10, this.y - 52);
     }
 
-    // La mochila es pieza nuestra, así que esta sí se puede teñir: pasa de
-    // blanca a un rojo apagado a medida que pierde la pelea contra el calor.
+    // El calor se tiñe de blanco a rojo apagado.
     //
+    // Antes se teñía la mochila, que era la única pieza propia; ahora que
+    // la mochila va dibujada dentro del personaje se tiñe el personaje
+    // entero, que además se lee mejor: el repartidor se va poniendo
+    // colorado, que es exactamente lo que le está pasando.
+    //
+    // Con un vehículo que reemplaza al personaje no se tiñe nada: un
+    // camión Grido rojo sería un camión de otra marca.
+    const destino = this.mochila.visible
+      ? this.mochila
+      : this.vehiculo?.modo === 'sprite'
+        ? null
+        : this;
+    if (!destino) return;
+
     // Redondeado a 32 pasos: esto corre a 60 fps y `setTint` marca el
     // sprite como sucio aunque el color haya cambiado en un valor que no
     // se ve. Con 32 pasos la transición sigue siendo pareja a ojo.
@@ -598,7 +649,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     if (paso !== this.pasoTinte) {
       this.pasoTinte = paso;
       const u = paso / 31;
-      this.mochila.setTint(
+      destino.setTint(
         Phaser.Display.Color.GetColor(255, Math.round(255 - 110 * u), Math.round(255 - 130 * u)),
       );
     }
@@ -606,7 +657,10 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
 
   sincronizarMochila() {
     if (this.aura && this.escudado) this.aura.setPosition(this.x, this.y);
-    if (!this.mochila.visible) return;
+
+    // Se la sigue posicionando aunque esté escondida: de acá sale el
+    // chorro de bochas, que es la punta de los cucuruchos dibujados en
+    // la espalda del personaje y cae justo en el mismo lugar.
 
     // La mochila cuelga un poco atrás y abajo del centro del personaje,
     // rotando con él.
@@ -646,7 +700,8 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.vehiculo) this.quitarVehiculo();
 
     this.setTexture('pnChoque');
-    this.setDisplaySize(104, 172);
+    this.setDisplaySize(ANCHO_CHOQUE, ALTO_CHOQUE);
+    this.clearTint();
     const body = /** @type {Phaser.Physics.Arcade.Body} */ (this.body);
     body.setAllowGravity(true);
     body.setAccelerationY(0);

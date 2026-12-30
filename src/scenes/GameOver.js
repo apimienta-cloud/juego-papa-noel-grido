@@ -471,11 +471,20 @@ export default class GameOver extends Phaser.Scene {
    * es un número fijo.
    */
   personaje(w, h, motivo) {
-    const alto = Math.min(200, w * 0.27);
+    const clave = POSES[motivo] ?? 'pnFestejo';
+    // La proporción sale del dibujo y no de un número fijo: las cuatro
+    // poses tienen formas distintas, y la de choque es apaisada porque
+    // el repartidor se está cayendo. Se limitan el alto y el ancho, así
+    // ninguna se sale del borde ni le pasa por encima al mapa.
+    const fuente = this.textures.get(clave).getSourceImage();
+    const escala = Math.min(
+      Math.min(200, w * 0.27) / fuente.height,
+      w * 0.3 / fuente.width,
+    );
     const pn = this.add
-      .image(w * 0.845, h * 0.47, POSES[motivo] ?? 'pnFestejo')
+      .image(w * 0.845, h * 0.47, clave)
       .setOrigin(0.5)
-      .setDisplaySize(alto * 0.63, alto)
+      .setDisplaySize(fuente.width * escala, fuente.height * escala)
       .setDepth(8)
       .setAlpha(0);
 

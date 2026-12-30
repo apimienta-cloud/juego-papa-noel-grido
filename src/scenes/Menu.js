@@ -11,7 +11,6 @@ import {
   getTutorialVisto,
 } from '../services/storage.js';
 import { cuantasCompletas, POR_DIA } from '../services/misiones.js';
-import { getSkinElegida } from '../services/skins.js';
 import { audio } from '../services/audio.js';
 import Boton, { botonTexto } from '../objects/Boton.js';
 import { fondoNocturno } from '../objects/fondo.js';
@@ -45,24 +44,11 @@ export default class Menu extends Phaser.Scene {
       ease: 'Sine.easeInOut',
     });
 
-    // La mochila equipada, flotando al lado. Es la forma más barata de
-    // contar que las mochilas se cambian: se ve la tuya en la portada.
-    const mochila = this.add
-      .image(w / 2 - 112, h * 0.585, getSkinElegida().textura)
-      .setOrigin(0.5)
-      .setDisplaySize(66, 99)
-      .setDepth(4)
-      .setAngle(-8);
-
-    this.tweens.add({
-      targets: mochila,
-      y: mochila.y - 18,
-      angle: 4,
-      duration: 2400,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
+    // Acá flotaba la mochila equipada, al lado del personaje: era la
+    // forma más barata de contar que las mochilas se cambian. Se fue
+    // cuando el repartidor pasó a traer la suya dibujada: una segunda
+    // mochila suelta al lado de la que ya tiene puesta no se leía como
+    // "esto se cambia" sino como un dibujo de más.
 
     // Título de campaña.
     //

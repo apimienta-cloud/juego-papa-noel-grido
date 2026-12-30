@@ -70,8 +70,8 @@ export const VEHICULOS = {
     duracion: 10,
     textura: 'tex-veh-camion',
     color: COLOR.dorado,
-    ancho: 200,
-    alto: 100,
+    ancho: 183,
+    alto: 109,
     atraviesa: true,
     autoEntrega: true,
     velocidad: 1.75,
@@ -87,8 +87,8 @@ export const VEHICULOS = {
     duracion: 13,
     textura: 'tex-veh-tabla',
     color: COLOR.rojo,
-    ancho: 195,
-    alto: 110,
+    ancho: 180,
+    alto: 119,
   },
 
   // No vuela: corre. Cambia el juego de "esquivar en el aire" a
@@ -100,8 +100,8 @@ export const VEHICULOS = {
     duracion: 13,
     textura: 'tex-veh-patineta',
     color: COLOR.verde,
-    ancho: 92,
-    alto: 135,
+    ancho: 136,
+    alto: 91,
     suelo: true,
     saltos: 1,
     salto: 1180,
@@ -116,8 +116,8 @@ export const VEHICULOS = {
     duracion: 12,
     textura: 'tex-veh-carrito',
     color: COLOR.azulClaro,
-    ancho: 100,
-    alto: 138,
+    ancho: 102,
+    alto: 135,
     suelo: true,
     saltos: 0,
     salto: 1150,
@@ -152,22 +152,26 @@ export const VEHICULOS = {
     duracion: 10,
     textura: 'tex-veh-cohete',
     color: COLOR.rojoSonrisa,
-    ancho: 80,
-    alto: 160,
+    ancho: 99,
+    alto: 130,
     velocidad: 1.4,
   },
 
   // El único que no cambia el control: cambia la economía. Imán y
   // entregas al doble.
+  // El dibujo que entregó el diseñador es el repartidor metido adentro
+  // de la bolsa, no una bolsa suelta, así que es `sprite` y no `mochila`:
+  // dibujar un repartidor completo colgando de la espalda de otro
+  // repartidor completo daba exactamente lo que suena.
   bolsa: {
     nombre: 'Bolsa mágica',
     control: 'jetpack',
-    modo: 'mochila',
+    modo: 'sprite',
     duracion: 14,
     textura: 'tex-veh-bolsa',
     color: COLOR.dorado,
-    ancho: 58,
-    alto: 71,
+    ancho: 108,
+    alto: 131,
     iman: true,
     multiplicador: 2,
   },

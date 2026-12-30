@@ -337,7 +337,7 @@ export default class Game extends Phaser.Scene {
   construirMundo() {
     // x = 160 sobre 720 es el 22% del ancho: el personaje va en el primer
     // cuarto de pantalla para que se vea lo que viene con tiempo.
-    this.jugador = new Player(this, 160, this.alto * 0.42, getSkinElegida().textura);
+    this.jugador = new Player(this, 160, this.alto * 0.42, getSkinElegida());
 
     this.conosGrupo = this.physics.add.group({
       classType: Cone,

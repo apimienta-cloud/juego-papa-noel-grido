@@ -11,12 +11,55 @@ mientras lleguen con el nombre y la medida de acá.
 
 ---
 
+## 0. Estado al 30/12/2026
+
+Llegaron y ya están en el juego **32 piezas**: el personaje, la heladería,
+las ocho transformaciones, los diez obstáculos y los diez coleccionables.
+Entraron tal cual, sin retoques de dibujo.
+
+Faltan tres cosas:
+
+| Qué | Cuántas | Dónde está el detalle |
+|---|---|---|
+| Las tres costas y los tres suelos | 6 | [§6](#6-prioridad-5--los-fondos) |
+| Los hitos departamentales | 19 | [§7](#7-prioridad-6--los-19-hitos-departamentales) |
+| Los otros cuatro personajes (skins) | 4 | acá abajo |
+
+### Los cuatro personajes que faltan
+
+Esto es nuevo y salió de integrar lo que ya llegó. El repartidor dibujado
+trae la mochila de cucuruchos **puesta**, y la mochila era justamente lo
+único que cambiaban las cinco skins desbloqueables. Así que la skin dejó
+de ser una mochila y pasó a ser el personaje entero.
+
+Hacen falta **cuatro recoloreos de la pose de vuelo** (la misma de
+`pn-vuelo`, mismo dibujo, mismo tamaño, sólo cambia el color del helado
+de la mochila):
+
+| Archivo | Sabores de los dos cucuruchos |
+|---|---|
+| `pn-vuelo-roja.png` | frutilla y crema |
+| `pn-vuelo-verano.png` | limón y naranja |
+| `pn-vuelo-dorada.png` | dulce de leche |
+| `pn-vuelo-celeste.png` | menta y crema |
+
+Hasta que lleguen, las cinco skins se desbloquean y se eligen igual pero
+se ven todas como la clásica. No rompe nada.
+
+### Un archivo que quedó sin usar
+
+`Caja de conos de helado con estrella.png`. El juego no distingue una caja
+que trae un cucurucho dorado de una que no, así que no hay dónde ponerla.
+Queda guardada por si algún día se quiere marcar la diferencia.
+
+---
+
 ## 1. Cómo entregarlo (esto vale para todo)
 
 | | |
 |---|---|
 | **Formato** | PNG-24 con transparencia (RGBA). Yo los paso a WebP. |
-| **Medida** | **El doble** de la que dice cada tabla. Si dice 220×320, entregar 440×640. |
+| **Medida** | La **proporción** de cada tabla; el tamaño, el doble o más. Si dice 220×320, cualquier cosa de 440×640 para arriba sirve: lo reescalo yo. Lo que importa es que la forma sea la de la tabla, porque de ahí sale el lugar que ocupa en pantalla. |
 | **Fondo** | Transparente. Sin fondo blanco, sin cuadro de color. |
 | **Recorte** | Pegado al contenido, sin margen transparente de más. |
 | **Sombras** | **No hornear sombras ni glow.** El juego las agrega solo; si vienen en el PNG, salen dobles. |

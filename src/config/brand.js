@@ -110,10 +110,59 @@ export function estilo(tamano, color = COLOR.blanco, opciones = {}) {
  * falta tocar ninguna escena.
  */
 export const IMAGENES = {
-  // pnVuelo, pnChoque, pnFestejo y pnHot ya no se bajan: el personaje
-  // dejó de ser Papá Noel y el repartidor se dibuja por código en Boot,
-  // bajo esas mismas claves. Si volvieran a figurar acá, Preload correría
-  // después de Boot y pisaría el dibujo con el render viejo.
+  // --- el repartidor -------------------------------------------------
+  // Las cuatro poses dibujadas por el diseñador. Boot las sigue dibujando
+  // por código bajo estas mismas claves: Preload baja la imagen con un
+  // nombre temporal y recién al final reemplaza el dibujo, así que si una
+  // no baja queda el dibujo de código y el juego sigue andando.
+  pnVuelo: 'pn-vuelo.webp',
+  pnChoque: 'pn-choque.webp',
+  pnFestejo: 'pn-festejo.webp',
+  pnHot: 'pn-hot.webp',
+
+  // --- las ocho transformaciones -------------------------------------
+  'tex-veh-camion': 'veh-camion.webp',
+  'tex-veh-tabla': 'veh-tabla.webp',
+  'tex-veh-patineta': 'veh-patineta.webp',
+  'tex-veh-carrito': 'veh-carrito.webp',
+  'tex-veh-pelota': 'veh-pelota.webp',
+  'tex-veh-cohete': 'veh-cohete.webp',
+  'tex-veh-bolsa': 'veh-bolsa.webp',
+  'tex-veh-hielo': 'veh-hielo.webp',
+
+  // --- obstáculos ----------------------------------------------------
+  'tex-antena': 'obs-antena.webp',
+  'tex-avioneta': 'obs-avioneta.webp',
+  'tex-chimenea': 'obs-chimenea.webp',
+  'tex-cometa': 'obs-cometa.webp',
+  'tex-dron': 'obs-dron.webp',
+  'tex-gaviota': 'obs-gaviota.webp',
+  'tex-globo': 'obs-globo.webp',
+  'tex-banderines': 'obs-banderines.webp',
+  'tex-coco': 'obs-coco.webp',
+  'tex-pelota': 'obs-pelota.webp',
+
+  // --- coleccionables ------------------------------------------------
+  'tex-conito-dorado': 'pick-conito.webp',
+  'tex-caja-conos': 'pick-caja.webp',
+  'tex-regalo': 'pick-nevera.webp',
+  'tex-palito': 'pick-palito.webp',
+  'tex-helado-0': 'pick-helado-0.webp',
+  'tex-helado-1': 'pick-helado-1.webp',
+  'tex-helado-2': 'pick-helado-2.webp',
+  'tex-helado-3': 'pick-helado-3.webp',
+  'tex-estrella-grande': 'pick-estrella.webp',
+  'tex-palmera': 'pick-palmera.webp',
+
+  // --- fondos ---------------------------------------------------------
+  // Faltan las tres costas y los tres suelos. Hasta que lleguen los sigue
+  // dibujando Boot, y conviven sin problema: cada capa es su propia
+  // textura, así que el fondo puede estar medio dibujado y medio no.
+  'tex-nubes-dia': 'fondo-nubes.webp',
+  'tex-lejania-ciudad': 'fondo-lejania-ciudad.webp',
+  'tex-lejania-campo': 'fondo-lejania-campo.webp',
+  'tex-lejania-playa': 'fondo-lejania-playa.webp',
+
   // Una mochila por skin desbloqueable (ver src/services/skins.js).
   mochilaClasica: 'mochila-clasica.webp',
   mochilaRoja: 'mochila-roja.webp',

@@ -91,9 +91,14 @@ export default class Skins extends Phaser.Scene {
         .setStrokeStyle(enUso ? 4 : 2, enUso ? HEX.dorado : HEX.blanco, enUso ? 1 : 0.35)
         .setInteractive({ useHandCursor: true });
 
+      // Se muestra el personaje de la skin si está dibujado, y si no la
+      // mochila suelta. Hoy sólo existe el de la clásica, así que las
+      // otras cuatro siguen mostrando su mochila: es menos mentira que
+      // mostrar cinco veces el mismo repartidor.
+      const hayPersonaje = this.textures.exists(skin.personaje);
       const mochila = this.add
-        .image(cx, cy - 34, skin.textura)
-        .setDisplaySize(80, 120)
+        .image(cx, cy - 34, hayPersonaje ? skin.personaje : skin.textura)
+        .setDisplaySize(hayPersonaje ? 113 : 80, 120)
         .setAlpha(abierta ? 1 : 0.3);
 
       const nombre = this.add
