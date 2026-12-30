@@ -8,6 +8,46 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 
 ---
 
+## Sólo el clima choca (30/12/2026)
+
+Segunda pasada sobre lo mismo: Grido pidió que **todo lo que mata sea
+clima**. Salieron cuatro obstáculos y un sistema entero.
+
+| Qué salió | Era |
+|---|---|
+| `cometa` | Barrilete. Dibujo del diseñador, ahora sin uso. |
+| `globo` | Globo de playa. Había quedado de adorno; se fue también el adorno. |
+| `avioneta` | Avioneta de publicidad, la única con aviso lateral. |
+| `banderines` | Tira de banderines colgando del techo. |
+| `Firework.js` | El fuego artificial: entraba desde la derecha más rápido que el scroll, avisaba con un triángulo y explotaba a media pantalla. Último resto del juego de Navidad. |
+
+Con el fuego artificial se fueron `FUEGOS` en `config.js`, las texturas
+`tex-cohete` y `tex-aviso`, el grupo `this.fuegos` y su overlap, y
+`avisarYSoltar()` con `AVISO_RAPIDO` — nadie más los usaba.
+
+Quedan nueve obstáculos: `tormenta`, `rayo`, `granizo` (clima) más
+`antena`, `chimenea`, `gaviota`, `dron`, `pelota` y `coco`. Los seis
+últimos **no son clima**; están pendientes de decisión.
+
+`npm run balance` no se movió: la cadencia de spawn es la misma, sólo
+cambió el reparto entre tipos.
+
+### Las nubes del menú estaban cortadas
+
+`tex-nubes-dia` no es una nube: es una tira de 720×200, del ancho entero
+de la pantalla, hecha para repetirse de costado. En `fondo.js` se ponía
+como tres a cinco imágenes sueltas en posiciones al azar, y como cada una
+mide lo mismo que la pantalla, la mitad quedaba afuera — de ahí las nubes
+cortadas contra los bordes del menú, Récords, Misiones y el fin de
+partida. La partida nunca tuvo el problema porque ahí ya era un
+`tileSprite`.
+
+Ahora son dos bandas `tileSprite` a distinta altura y escala, con el
+arranque del patrón al azar para que no se repitan iguales entre
+pantallas.
+
+---
+
 ## El clima como obstáculo (30/12/2026)
 
 El globo dejó de chocar. Un globo de playa no amenaza a nadie y lo que

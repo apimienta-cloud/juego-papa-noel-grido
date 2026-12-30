@@ -7,7 +7,6 @@ import {
   DEPARTAMENTO,
   ENTREGA,
   ESPACIO,
-  FUEGOS,
   LANZAMIENTO,
   PARTIDA,
   PUNTOS,
@@ -45,11 +44,9 @@ import Obstacle, {
   TIPOS,
   tiposDisponibles,
   elegirTipo,
-  AVISO_RAPIDO,
 } from '../objects/Obstacle.js';
 import Pickup, { COLECCIONABLES, LETRAS_GRIDO } from '../objects/Pickup.js';
 import Regalo from '../objects/Regalo.js';
-import Firework from '../objects/Firework.js';
 import Hud from '../objects/Hud.js';
 
 /** Interpola linealmente entre dos valores según el avance de la partida. */
@@ -174,11 +171,9 @@ export default class Game extends Phaser.Scene {
     this.tConito = 1.0;
     this.tCaja = 5.0;
     this.tArbol = 0.5;
-    this.tGlobo = 4;
     this.tHito = 1.2;
     this.tLetra = 6.5;
     this.tRegalo = CADA_REGALO.inicial * 0.55; // el primero llega temprano
-    this.tFuego = FUEGOS.desdeSegundo;
 
     // --- recorrido: la vuelta entera al país ---
     //
@@ -364,12 +359,6 @@ export default class Game extends Phaser.Scene {
       runChildUpdate: false,
     });
 
-    this.fuegos = this.physics.add.group({
-      classType: Firework,
-      maxSize: 4,
-      runChildUpdate: false,
-    });
-
     /** @type {Branch[]} */
     this.sucursales = [];
     /** @type {Phaser.GameObjects.Image[]} */
@@ -385,10 +374,6 @@ export default class Game extends Phaser.Scene {
 
     this.physics.add.overlap(this.jugador, this.cajas, (_j, caja) => {
       if (!this.terminada && caja.active) this.agarrarRegalo(caja);
-    });
-
-    this.physics.add.overlap(this.jugador, this.fuegos, (_j, f) => {
-      if (!this.terminada && this.jugador.vivo && f.active) this.chocar();
     });
   }
 
@@ -604,12 +589,6 @@ export default class Game extends Phaser.Scene {
       if (caja.afuera()) caja.guardar();
     }
 
-    for (const f of this.fuegos.getChildren()) {
-      if (!f.active) continue;
-      f.avanzar(dt, v);
-      if (f.afuera()) f.guardar();
-    }
-
     for (let i = this.arboles.length - 1; i >= 0; i--) {
       const a = this.arboles[i];
       a.x -= v * dt;
@@ -667,12 +646,6 @@ export default class Game extends Phaser.Scene {
       this.tArbol = 2.4 + Math.random() * 2.5;
     }
 
-    this.tGlobo -= dt;
-    if (this.tGlobo <= 0) {
-      this.spawnGlobo();
-      this.tGlobo = 7 + Math.random() * 6;
-    }
-
     this.tHito -= dt;
     if (this.tHito <= 0) {
       this.spawnHito();
@@ -691,21 +664,6 @@ export default class Game extends Phaser.Scene {
         tiempo,
         SPAWN.rampaSegundos,
       );
-    }
-
-    // Los fuegos recién aparecen pasado `desdeSegundo`: el primer tramo de
-    // la partida tiene que ser enseñable.
-    if (tiempo >= FUEGOS.desdeSegundo) {
-      this.tFuego -= dt;
-      if (this.tFuego <= 0) {
-        this.spawnFuego();
-        this.tFuego = rampa(
-          FUEGOS.cadaInicial,
-          FUEGOS.cadaFinal,
-          tiempo,
-          SPAWN.rampaSegundos,
-        );
-      }
     }
   }
 
@@ -904,47 +862,6 @@ export default class Game extends Phaser.Scene {
     return base * ESPACIO.respiro;
   }
 
-  /**
-   * Amenaza rápida con aviso lateral, del punto 4.
-   *
-   * La avioneta entra al doble de la velocidad del mundo. Sin el
-   * triángulo parpadeando antes, matar con ella no sería dificultad
-   * sino trampa: el jugador no llega a verla entrar.
-   *
-   * @param {string} tipo
-   */
-  avisarYSoltar(tipo) {
-    const [min, max] = TIPOS[tipo].banda;
-    const y = Phaser.Math.Between(
-      VISTA.techo + this.alto * min * 0.5,
-      this.suelo * max,
-    );
-
-    const aviso = this.add
-      .image(this.ancho - 42, y, 'tex-aviso')
-      .setDisplaySize(58, 54)
-      .setDepth(18);
-
-    this.tweens.add({
-      targets: aviso,
-      alpha: 0.2,
-      duration: 160,
-      yoyo: true,
-      repeat: -1,
-    });
-
-    this.time.delayedCall(AVISO_RAPIDO * 1000, () => {
-      this.tweens.killTweensOf(aviso);
-      aviso.destroy();
-      if (this.terminada) return;
-
-      const x = this.ancho + 140;
-      /** @type {Obstacle | null} */
-      const o = this.obstaculos.get(x, 0);
-      if (o) o.aparecer(tipo, x, y);
-    });
-  }
-
   spawnObstaculo() {
     let candidatos = tiposDisponibles(this.tiempo);
 
@@ -965,12 +882,6 @@ export default class Game extends Phaser.Scene {
       const aereos = candidatos.filter((t) => TIPOS[t].anclaje === 'aire');
       if (aereos.length) tipo = elegirTipo(aereos);
       else return;
-    }
-
-    // Los rápidos no entran de una: primero avisan.
-    if (TIPOS[tipo].aviso) {
-      this.avisarYSoltar(tipo);
-      return;
     }
 
     /** @type {Obstacle | null} */
@@ -1119,12 +1030,6 @@ export default class Game extends Phaser.Scene {
     if (caja) caja.aparecer(x);
   }
 
-  spawnFuego() {
-    /** @type {Firework | null} */
-    const f = this.fuegos.get(this.ancho + 120, 0);
-    if (f) f.aparecer();
-  }
-
   /**
    * Suelta el paisaje del departamento en el que estamos.
    *
@@ -1158,33 +1063,6 @@ export default class Game extends Phaser.Scene {
       .setDepth(7)
       .setScale(Phaser.Math.FloatBetween(0.45, 0.75));
     this.arboles.push(a);
-  }
-
-  /**
-   * Un globo de playa que pasa flotando. No hace nada.
-   *
-   * Era un obstáculo y dejó de serlo: lo que tiene que dar miedo en una
-   * partida de helado es el clima, no un globo. Pero el dibujo está
-   * hecho y un globo cruzando el cielo es verano, así que se quedó de
-   * adorno.
-   *
-   * Va en `this.arboles` porque esa lista es, en los hechos, "lo que se
-   * mueve con el mundo y se destruye al salir": no tiene nada de árbol.
-   * Va a profundidad 6, detrás de los obstáculos (12) y del jugador
-   * (20), para que nadie lo lea como algo que se esquiva.
-   */
-  spawnGlobo() {
-    const g = this.add
-      .image(
-        this.ancho + 70,
-        Phaser.Math.Between(VISTA.techo + 90, this.suelo - 260),
-        'tex-globo',
-      )
-      .setOrigin(0.5)
-      .setDepth(6)
-      .setScale(Phaser.Math.FloatBetween(0.55, 0.9))
-      .setAlpha(0.9);
-    this.arboles.push(g);
   }
 
   // ======================================================================
@@ -1682,15 +1560,6 @@ export default class Game extends Phaser.Scene {
       if (dx * dx + dy * dy > r2) continue;
       this.puf(o.x, o.y);
       o.guardar();
-    }
-
-    for (const f of this.fuegos.getChildren()) {
-      if (!f.active) continue;
-      const dx = f.x - jx;
-      const dy = f.y - jy;
-      if (dx * dx + dy * dy > r2) continue;
-      this.puf(f.x, f.y);
-      f.guardar();
     }
   }
 

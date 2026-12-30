@@ -40,26 +40,32 @@ export function fondoNocturno(scene, op = {}) {
   scene.add.circle(w * 0.84, solY, 92, 0xfff3c4, 0.22).setDepth(1);
   scene.add.circle(w * 0.84, solY, 52, 0xfff0ad, 1).setDepth(1);
 
-  // Nubes sueltas, a distintas alturas y tamaños.
+  // Dos bandas de nubes, a distinta altura.
   //
-  // Menos y más tenues en las pantallas que llevan el velo, que son las
-  // que tienen párrafos enteros: el dibujo nuevo de las nubes es mucho
-  // más marcado que el que había y detrás de un texto largo se leía como
-  // ruido. Donde manda la imagen (el menú, que apaga el velo) van todas.
+  // `tex-nubes-dia` no es una nube: es una tira de nubes de 720x200, del
+  // ancho entero de la pantalla, pensada para repetirse de costado. Acá
+  // se ponía como cinco imágenes sueltas en posiciones al azar, y como
+  // cada una mide lo mismo que la pantalla, la mitad quedaba afuera: las
+  // nubes se veían cortadas contra los bordes. Ahora va como tileSprite,
+  // que es lo mismo que hace la partida.
+  //
+  // La banda de abajo va corrida y más chica para que las dos no se
+  // repitan iguales. Más tenues en las pantallas que llevan el velo, que
+  // son las que tienen párrafos enteros: el dibujo de las nubes es
+  // marcado y detrás de un texto largo se lee como ruido.
   const conTexto = op.scrim !== false;
-  for (let i = 0; i < (conTexto ? 3 : 5); i++) {
+  const bandas = [
+    { y: VISTA.techo - 10, escala: 1, alfa: conTexto ? 0.22 : 0.85 },
+    { y: h * 0.3, escala: 0.7, alfa: conTexto ? 0.13 : 0.5 },
+  ];
+  for (const b of bandas) {
+    const alto = 200 * b.escala;
     scene.add
-      .image(
-        Phaser.Math.Between(0, w),
-        Phaser.Math.Between(60, h * 0.42),
-        'tex-nubes-dia',
-      )
-      .setScale(Phaser.Math.FloatBetween(0.55, 0.95))
-      .setAlpha(
-        conTexto
-          ? Phaser.Math.FloatBetween(0.12, 0.24)
-          : Phaser.Math.FloatBetween(0.5, 0.85),
-      )
+      .tileSprite(0, b.y, w, alto, 'tex-nubes-dia')
+      .setOrigin(0, 0)
+      .setTileScale(b.escala)
+      .setTilePosition(Phaser.Math.Between(0, 720), 0)
+      .setAlpha(b.alfa)
       .setDepth(1);
   }
 

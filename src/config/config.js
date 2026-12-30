@@ -343,26 +343,6 @@ export const HITBOX = {
  * donde se toca el balance de los poderes.
  */
 
-/**
- * Fuegos artificiales.
- *
- * Avisan antes de explotar, como corresponde: si un obstáculo te mata sin
- * que lo pudieras ver venir, el jugador siente que el juego hizo trampa.
- */
-export const FUEGOS = {
-  /** Segundos de aviso antes de que el cohete entre a pantalla. */
-  aviso: 1.3,
-  /** Velocidad del cohete, en px/s, sumada al scroll. */
-  velocidad: 640,
-  /** Radio de la explosión. */
-  radioExplosion: 115,
-  /** Cuánto dura la explosión siendo peligrosa, en segundos. */
-  duracionExplosion: 0.45,
-  /** Desde qué segundo de partida pueden aparecer. */
-  desdeSegundo: 22,
-  cadaInicial: 11,
-  cadaFinal: 6,
-};
 
 /** Cupón de 10%. El código lo genera el backend, nunca el frontend. */
 export const CUPON = {

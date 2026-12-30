@@ -176,23 +176,34 @@ que importa más la silueta que el detalle.
 
 | Nombre | Medida @1x | Qué es |
 |---|---|---|
-| `cometa` | 120×230 | Barrilete con cola. |
 | `dron` | 160×90 | Dron. |
 | `pelota` | 120×120 | Pelota de playa. |
-| `avioneta` | 200×90 | Avioneta de publicidad. |
-| `banderines` | 170×420 | Tira de banderines colgando desde arriba. |
 | `coco` | 110×110 | Coco que cae. |
 | `antena` | 78×330 | Antena de techo. |
 | `chimenea` | 96×240 | Chimenea. |
 | `gaviota` | 96×52 | Gaviota volando. |
 
-**El globo dejó de ser obstáculo.** Un globo de playa no amenaza a nadie,
-y lo que amenaza a una partida de helado es el clima. El dibujo que
-entregaste (`Globo.png`) sigue en el juego: ahora pasa flotando de
-adorno, sin chocar.
+### Cuatro piezas que salieron del juego
 
-En su lugar entraron tres piezas de clima, que **hoy están dibujadas por
-código** y se pueden reemplazar cuando haya tiempo:
+Grido pidió que **lo que choca sea todo clima**. Salieron, y sus dibujos
+quedan guardados sin uso:
+
+| Archivo | Por qué salió |
+|---|---|
+| `Globo.png` | Un globo de playa no amenaza a nadie. |
+| `Cometa.png` | Un barrilete tampoco. |
+| `Avioneta.png` | No es clima. |
+| `Guirnalda.png` (los banderines) | No es clima. |
+
+Con ellos se fue también el **fuego artificial**, que era el único
+obstáculo que entraba desde la derecha más rápido que el mundo y
+explotaba. Era lo último que quedaba del juego de Navidad y nunca tuvo
+dibujo del diseñador: estaba hecho por código.
+
+### Las tres piezas de clima que entraron
+
+Hoy están **dibujadas por código** y se pueden reemplazar cuando haya
+tiempo:
 
 | Nombre | Medida @1x | Qué es |
 |---|---|---|

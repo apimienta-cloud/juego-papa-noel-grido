@@ -6,7 +6,7 @@ import { HITBOX, VISTA } from '../config/config.js';
  *
  * `anclaje` dice de dónde cuelga cada uno:
  *   'suelo' — sale del piso hacia arriba (antena, chimenea);
- *   'techo' — cuelga desde arriba hacia abajo (banderines, rayo);
+ *   'techo' — cuelga desde arriba hacia abajo (el rayo);
  *   'aire'  — aparece a una altura al azar dentro de `banda`;
  *   'alto'  — entra por arriba de la pantalla (el coco y el granizo,
  *             que caen).
@@ -17,11 +17,8 @@ import { HITBOX, VISTA } from '../config/config.js';
  *   'rebota'  pica contra el piso (pelota de playa);
  *   'cae'     cae con gravedad propia (coco).
  *
- * `vel` es un multiplicador sobre la velocidad de scroll: la gaviota y la
- * avioneta vienen de frente y por eso se mueven más rápido que el mundo.
- *
- * `aviso` marca los que entran demasiado rápido como para verlos venir:
- * la escena les pone un triángulo en el borde derecho antes de soltarlos.
+ * `vel` es un multiplicador sobre la velocidad de scroll: la gaviota
+ * viene de frente y por eso se mueve más rápido que el mundo.
  */
 export const TIPOS = {
   antena: {
@@ -50,10 +47,10 @@ export const TIPOS = {
   },
   // --- el clima, que es el enemigo de un helado ---
   //
-  // El globo dejó de ser obstáculo: un globo de playa no amenaza a
-  // nadie, y lo que amenaza a una partida de helado es el tiempo. Ahora
-  // pasa flotando de adorno (`spawnGlobo` en Game.js) y en su lugar
-  // están la tormenta, el rayo y el granizo.
+  // Acá estaban el globo y la cometa, y Grido los sacó: un globo de
+  // playa y un barrilete no amenazan a nadie, y lo que amenaza a una
+  // partida de helado es el tiempo. En su lugar están la tormenta, el
+  // rayo y el granizo.
 
   // La nube de tormenta con el chaparrón colgando. Es la primera que
   // aparece: viene despacio, de frente y bien alta, así que se puede
@@ -66,8 +63,8 @@ export const TIPOS = {
     flota: 18,
   },
 
-  // Cuelga desde el borde de arriba, como los banderines, pero más
-  // angosto y más largo: se esquiva por abajo y rápido.
+  // Cuelga desde el borde de arriba: es el único con anclaje 'techo' y
+  // se esquiva por abajo y rápido.
   rayo: {
     textura: 'tex-rayo',
     anclaje: 'techo',
@@ -90,16 +87,6 @@ export const TIPOS = {
 
   // --- los del punto 4 del documento de Grido ---
 
-  // Oscila mucho y despacio: hay que leerle el ritmo, no la posición.
-  cometa: {
-    textura: 'tex-cometa',
-    anclaje: 'aire',
-    vel: 1,
-    banda: [0.2, 0.7],
-    flota: 120,
-    ritmo: 1.05,
-  },
-
   // Cambia de altura a saltos, así que no alcanza con elegir un carril.
   dron: {
     textura: 'tex-dron',
@@ -119,26 +106,6 @@ export const TIPOS = {
     movimiento: 'rebota',
   },
 
-  // Rápida y de frente. Sin el aviso sería injusta.
-  avioneta: {
-    textura: 'tex-avioneta',
-    anclaje: 'aire',
-    vel: 2,
-    banda: [0.12, 0.55],
-    aviso: true,
-  },
-
-  // Cuelga desde arriba y obliga a bajar, que es lo contrario de lo que
-  // pide todo el resto del juego.
-  banderines: {
-    textura: 'tex-banderines',
-    anclaje: 'techo',
-    vel: 1,
-    ancho: 150,
-    altoMin: 240,
-    altoMax: 420,
-  },
-
   // Cae girando. Es marrón y opaco y no se parece a la conservadora
   // dorada que da una transformación: si alguna vez se confunden, hay
   // que separarlos más todavía.
@@ -151,14 +118,6 @@ export const TIPOS = {
   },
 };
 
-/**
- * Segundos de aviso antes de soltar un obstáculo rápido.
- *
- * Un poco menos que el del fuego artificial (1,3 s), porque la avioneta
- * va en línea recta y a una altura fija: se esquiva con un movimiento,
- * no hay que calcular dónde va a explotar.
- */
-export const AVISO_RAPIDO = 0.9;
 
 /** Gravedad de los que caen o rebotan, en px/s². */
 const GRAVEDAD = 1500;
@@ -169,11 +128,10 @@ const REBOTE = 880;
 /**
  * Cada cuánto sale cada tipo, en peso relativo.
  *
- * Grido pidió bajar globos y gaviotas entre 15% y 20% sin aflojar la
- * dificultad general, así que esos dos van por debajo de 1. La avioneta y
- * el coco van bajos por otro motivo: son los dos más agresivos (uno
- * viene al doble de velocidad, el otro aparece arriba y cae encima), y
- * en cantidad cansan.
+ * Grido pidió bajar las gaviotas entre 15% y 20% sin aflojar la
+ * dificultad general, así que van por debajo de 1. El coco y el granizo
+ * van bajos por otro motivo: aparecen arriba y caen encima, y en
+ * cantidad cansan.
  */
 const PESO = {
   chimenea: 1,
@@ -182,11 +140,8 @@ const PESO = {
   rayo: 0.8,
   granizo: 0.7,
   gaviota: 0.82,
-  cometa: 0.9,
   dron: 0.9,
   pelota: 0.85,
-  banderines: 0.8,
-  avioneta: 0.5,
   coco: 0.6,
 };
 
@@ -219,12 +174,12 @@ export function tiposDisponibles(segundos) {
   if (segundos < 12) return ['chimenea', 'tormenta'];
   if (segundos < 24) return ['chimenea', 'tormenta', 'antena', 'gaviota'];
   if (segundos < 38) {
-    return ['chimenea', 'tormenta', 'antena', 'gaviota', 'granizo', 'cometa', 'pelota'];
+    return ['chimenea', 'tormenta', 'antena', 'gaviota', 'granizo', 'pelota'];
   }
   if (segundos < 55) {
     return [
       'chimenea', 'tormenta', 'antena', 'gaviota', 'granizo',
-      'cometa', 'pelota', 'dron', 'banderines', 'rayo',
+      'pelota', 'dron', 'rayo',
     ];
   }
   return Object.keys(TIPOS);
@@ -260,7 +215,7 @@ export default class Obstacle extends Phaser.Physics.Arcade.Image {
       this.setOrigin(0.5, 1);
       this.y = suelo;
     } else if (def.anclaje === 'techo') {
-      // Largo al azar: unos banderines siempre iguales se esquivan de memoria.
+      // Largo al azar: un rayo siempre igual se esquiva de memoria.
       this.setOrigin(0.5, 0);
       this.setDisplaySize(def.ancho, Phaser.Math.Between(def.altoMin, def.altoMax));
       this.y = VISTA.techo;
@@ -321,8 +276,8 @@ export default class Obstacle extends Phaser.Physics.Arcade.Image {
 
   /**
    * Dron: cada tanto elige una altura nueva dentro de su banda y se va
-   * hacia ahí. Los escalones son lo que lo hace distinto del globo —
-   * un vaivén se anticipa, un escalón hay que verlo.
+   * hacia ahí. Los escalones son lo que lo hace distinto de la
+   * tormenta — un vaivén se anticipa, un escalón hay que verlo.
    */
   moverAEscalones(dt) {
     this.tPaso -= dt;

@@ -132,13 +132,9 @@ export const IMAGENES = {
 
   // --- obstáculos ----------------------------------------------------
   'tex-antena': 'obs-antena.webp',
-  'tex-avioneta': 'obs-avioneta.webp',
   'tex-chimenea': 'obs-chimenea.webp',
-  'tex-cometa': 'obs-cometa.webp',
   'tex-dron': 'obs-dron.webp',
   'tex-gaviota': 'obs-gaviota.webp',
-  'tex-globo': 'obs-globo.webp',
-  'tex-banderines': 'obs-banderines.webp',
   'tex-coco': 'obs-coco.webp',
   'tex-pelota': 'obs-pelota.webp',
 

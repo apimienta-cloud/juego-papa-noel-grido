@@ -48,8 +48,6 @@ export default class Boot extends Phaser.Scene {
     this.texColeccionables();
     this.texObstaculosNuevos();
     this.texVehiculos();
-    this.texAviso();
-    this.texCohete();
     this.texBrillo();
     this.texGota();
     this.texBocha();
@@ -414,58 +412,12 @@ export default class Boot extends Phaser.Scene {
    * obstáculos se parecen va a esquivar el que no era.
    */
   texObstaculosNuevos() {
-    this.texCometa();
     this.texDron();
     this.texPelota();
-    this.texAvioneta();
     this.texPalmera();
-    this.texBanderines();
     this.texCoco();
   }
 
-  /** Cometa: rombo con cola. Oscila mucho, así que se lee por el movimiento. */
-  texCometa() {
-    const W = 120;
-    const H = 230;
-    const g = this.g();
-
-    // Rombo en cuatro cuartos, como las cometas de papel.
-    const cx = 60;
-    const cy = 64;
-    const ax = 44;
-    const ay = 58;
-    g.fillStyle(HEX.rojo, 1);
-    g.fillTriangle(cx, cy - ay, cx - ax, cy, cx, cy);
-    g.fillStyle(HEX.dorado, 1);
-    g.fillTriangle(cx, cy - ay, cx + ax, cy, cx, cy);
-    g.fillStyle(HEX.celeste, 1);
-    g.fillTriangle(cx, cy + ay, cx - ax, cy, cx, cy);
-    g.fillStyle(HEX.blanco, 1);
-    g.fillTriangle(cx, cy + ay, cx + ax, cy, cx, cy);
-
-    // Varillas.
-    g.lineStyle(3, 0x6b4426, 0.9);
-    g.beginPath();
-    g.moveTo(cx, cy - ay); g.lineTo(cx, cy + ay);
-    g.moveTo(cx - ax, cy); g.lineTo(cx + ax, cy);
-    g.strokePath();
-
-    // Cola con moñitos: es lo que la distingue del globo de lejos.
-    g.lineStyle(4, HEX.crema, 0.95);
-    g.beginPath();
-    g.moveTo(cx, cy + ay);
-    for (let i = 1; i <= 7; i++) {
-      g.lineTo(cx + (i % 2 ? 16 : -16), cy + ay + i * 14);
-    }
-    g.strokePath();
-    g.fillStyle(HEX.rojoSonrisa, 1);
-    for (let i = 2; i <= 6; i += 2) {
-      g.fillCircle(cx + (i % 2 ? 16 : -16), cy + ay + i * 14, 6);
-    }
-
-    g.generateTexture('tex-cometa', W, H);
-    g.destroy();
-  }
 
   /** Dron: cuatro hélices y una luz. Cambia de altura a saltos. */
   texDron() {
@@ -534,46 +486,6 @@ export default class Boot extends Phaser.Scene {
     g.destroy();
   }
 
-  /** Avioneta: viene rápido y de frente, por eso lleva aviso previo. */
-  texAvioneta() {
-    const W = 200;
-    const H = 90;
-    const g = this.g();
-
-    // Alas primero, para que el fuselaje las tape al medio.
-    g.fillStyle(0xd23b3b, 1);
-    g.fillTriangle(96, 44, 142, 10, 150, 44);
-    g.fillTriangle(96, 46, 142, 80, 150, 46);
-
-    // Fuselaje, apuntando a la izquierda (viene de frente).
-    g.fillStyle(HEX.crema, 1);
-    g.fillRoundedRect(22, 32, 150, 28, 14);
-    g.fillStyle(HEX.rojo, 1);
-    g.fillTriangle(164, 10, 190, 46, 164, 46);
-
-    // Cabina y ventanas.
-    g.fillStyle(HEX.azulClaro, 1);
-    g.fillRoundedRect(38, 36, 44, 16, 8);
-    g.fillStyle(0x2b2f45, 1);
-    for (let i = 0; i < 3; i++) g.fillCircle(100 + i * 18, 44, 5);
-
-    // Hélice.
-    g.fillStyle(0x3b4160, 1);
-    g.fillRect(16, 16, 7, 60);
-    g.fillCircle(20, 46, 9);
-
-    g.generateTexture('tex-avioneta', W, H);
-    g.destroy();
-  }
-
-  /**
-   * Banderines colgados, de los que cruzan una calle en verano.
-   *
-   * Ocupan el lugar que tenía la guirnalda de luces: cuelgan del techo y
-   * obligan a bajar, que es lo contrario de lo que pide el resto del
-   * juego. Se fueron con la Navidad, pero el obstáculo servía, así que
-   * lo que cambió es el dibujo y no la mecánica.
-   */
   /**
    * La palmera del suelo.
    *
@@ -625,43 +537,6 @@ export default class Boot extends Phaser.Scene {
     g.fillCircle(102, 100, 8);
 
     g.generateTexture('tex-palmera', W, H);
-    g.destroy();
-  }
-
-  texBanderines() {
-    const W = 170;
-    const H = 420;
-    const g = this.g();
-
-    // Cable con panza, como cuelga una soga de verdad.
-    g.lineStyle(5, 0xf2efe6, 1);
-    g.beginPath();
-    g.moveTo(0, 10);
-    g.lineTo(W / 2, 34);
-    g.lineTo(W, 10);
-    g.strokePath();
-
-    // Banderines de a pares, alternando los colores de la marca.
-    const colores = [HEX.azul, HEX.blanco, HEX.dorado, HEX.rojo, 0x4fb6e8];
-    let i = 0;
-    for (let y = 46; y < H - 40; y += 54) {
-      for (const lado of [-1, 1]) {
-        const x = W / 2 + lado * (28 + ((i % 3) * 14));
-        const col = colores[i % colores.length];
-        g.fillStyle(col, 1);
-        g.fillTriangle(x - 20, y, x + 20, y, x, y + 40);
-        // Dobladillo arriba, que es lo que lo hace leer como tela.
-        g.fillStyle(0x000000, 0.12);
-        g.fillRect(x - 20, y, 40, 5);
-        i += 1;
-      }
-      // La soga sigue bajando entre fila y fila.
-      g.lineStyle(4, 0xf2efe6, 1);
-      g.lineBetween(W / 2 - 34, y, W / 2 + 34, y);
-      g.lineBetween(W / 2, y, W / 2, y + 54);
-    }
-
-    g.generateTexture('tex-banderines', W, H);
     g.destroy();
   }
 
@@ -2853,44 +2728,6 @@ export default class Boot extends Phaser.Scene {
     g.fillCircle(100, 92, 4);
 
     g.generateTexture('tex-regalo', W, H);
-    g.destroy();
-  }
-
-  // ------------------------------------------------------------------
-  // Fuegos artificiales
-  // ------------------------------------------------------------------
-
-  /** Cartelito de aviso que anuncia el cohete antes de que entre. */
-  texAviso() {
-    const S = 76;
-    const g = this.g();
-
-    g.fillStyle(HEX.rojo, 1);
-    g.fillTriangle(S / 2, 6, S - 6, S - 10, 6, S - 10);
-    g.fillStyle(0xffffff, 1);
-    g.fillRoundedRect(S / 2 - 4, 24, 8, 24, 4);
-    g.fillCircle(S / 2, 58, 5);
-
-    g.generateTexture('tex-aviso', S, S);
-    g.destroy();
-  }
-
-  /** Cohete de fuegos artificiales, apuntando a la derecha. */
-  texCohete() {
-    const W = 92;
-    const H = 34;
-    const g = this.g();
-
-    g.fillStyle(0xe8e8f0, 1);
-    g.fillRoundedRect(8, 9, 62, 16, 8);
-    g.fillStyle(HEX.rojo, 1);
-    g.fillTriangle(66, 4, 92, 17, 66, 30);
-    g.fillStyle(HEX.azul, 1);
-    g.fillTriangle(8, 9, 8, 25, 0, 17);
-    g.fillStyle(HEX.dorado, 1);
-    g.fillRect(28, 9, 8, 16);
-
-    g.generateTexture('tex-cohete', W, H);
     g.destroy();
   }
 

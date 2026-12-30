@@ -551,14 +551,9 @@ PIEZAS = [
 
     # --- obstaculos ------------------------------------------------------
     ("Obstaculos/Antena.png", "obs-antena.webp", 96, 295, "contener"),
-    ("Obstaculos/Avioneta.png", "obs-avioneta.webp", 200, 84, "contener"),
     ("Obstaculos/Chimenea.png", "obs-chimenea.webp", 98, 240, "contener"),
-    ("Obstaculos/Cometa.png", "obs-cometa.webp", 121, 230, "contener"),
     ("Obstaculos/Dron.png", "obs-dron.webp", 160, 90, "contener"),
     ("Obstaculos/Gaviota.png", "obs-gaviota.webp", 96, 52, "contener"),
-    ("Obstaculos/Globo.png", "obs-globo.webp", 97, 132, "contener"),
-    # "Guirnalda" es como el disenador llamo a los banderines de playa.
-    ("Obstaculos/Guirnalda.png", "obs-banderines.webp", 170, 420, "contener"),
     # "Icono" es el coco. El nombre salio del exportador, no del brief.
     ("Obstaculos/Icono.png", "obs-coco.webp", 112, 110, "contener"),
     ("Obstaculos/Pelota.png", "obs-pelota.webp", 113, 120, "contener"),
