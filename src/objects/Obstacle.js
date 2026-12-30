@@ -2,153 +2,155 @@ import Phaser from 'phaser';
 import { HITBOX, VISTA } from '../config/config.js';
 
 /**
- * Catálogo de obstáculos: la nube y la lluvia. No hay más.
+ * Catálogo de obstáculos: tres nubes, una por cada clima. No hay más.
  *
- * Grido fue acortando esto en tres pasos. Primero "que lo malo sea
+ * Grido fue acortando esto en cuatro pasos. Primero "que lo malo sea
  * clima" —se fueron la antena, la chimenea, la gaviota, el dron, la
  * pelota, el coco, el globo, la cometa, la avioneta, los banderines y
  * el fuego artificial—. Después "que los únicos obstáculos sean las
- * nubes y la lluvia", y quedaron dos.
+ * nubes y la lluvia", y quedaron dos: la nube y una cortina de agua que
+ * colgaba del techo. Ahora pidió tres nubes —una con lluvia, otra con
+ * rayo, otra con nieve— y que la cortina no esté más.
  *
- * Dos tipos es poco, y se nota: lo que antes daba variedad eran ocho
- * siluetas distintas y ahora tiene que darlo el lugar donde aparecen.
- * Por eso la nube usa casi toda la columna de aire (`banda` va de 0.06
- * a 0.82, antes de 0.12 a 0.62) y la lluvia cambia de largo en cada
- * aparición. Son las dos perillas que quedan.
+ * Eso tiene una consecuencia que conviene decir en voz alta: los tres
+ * obstáculos son el mismo obstáculo. Misma silueta, misma velocidad,
+ * mismo tamaño; lo único que cambia es qué les cuelga. La cortina era
+ * la única pieza que pedía algo distinto del jugador —bajar, en vez de
+ * elegir altura— y se fue. Así que la variedad de la partida ya no
+ * puede venir de los tipos: tiene que venir de dónde aparecen, y por
+ * eso existen los carriles de acá abajo.
  *
- * Lo que se fue —los movimientos de escalón, rebote y caída, y los
- * anclajes de suelo y de alto— está en el commit c1da122 si alguna vez
- * hace falta volver a sacarlo de ahí. Acá no queda código sin usar: un
+ * Lo que se fue —los movimientos de escalón, rebote y caída, los
+ * anclajes de suelo y de alto, y el anclaje 'techo' con el que colgaba
+ * la cortina— está en los commits c1da122 y 264ebcd si alguna vez hace
+ * falta volver a sacarlo de ahí. Acá no queda código sin usar: un
  * `case` que nadie ejecuta se pudre sin que nadie se entere.
  *
- * `anclaje` dice de dónde cuelga cada uno:
- *   'aire'  — aparece a una altura al azar dentro de `banda`;
- *   'techo' — cuelga desde arriba hacia abajo, con largo al azar.
- *
- * `vel` es un multiplicador sobre la velocidad de scroll.
+ * `vel` es un multiplicador sobre la velocidad de scroll y `flota` es
+ * cuánto sube y baja la nube respecto de su altura de aparición.
  */
+
+/**
+ * Lo que comparten las tres, que es casi todo.
+ *
+ * Está junto a propósito y no copiado tres veces: si alguien cambia la
+ * velocidad de una sola, los tres obstáculos dejan de ser el mismo
+ * obstáculo con distinta pintura y el jugador tiene que aprender tres
+ * cosas donde el dibujo le promete una.
+ */
+const NUBE = {
+  vel: 0.95,
+  flota: 18,
+};
+
 export const TIPOS = {
-  // La nube. Flota, va casi a la velocidad del mundo y puede aparecer
-  // tan arriba como abajo: es el obstáculo que se esquiva eligiendo
-  // altura.
-  //
-  // `banda` llega hasta 0.82 y no más: a 0.88 el hueco que queda entre
-  // la panza de la nube y el piso es de 13 px y el repartidor no entra.
-  // Los bordes los cuida igual el clamp de `aparecer`; esto es para que
-  // las nubes no se amontonen todas contra ese tope.
-  nube: {
-    textura: 'tex-nube',
-    anclaje: 'aire',
-    vel: 0.95,
-    banda: [0.06, 0.82],
-    flota: 18,
-  },
-
-  // La lluvia. Cuelga del techo con un largo distinto cada vez, así que
-  // no se esquiva de memoria: hay que mirar cuánto baja y pasar por
-  // abajo. Nunca llega al piso, que es donde están las sucursales.
-  lluvia: {
-    textura: 'tex-lluvia',
-    anclaje: 'techo',
-    vel: 1.1,
-    ancho: 96,
-    altoMin: 260,
-    altoMax: 460,
-  },
+  lluvia: { ...NUBE, textura: 'tex-nube-lluvia' },
+  rayo: { ...NUBE, textura: 'tex-nube-rayo' },
+  nieve: { ...NUBE, textura: 'tex-nube-nieve' },
 };
 
 /**
- * Cada cuánto sale cada tipo, en peso relativo.
+ * Las tres alturas a las que puede plantarse una nube, como proporción
+ * de la columna de aire que va del techo del HUD al piso.
  *
- * La lluvia va por debajo de 1 porque tapa media pantalla de alto: en
- * cantidad no es más difícil, es más monótona.
+ * El importante es `bajo`. Hasta ahora la altura salía de un sorteo
+ * uniforme en una banda única, y el azar deja rachas: con cuatro nubes
+ * altas seguidas el jugador descubre que pegado al piso no lo toca
+ * nada, y a partir de ahí la partida es sostener el dedo abajo. Un
+ * juego que se gana sin mirar no es difícil ni fácil, es aburrido.
+ *
+ * `bajo` llega a 1.0 y deja que el clamp de `aparecer` haga el resto:
+ * la nube termina apoyada en el piso, no cerca del piso. Cerca del piso
+ * deja un hueco de 70 u 80 px y el repartidor entra igual, que es
+ * exactamente el agujero que había que tapar.
+ *
+ * `alto` arranca en 0.14 y no en 0 porque abajo de eso el clamp las
+ * amontona a todas contra el techo del HUD: quedaban a la misma altura
+ * y se notaba.
  */
-const PESO = {
-  nube: 1,
-  lluvia: 0.8,
+export const CARRILES = {
+  alto: [0.14, 0.30],
+  medio: [0.38, 0.62],
+  bajo: [0.86, 1.0],
 };
 
 /**
- * Sortea un tipo respetando `PESO`.
+ * Sortea un tipo entre los candidatos.
+ *
+ * Sin pesos, y es a propósito: los tres son la misma nube con distinto
+ * clima, así que no hay ninguno que sea más difícil ni más monótono que
+ * otro. Si alguna vez entra un obstáculo que sí lo sea, acá es donde va
+ * el peso.
  *
  * @param {string[]} candidatos
  * @returns {string}
  */
 export function elegirTipo(candidatos) {
-  let total = 0;
-  for (const t of candidatos) total += PESO[t] ?? 1;
-
-  let r = Math.random() * total;
-  for (const t of candidatos) {
-    r -= PESO[t] ?? 1;
-    if (r <= 0) return t;
-  }
-  return candidatos[candidatos.length - 1];
+  return candidatos[Math.floor(Math.random() * candidatos.length)];
 }
 
 /**
  * Tipos disponibles según cuánto lleva la partida (en segundos).
  *
- * Los primeros doce segundos tienen que poder jugarse sin saber nada,
- * así que sale sólo la nube: viene de frente, despacio y entera, y se
- * entiende sin que nadie la explique. La lluvia entra después porque
- * pide lo contrario —bajar, no elegir carril— y es la única idea nueva
- * que queda para dar.
+ * Los tres salen escalonados, pero que quede claro qué hace eso: no
+ * sube la dificultad, porque los tres se esquivan igual. Lo único que
+ * hace es que el cielo no muestre todo su repertorio en los primeros
+ * diez segundos, así la partida larga tiene algo nuevo que mostrar a
+ * los veinte y a los cuarenta y cinco.
+ *
+ * La lluvia va primera porque es la que cualquiera reconoce sin
+ * pensarlo; el rayo y la nieve después.
  *
  * @param {number} segundos
  */
 export function tiposDisponibles(segundos) {
-  if (segundos < 12) return ['nube'];
-  return ['nube', 'lluvia'];
+  if (segundos < 20) return ['lluvia'];
+  if (segundos < 45) return ['lluvia', 'rayo'];
+  return ['lluvia', 'rayo', 'nieve'];
 }
 
 export default class Obstacle extends Phaser.Physics.Arcade.Image {
   constructor(scene, x, y) {
-    super(scene, x, y, 'tex-nube');
+    super(scene, x, y, 'tex-nube-lluvia');
     this.setDepth(12);
   }
 
   /**
    * @param {string} tipo clave de TIPOS
    * @param {number} x
-   * @param {number} [yForzada] altura fija, para los patrones
+   * @param {string} carril clave de CARRILES: a qué altura se planta
    */
-  aparecer(tipo, x, yForzada) {
+  aparecer(tipo, x, carril) {
     const def = TIPOS[tipo];
     this.tipo = tipo;
     this.def = def;
+    this.carril = carril;
 
-    const alturaVista = this.scene.scale.height;
-    const suelo = alturaVista - VISTA.margenSuelo;
+    const suelo = this.scene.scale.height - VISTA.margenSuelo;
+    const columna = suelo - VISTA.techo;
 
     this.enableBody(true, x, 0, true, true);
     this.setTexture(def.textura);
     this.setActive(true).setVisible(true);
     this.setAngle(0);
     this.setScale(1);
+    this.setOrigin(0.5, 0.5);
 
-    if (def.anclaje === 'techo') {
-      // Largo al azar: una cortina siempre igual se esquiva de memoria.
-      this.setOrigin(0.5, 0);
-      this.setDisplaySize(def.ancho, Phaser.Math.Between(def.altoMin, def.altoMax));
-      this.y = VISTA.techo;
-    } else {
-      this.setOrigin(0.5, 0.5);
-      const [min, max] = def.banda;
-      const y = yForzada ?? Phaser.Math.Between(
-        VISTA.techo + alturaVista * min * 0.5,
-        suelo * max,
-      );
+    const [min, max] = CARRILES[carril] ?? CARRILES.medio;
+    const y = VISTA.techo + columna * (min + Math.random() * (max - min));
 
-      // `banda` son proporciones y no sabe cuánto mide el dibujo. En la
-      // pantalla más baja que admite el juego (1150) la nube salía
-      // centrada en 202, o sea con el borde de arriba en 142, y se
-      // metía 18 px adentro del HUD. El clamp lo mide con el sprite ya
-      // puesto, así que vale para cualquier alto y para cualquier
-      // dibujo que venga después.
-      const medio = this.displayHeight * 0.5;
-      this.y = Phaser.Math.Clamp(y, VISTA.techo + medio, suelo - medio);
-    }
+    // Los carriles son proporciones y no saben cuánto mide el dibujo ni
+    // cuánto va a mecerse. El clamp lo mide con el sprite ya puesto, así
+    // que vale para cualquier alto de pantalla y para cualquier dibujo
+    // que mande el diseñador después.
+    //
+    // Reservar `flota` en los dos extremos no es un detalle: sin eso la
+    // nube de arriba se metía 18 px adentro del HUD en la pantalla más
+    // baja que admite el juego, y la de abajo se hundiría otros 18 en el
+    // pavimento. Con la reserva, el punto más bajo del vaivén de la
+    // nube de abajo es exactamente el piso.
+    const medio = this.displayHeight * 0.5 + def.flota;
+    this.y = Phaser.Math.Clamp(y, VISTA.techo + medio, suelo - medio);
 
     this.yBase = this.y;
     this.fase = Math.random() * Math.PI * 2;
@@ -156,11 +158,21 @@ export default class Obstacle extends Phaser.Physics.Arcade.Image {
     const body = /** @type {Phaser.Physics.Arcade.Body} */ (this.body);
     body.setAllowGravity(false);
 
-    // Hitbox más chica que el sprite: un poquito de perdón hace que
+    // Hitbox más chico que el sprite: un poquito de perdón hace que
     // esquivar por poco se sienta como mérito y no como robo.
-    const f = HITBOX.obstaculo;
-    body.setSize(this.width * f, this.height * f);
-    body.setOffset((this.width * (1 - f)) / 2, (this.height * (1 - f)) / 2);
+    //
+    // El ancho perdona más que el alto —0.62 contra 0.78— y no es
+    // capricho. El dibujo mide 230 de ancho, pero de la panza para
+    // abajo sólo ocupa los 106 del medio: las dos esquinas de abajo son
+    // aire. Un hitbox del ancho entero cobraría esos golpes, y morir
+    // contra un pedazo de cielo es lo que más rápido hace cerrar un
+    // juego. A lo ancho, además, el perdón casi no se nota: el
+    // obstáculo entra de costado, así que lo que decide si chocás o no
+    // es el perfil vertical.
+    const fx = 0.62;
+    const fy = HITBOX.obstaculo;
+    body.setSize(this.width * fx, this.height * fy);
+    body.setOffset((this.width * (1 - fx)) / 2, (this.height * (1 - fy)) / 2);
 
     return this;
   }

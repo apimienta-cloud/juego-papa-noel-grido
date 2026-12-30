@@ -19,10 +19,12 @@ transformaciones, los diez obstáculos y los diez coleccionables. De esas,
 choca fuera todo clima — están listados en [§5](#5-prioridad-4--obstáculos-y-cosas-para-juntar)
 y guardados en `materiales/`. Las otras 22 siguen en el juego tal cual.
 
-Después de eso Grido acortó dos veces más: primero a ocho piezas de
-clima, y enseguida a **dos, la nube y la lluvia**. Así que de los
-obstáculos queda por dibujar mucho menos de lo que decía este documento
-hace unas horas: dos piezas en vez de ocho.
+Después de eso Grido acortó tres veces más: primero a ocho piezas de
+clima, enseguida a dos —la nube y una cortina de lluvia—, y al final a
+**tres nubes: una con lluvia, otra con rayo y otra con nieve**, sin la
+cortina. Así que de los obstáculos queda por dibujar mucho menos de lo
+que decía este documento hace unas horas: tres piezas en vez de ocho, y
+las tres son la misma nube con distinto clima colgando.
 
 Faltan tres cosas:
 
@@ -31,7 +33,7 @@ Faltan tres cosas:
 | Las tres costas y los tres suelos | 6 | [§6](#6-prioridad-5--los-fondos) |
 | Los hitos departamentales | 19 | [§7](#7-prioridad-6--los-19-hitos-departamentales) |
 | Los otros cuatro personajes (skins) | 4 | acá abajo |
-| Los dos obstáculos: nube y lluvia | 2 | [§5](#5-prioridad-4--obstáculos-y-cosas-para-juntar) |
+| Las tres nubes: con lluvia, con rayo y con nieve | 3 | [§5](#5-prioridad-4--obstáculos-y-cosas-para-juntar) |
 
 ### Los cuatro personajes que faltan
 
@@ -179,44 +181,65 @@ perfil, mirando a la derecha, **con el personaje arriba o adentro**.
 Piezas chicas. Se ven un segundo y hay que reconocerlas al instante, así
 que importa más la silueta que el detalle.
 
-### Obstáculos: son dos, la nube y la lluvia
+### Obstáculos: son tres nubes, una por cada clima
 
 Grido pidió primero que **lo que choca sea todo clima** —y salieron los
-diez obstáculos que habías dibujado— y después que **los únicos
-obstáculos sean la nube y la lluvia**. Así quedó: dos piezas, hoy
-**dibujadas por código**.
+diez obstáculos que habías dibujado—, después que **los únicos
+obstáculos sean la nube y la lluvia**, y ahora **tres nubes: una con
+lluvia, otra con rayo y otra con nieve**, sin la cortina de agua que
+colgaba del techo. Así quedó: tres piezas, hoy **dibujadas por código**.
 
-| Nombre | Medida @1x | Qué es | Cómo se usa |
-|---|---|---|---|
-| `nube` | 230×120 | Nube de tormenta oscura, **sin lluvia**: la lluvia es la otra pieza y no pueden parecerse. La panza es parte de la silueta, porque ahí es donde choca. Que se distinga de un vistazo de las nubes blancas del fondo, que no hacen nada. | Flota en el aire, a cualquier altura |
-| `lluvia` | 110×400 | Cortina de agua que cuelga desde el borde de arriba. | Cuelga del techo, estirada a un largo al azar |
+| Nombre | Medida @1x | Qué es |
+|---|---|---|
+| `nube-lluvia` | 230×210 | Nube de tormenta con un chaparrón cayendo de la panza |
+| `nube-rayo` | 230×210 | La misma nube con un rayo saliendo de la panza |
+| `nube-nieve` | 230×210 | La misma nube con copos cayendo |
 
-Dos cosas que condicionan el dibujo de la **lluvia**, y que no son
-caprichos:
+Lo importante de las tres está en cómo se parecen y en cómo se
+diferencian, así que va aparte:
 
-- **El juego la estira.** La saca con un largo al azar entre 260 y 460
-  px, siempre a 96 de ancho. Lo que dibujes se deforma en vertical, así
-  que todo tiene que ser recto y repetitivo: hilos de agua, no gotas con
-  forma de gota. Una gota estirada deja de ser una gota.
-- **Tiene que leerse como una pared.** Su caja entera mata. Si el dibujo
-  es un puñado de rayitas sueltas sobre cielo, el jugador no ve un
-  obstáculo y chocar se siente injusto. Por eso la versión de código
-  lleva un velo azul de fondo detrás de los hilos. Si encontrás otra
-  forma de que se lea lleno, mejor.
+- **El cuerpo de nube es el mismo en las tres.** Misma silueta, mismo
+  color, mismo tamaño. No es ahorro de trabajo: las tres se esquivan
+  igual, y si tuvieran siluetas distintas el jugador creería que cada
+  una pide algo distinto y perdería tiempo averiguando que no. Lo único
+  que cambia es qué les cuelga.
+- **Lo que cuelga ocupa el tercio de abajo**, más o menos de y=100 para
+  abajo, y más angosto que la nube: unos 105 px de ancho, centrado.
+- **Lo que cuelga tiene que deshacerse en el aire.** Nada de bordes
+  rectos abajo. La primera versión de código le puso un velo
+  rectangular detrás y en pantalla se veía la caja: un rectángulo gris
+  flotando debajo de la nube. Un obstáculo de clima no puede tener
+  esquinas.
+- **Pero tiene que leerse lleno.** La caja entera mata, cola incluida.
+  Si la cola es un puñado de rayitas sueltas sobre cielo, el jugador no
+  ve un obstáculo y chocar se siente injusto. Tiene que verse tan sólida
+  como la nube sin tener contorno. La versión de código lo resuelve con
+  franjas cada vez más angostas y más transparentes.
+- **Dejá 8 px de aire transparente** arriba y a los costados. Si el
+  dibujo toca el borde del archivo, en pantalla se ve cortado.
 
-Las dos se ven **sobre cielo celeste claro**, así que necesitan contorno
-oscuro propio. Y ninguna puede parecerse a un cucurucho, a una caja de
-conos ni al sol: son las tres cosas que el jugador ya tiene en pantalla
-y confundirlas cuesta una partida.
+Y tres cosas de las que no se pueden escapar:
 
-### Los seis dibujos de clima que no llegaron a pedirse
+- **Se ven sobre cielo celeste claro**, así que necesitan contorno
+  oscuro propio. El rayo amarillo sin contorno se pierde contra el sol.
+- **También se ven sobre la ciudad y sobre la sucursal.** Esto es
+  nuevo: ahora hay nubes apoyadas en el piso, y ahí abajo el fondo no es
+  cielo liso sino vidriera, cartel y gente. Los copos blancos sin
+  contorno, sobre la vidriera azul de un local, parecen agujeros.
+- **Ninguna puede parecerse a un cucurucho, a una caja de conos ni al
+  sol**: son las tres cosas que el jugador ya tiene en pantalla y
+  confundirlas cuesta una partida. Tampoco a las nubes blancas del
+  fondo, que no hacen nada.
+
+### Los siete dibujos de clima que no llegaron a pedirse
 
 Entre un pedido y el otro hubo ocho obstáculos de clima, y este
 documento llegó a listarlos. **No los dibujes.** Quedan acá sólo para
 que no se pidan dos veces: `remolino` (112×300), `ola` (152×240),
-`rafaga` (176×84), `centella` (128×128), `pedrisco` (124×124) y `rayo`
-(86×400). De ésos sobrevive la mecánica del rayo, que es la que ahora
-usa la lluvia.
+`rafaga` (176×84), `centella` (128×128), `pedrisco` (124×124), `rayo`
+(86×400) y la cortina de `lluvia` (110×400), que sí llegó a estar en el
+juego y duró un día. El rayo volvió, pero como lo que le cuelga a una
+nube, no como pieza suelta.
 
 ### Los diez dibujos de obstáculos que quedaron sin uso
 

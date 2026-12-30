@@ -40,7 +40,7 @@ import {
 import Player from '../objects/Player.js';
 import Cone from '../objects/Cone.js';
 import Branch from '../objects/Branch.js';
-import Obstacle, { tiposDisponibles, elegirTipo } from '../objects/Obstacle.js';
+import Obstacle, { CARRILES, tiposDisponibles, elegirTipo } from '../objects/Obstacle.js';
 import Pickup, { COLECCIONABLES, LETRAS_GRIDO } from '../objects/Pickup.js';
 import Regalo from '../objects/Regalo.js';
 import Hud from '../objects/Hud.js';
@@ -164,6 +164,10 @@ export default class Game extends Phaser.Scene {
     this.tObstaculo = 2.2;
     /** Obstáculos que faltan para el próximo respiro. */
     this.hastaElRespiro = 4;
+    /** Nubes seguidas que dejaron el piso libre. Ver `proximoCarril`. */
+    this.sinCarrilBajo = 0;
+    /** Nubes que salieron en toda la partida. Ver `proximoCarril`. */
+    this.nubesSalidas = 0;
     this.tConito = 1.0;
     this.tCaja = 5.0;
     this.tArbol = 0.5;
@@ -869,6 +873,55 @@ export default class Game extends Phaser.Scene {
     return this.sucursales.some((s) => Math.abs(s.x - x) < 230);
   }
 
+  /**
+   * A qué altura se planta la próxima nube.
+   *
+   * Los tres obstáculos son la misma nube con distinto clima, así que
+   * toda la variedad que le queda a la partida está acá. Sortear la
+   * altura a secas no alcanza: el azar deja rachas, y una racha de
+   * nubes altas le enseña al jugador que pegado al piso está a salvo.
+   * Una vez que aprende eso, la partida es sostener el dedo abajo
+   * cuatro minutos. Por eso, después de dos nubes que dejaron el piso
+   * libre, la tercera va abajo sí o sí.
+   *
+   * Dos y no una: forzando una de cada dos, el piso queda cerrado la
+   * mitad del tiempo y volar se vuelve un vaivén obligatorio en vez de
+   * una decisión. Dos deja que el azar respire y aun así no permite
+   * tres altas seguidas, que es lo que hacía falta cortar.
+   *
+   * @param {boolean} forzarAlto hay una sucursal justo al lado
+   * @returns {string} clave de CARRILES
+   */
+  proximoCarril(forzarAlto) {
+    this.nubesSalidas += 1;
+
+    // La primera nube de la partida nunca va abajo.
+    //
+    // Sin el dedo en la pantalla la gravedad lleva al repartidor al
+    // piso, y la primera nube llega a los cuatro segundos. Medido con el
+    // carril de abajo habilitado desde el arranque: un jugador que no
+    // toca nada se muere a los 4 s, antes de haber tocado una sola vez.
+    // Eso no enseña nada, sólo manda al Game Over a quien todavía no
+    // sabe que se vuela manteniendo apretado.
+    //
+    // Va al medio y no arriba porque deja hueco de los dos lados: el que
+    // no tocó nada pasa por abajo, el que ya entendió puede pasar por
+    // arriba. Es la única nube de la partida que muestra las dos
+    // salidas a la vez. De la segunda en adelante el piso se cierra como
+    // cualquier otra.
+    let carril;
+    if (this.nubesSalidas === 1) carril = 'medio';
+    else if (forzarAlto) carril = 'alto';
+    else if (this.sinCarrilBajo >= 2) carril = 'bajo';
+    else carril = Phaser.Utils.Array.GetRandom(Object.keys(CARRILES));
+
+    // La nube forzada arriba también cuenta como piso libre: si no, dos
+    // sucursales seguidas reiniciarían la cuenta y el agujero de abajo
+    // volvería a abrirse justo donde más tiempo pasa el jugador.
+    this.sinCarrilBajo = carril === 'bajo' ? 0 : this.sinCarrilBajo + 1;
+    return carril;
+  }
+
   spawnObstaculo() {
     const candidatos = tiposDisponibles(this.tiempo);
     const tipo = elegirTipo(candidatos);
@@ -877,29 +930,26 @@ export default class Game extends Phaser.Scene {
     // Si justo hay una sucursal al lado, la nube se va arriba de todo.
     //
     // Entregar es el único momento de la partida en que hay que bajar a
-    // propósito, y una nube flotando a media altura encima del local
-    // convierte eso en una trampa: morís yendo a hacer lo que el juego
-    // te pide. Eso no es dificultad, es bronca.
-    //
-    // La lluvia no necesita esto. Cuelga del techo y baja 460 px como
-    // mucho, o sea que termina a media pantalla y nunca llega al piso,
-    // que es donde está el local.
+    // propósito, y una nube a media altura encima del local convierte
+    // eso en una trampa: morís yendo a hacer lo que el juego te pide.
+    // Eso no es dificultad, es bronca. Con el carril de abajo esto pasó
+    // a ser imprescindible: antes la nube podía quedar a cualquier
+    // altura y el choque era mala suerte; ahora una nube baja apoyada en
+    // el piso taparía la puerta del local entero.
     //
     // Antes esto comparaba contra `this.xLibreHasta`, una x de pantalla
     // que se guardaba al soltar la sucursal y no se tocaba nunca más.
     // Como la sucursal sale en 890 y el obstáculo en 840, la condición
     // `840 < 1120` daba verdadera desde la primera sucursal de la
-    // partida y para siempre: no salía un solo obstáculo de suelo en
-    // toda la partida. Se medía la distancia entre una cosa que se
-    // mueve y un número que no. Ahora se miran las sucursales vivas,
-    // que tienen su x al día.
-    const yForzada = tipo === 'nube' && this.sucursalCerca(x)
-      ? VISTA.techo + 90
-      : undefined;
+    // partida y para siempre: no salía un solo obstáculo bajo en toda
+    // la partida. Se medía la distancia entre una cosa que se mueve y un
+    // número que no. Ahora se miran las sucursales vivas, que tienen su
+    // x al día.
+    const carril = this.proximoCarril(this.sucursalCerca(x));
 
     /** @type {Obstacle | null} */
     const o = this.obstaculos.get(x, 0);
-    if (o) o.aparecer(tipo, x, yForzada);
+    if (o) o.aparecer(tipo, x, carril);
   }
 
   /**

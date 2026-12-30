@@ -8,9 +8,100 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 
 ---
 
+## Tres nubes y un piso que se cierra (30/12/2026)
+
+Quinta pasada sobre los obstáculos, y la primera que agrega algo en vez
+de sacar. Grido pidió tres cosas en una línea: que las nubes sean tres
+—una con lluvia, otra con rayo, otra con nieve—, que la pared de lluvia
+no esté más, y que haya nubes abajo "para que no se pueda hacer todo por
+abajo".
+
+### Las tres nubes
+
+| Pieza | Medida | Qué cuelga |
+|---|---|---|
+| `tex-nube-lluvia` | 230×210 | Hilos de agua en diagonal |
+| `tex-nube-rayo` | 230×210 | Un rayo dorado con contorno oscuro |
+| `tex-nube-nieve` | 230×210 | Cinco copos de seis puntas |
+
+El cuerpo de nube es **uno solo**, compartido (`cuerpoNube`). No es
+ahorro de trabajo: las tres se esquivan exactamente igual, y tres
+siluetas distintas le prometerían al jugador tres mecánicas que no
+existen.
+
+Se fue la cortina de lluvia que colgaba del techo. Era la única pieza
+que pedía algo distinto —bajar, en vez de elegir altura—, así que el
+juego perdió esa mecánica a propósito. Con ella se fue el anclaje
+`'techo'` entero de `Obstacle.js`.
+
+### El carril de abajo, que es el pedido de fondo
+
+"Que no se pueda hacer todo por abajo" no se arregla bajando las nubes:
+se arregla **garantizando** que bajen. Antes la altura salía de un
+sorteo uniforme en una banda única, y el azar deja rachas; con cuatro
+nubes altas seguidas el jugador descubre que pegado al piso no lo toca
+nada, y a partir de ahí la partida es sostener el dedo abajo cuatro
+minutos.
+
+Ahora hay tres carriles —`alto`, `medio`, `bajo`— y una regla: después
+de dos nubes que dejaron el piso libre, la tercera va abajo sí o sí.
+Medido en cuatro minutos de partida, el carril de abajo se lleva el 46 %
+de las nubes y nunca hay más de dos altas seguidas (tres si justo hay
+una sucursal al lado, que manda la nube arriba por otra razón).
+
+"Abajo" quiere decir **apoyada en el piso**, no cerca: el clamp la deja
+con el punto más bajo de su vaivén exactamente sobre el pavimento.
+Cerca del piso deja un hueco de 70 u 80 px y el repartidor entra igual,
+que es justo el agujero que había que tapar.
+
+La prueba más clara es un jugador que no toca nada. Sin dedo en la
+pantalla la gravedad lo lleva al piso y se queda ahí:
+
+| | Aguanta |
+|---|---|
+| Antes, banda única | la partida entera |
+| Con el carril de abajo | **9,6 s** |
+
+### Tres cosas que salieron de probarlo
+
+- **La primera nube de la partida no puede ir abajo.** Con el carril
+  habilitado desde el arranque, el jugador quieto moría a los **4 s**,
+  antes de haber tocado la pantalla una sola vez. Eso no enseña nada.
+  Ahora la primera va siempre al medio, que deja hueco de los dos lados.
+- **El velo rectangular se veía.** Detrás de la lluvia y de la nieve va
+  un velo que le da cuerpo a la cola, para que el hitbox no cobre
+  golpes contra lo que parece aire. La primera versión era un rectángulo
+  redondeado y en pantalla se leía la caja: un rectángulo gris flotando
+  abajo de la nube. Ahora son ocho franjas cada vez más angostas y más
+  transparentes, y la cola se deshace en el aire.
+- **Los copos redondos no eran nieve.** Círculos blancos con anillo
+  oscuro: sobre la vidriera de una sucursal parecían agujeros. Son
+  estrellas de seis puntas, que es como dibuja la nieve todo el mundo.
+  El miedo a que una estrella chica se volviera mancha no tenía base: la
+  textura se dibuja a 1:1 de la resolución lógica y en un celular el
+  canvas se **agranda**.
+
+### El hitbox ahora perdona distinto a lo ancho que a lo alto
+
+0,62 de ancho contra 0,78 de alto. El dibujo mide 230 de ancho, pero de
+la panza para abajo sólo ocupa los 105 del medio: las dos esquinas de
+abajo son aire, y un hitbox del ancho entero cobraría esos golpes.
+A lo ancho el perdón casi no se nota, porque el obstáculo entra de
+costado y lo que decide el choque es el perfil vertical.
+
+### Lo que esto no dice
+
+`npm run balance` sigue dando los mismos números y sigue sin medir nada
+de esto: el simulador no modela carriles ni alturas de obstáculo. Y el
+piloto automático que usé para las pruebas es demasiado tonto para decir
+si la dificultad quedó bien —sólo mira el obstáculo más cercano—, así
+que eso hay que jugarlo.
+
+---
+
 ## Sólo la nube y la lluvia, y la tira de nubes cierra (30/12/2026)
 
-Cuarta y última pasada sobre los obstáculos, y el arreglo de la nube
+Cuarta pasada sobre los obstáculos, y el arreglo de la nube
 cortada. Son dos cosas distintas que se tocan en el mismo lugar.
 
 ### De ocho obstáculos a dos

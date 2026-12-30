@@ -37,8 +37,9 @@ export default class Boot extends Phaser.Scene {
     this.texAmbientes();
     this.texHitos();
     this.texEstrella();
-    this.texNube();
-    this.texLluvia();
+    this.texNubeLluvia();
+    this.texNubeRayo();
+    this.texNubeNieve();
     this.texConitoDorado();
     this.texCajaConos();
     this.texColeccionables();
@@ -142,25 +143,24 @@ export default class Boot extends Phaser.Scene {
   // ------------------------------------------------------------------
 
   /**
-   * La nube de tormenta: el obstaculo que flota.
+   * El cuerpo de nube que comparten los tres obstaculos.
    *
-   * Antes traia el chaparron colgando y se llamaba `tormenta`. La
-   * lluvia se fue a su propio obstaculo, que cuelga del techo y pide
-   * otra cosa del jugador; aca queda la nube sola, que es lo que se ve
-   * venir de frente.
+   * Los tres son la misma nube con un clima distinto colgando: cambiar
+   * la silueta tambien los haria tres obstaculos distintos de leer, y
+   * no es eso lo que se pidio. Lo que tiene que distinguirlos es lo que
+   * les cuelga, no el contorno.
    *
-   * El dibujo deja 8 px de aire arriba y a los costados. La version
-   * anterior no los dejaba: el circulo de arriba estaba centrado en
-   * y=44 con radio 52, o sea que empezaba en y=-8 y Phaser lo recortaba
-   * al generar la textura. La nube tenia la cupula plana y se veia
-   * cortada. Cualquier circulo que se agregue aca tiene que entrar
-   * entero en la caja.
+   * Deja 8 px de aire arriba y a los costados. La version anterior no
+   * los dejaba: el circulo de arriba estaba centrado en y=44 con radio
+   * 52, o sea que empezaba en y=-8 y Phaser lo recortaba al generar la
+   * textura. La nube tenia la cupula plana y se veia cortada. Cualquier
+   * circulo que se agregue aca tiene que entrar entero en la caja.
+   *
+   * Ocupa de y=4 a y=106. De ahi para abajo empieza el clima.
+   *
+   * @param {Phaser.GameObjects.Graphics} g
    */
-  texNube() {
-    const W = 230;
-    const H = 120;
-    const g = this.g();
-
+  cuerpoNube(g) {
     g.fillStyle(0x3a3f63, 1);
     g.fillCircle(62, 64, 42);
     g.fillCircle(118, 54, 50);
@@ -174,54 +174,173 @@ export default class Boot extends Phaser.Scene {
     // son blancas y no hacen nada.
     g.fillStyle(0x2b2f4d, 1);
     g.fillRoundedRect(34, 84, 164, 18, 9);
-
-    g.generateTexture('tex-nube', W, H);
-    g.destroy();
   }
 
   /**
-   * La lluvia: una cortina de agua que cuelga desde arriba.
+   * El velo que va detras del clima que cuelga.
    *
-   * Ocupa el lugar que tenia el rayo —anclaje 'techo', largo al azar—
-   * porque es la unica forma de clima que puede cerrar media pantalla
-   * de alto sin que parezca puesto a mano.
+   * Sin el, una columna de rayitas o de copos sueltos no se lee como
+   * "aca no se pasa": parece decoracion y chocar se siente injusto. El
+   * velo le da cuerpo a la cola para que se vea tan solida como la
+   * nube, que es lo que el hitbox dice que es.
    *
-   * Todo el dibujo es recto a proposito: el obstaculo lo estira a un
-   * largo distinto cada vez, y una gota con forma de gota se deformaria
-   * en cada estirada. Las rayas, estiradas, siguen siendo lluvia.
+   * Va en franjas y no en un rectangulo de una pieza. El rectangulo fue
+   * la primera version y en pantalla se veia el borde: una caja gris
+   * flotando abajo de la nube, sobre todo en la de nieve, donde el
+   * dibujo no la tapa. Un obstaculo de clima no puede tener esquinas.
+   * Asi, cada franja es mas angosta y mas transparente que la de
+   * arriba, el borde de abajo no existe y la cola se deshace en el aire
+   * como se deshace un chaparron.
    *
-   * Detras de los hilos va un velo lleno. Sin el, una columna de
-   * rayitas no se lee como "aca no se pasa" y chocar se siente injusto:
-   * el jugador tiene que ver una pared, no una decoracion.
+   * El rayo no lo necesita: ya es una forma llena.
+   *
+   * @param {Phaser.GameObjects.Graphics} g
    */
-  texLluvia() {
-    const W = 110;
-    const H = 400;
+  veloClima(g) {
+    const filas = 8;
+    const alto = 13;
+    for (let i = 0; i < filas; i++) {
+      const t = i / (filas - 1);
+      const ancho = 106 - t * 34;
+      g.fillStyle(0x2b2f4d, 0.3 * (1 - t * 0.9));
+      g.fillRect(115 - ancho / 2, 98 + i * alto, ancho, alto + 1);
+    }
+  }
+
+  /**
+   * Nube con lluvia.
+   *
+   * Reemplaza a la cortina de agua que colgaba del techo. Esa pedia
+   * bajar; esta pide elegir altura, igual que sus dos hermanas. Grido
+   * saco la cortina y pidio tres nubes, asi que el juego perdio esa
+   * mecanica a proposito.
+   *
+   * Los hilos van en dos pasadas: una gruesa oscura que hace de
+   * contorno y una fina celeste adentro. En celeste solo se perdian
+   * contra el cielo, que es del mismo lado del circulo cromatico.
+   */
+  texNubeLluvia() {
+    const W = 230;
+    const H = 210;
     const g = this.g();
 
-    g.fillStyle(0x2b2f4d, 0.42);
-    g.fillRect(10, 0, 90, H);
+    this.cuerpoNube(g);
+    this.veloClima(g);
 
-    // Los hilos, en dos pasadas: una gruesa oscura que hace de contorno
-    // y una fina celeste adentro. En celeste solo se perdian contra el
-    // cielo, que es del mismo lado del circulo cromatico.
     for (const [grosor, color] of [[9, 0x1b2038], [4, HEX.celeste]]) {
       g.lineStyle(grosor, color, 1);
       for (let i = 0; i < 5; i++) {
-        const x = 22 + i * 17;
-        for (let j = 0; j < 8; j++) {
+        const x = 72 + i * 22;
+        for (let j = 0; j < 2; j++) {
           // Las columnas impares van corridas medio paso: alineadas se
           // leen como una reja y no como agua cayendo.
-          const y = -40 + j * 62 + (i % 2) * 31;
+          const y = 102 + j * 42 + (i % 2) * 21;
           g.beginPath();
-          g.moveTo(x + 7, y);
-          g.lineTo(x - 7, y + 48);
+          g.moveTo(x + 6, y);
+          g.lineTo(x - 6, y + 34);
           g.strokePath();
         }
       }
     }
 
-    g.generateTexture('tex-lluvia', W, H);
+    g.generateTexture('tex-nube-lluvia', W, H);
+    g.destroy();
+  }
+
+  /**
+   * Nube con rayo.
+   *
+   * Un solo rayo y grande. Dos finitos se leen como garabato en una
+   * pantalla de celular; uno gordo se entiende de lejos, que es lo que
+   * importa cuando entra por el costado a toda velocidad.
+   *
+   * Va en dorado de marca, que ademas es el color con el que cualquiera
+   * dibuja un rayo. El contorno oscuro es lo que lo despega del cielo:
+   * el dorado solo, sobre celeste claro, pierde el borde.
+   */
+  texNubeRayo() {
+    const W = 230;
+    const H = 210;
+    const g = this.g();
+
+    this.cuerpoNube(g);
+
+    // El zigzag, de la panza de la nube hasta casi el borde de abajo.
+    // Arranca en y=100 para que nazca adentro de la nube y no debajo,
+    // flotando.
+    const rayo = [
+      { x: 122, y: 100 },
+      { x: 96, y: 152 },
+      { x: 116, y: 152 },
+      { x: 100, y: 200 },
+      { x: 146, y: 140 },
+      { x: 124, y: 140 },
+      { x: 142, y: 100 },
+    ];
+
+    g.lineStyle(10, 0x1b2038, 1);
+    g.strokePoints(rayo, true);
+    g.fillStyle(HEX.dorado, 1);
+    g.fillPoints(rayo, true);
+
+    g.generateTexture('tex-nube-rayo', W, H);
+    g.destroy();
+  }
+
+  /**
+   * Nube con nieve.
+   *
+   * Los copos son estrellas de seis puntas, que es como dibuja la nieve
+   * todo el mundo. La primera version los hizo circulos blancos con un
+   * anillo oscuro, por miedo a que una estrella chica se convirtiera en
+   * mancha. Puesta en pantalla no se leia como nieve: se leia como
+   * botones, y encima sobre la vidriera de una sucursal parecian
+   * agujeros. Un circulo blanco no dice nieve, dice circulo.
+   *
+   * El miedo tampoco tenia base. La textura se dibuja a 1:1 de la
+   * resolucion logica y en un celular el canvas se agranda —720 de
+   * ancho logico contra 1100 o 1200 fisicos—, asi que un copo de 15 px
+   * de radio llega a la pantalla mas grande, no mas chico.
+   *
+   * Cada copo va en dos pasadas, una gruesa oscura y una fina blanca.
+   * Blanco sobre celeste claro no tiene borde, y sin borde los copos
+   * desaparecen justo en el cielo de mediodia, que es cuando mas se
+   * juega.
+   */
+  texNubeNieve() {
+    const W = 230;
+    const H = 210;
+    const g = this.g();
+
+    this.cuerpoNube(g);
+    this.veloClima(g);
+
+    const copos = [
+      [92, 128, 15],
+      [143, 119, 11],
+      [112, 161, 16],
+      [80, 191, 10],
+      [148, 181, 13],
+    ];
+
+    for (const [grosor, color] of [[7, 0x1b2038], [4, 0xffffff]]) {
+      g.lineStyle(grosor, color, 1);
+      for (const [x, y, r] of copos) {
+        // Tres rayas cruzadas por el centro: 0, 60 y 120 grados. Seis
+        // puntas con tres trazos en vez de seis.
+        for (const grados of [0, 60, 120]) {
+          const a = (grados * Math.PI) / 180;
+          const dx = Math.cos(a) * r;
+          const dy = Math.sin(a) * r;
+          g.beginPath();
+          g.moveTo(x - dx, y - dy);
+          g.lineTo(x + dx, y + dy);
+          g.strokePath();
+        }
+      }
+    }
+
+    g.generateTexture('tex-nube-nieve', W, H);
     g.destroy();
   }
 
