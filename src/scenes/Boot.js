@@ -39,9 +39,10 @@ export default class Boot extends Phaser.Scene {
     this.texEstrella();
     this.texAntena();
     this.texChimenea();
-    this.texGlobo();
     this.texGaviota();
-    this.texNube();
+    this.texTormenta();
+    this.texRayo();
+    this.texGranizo();
     this.texConitoDorado();
     this.texCajaConos();
     this.texColeccionables();
@@ -205,28 +206,6 @@ export default class Boot extends Phaser.Scene {
     g.destroy();
   }
 
-  /** Globo que flota a media altura. */
-  texGlobo() {
-    const W = 92;
-    const H = 132;
-    const g = this.g();
-
-    g.fillStyle(HEX.rojo, 1);
-    g.fillEllipse(W / 2, 52, 84, 94);
-    g.fillStyle(0xffffff, 0.3);
-    g.fillEllipse(W / 2 - 18, 34, 22, 30);
-    g.fillStyle(0xb81f1e, 1);
-    g.fillTriangle(W / 2 - 9, 96, W / 2 + 9, 96, W / 2, 112);
-    g.lineStyle(3, 0xffffff, 0.6);
-    g.beginPath();
-    g.moveTo(W / 2, 112);
-    g.lineTo(W / 2 - 6, H);
-    g.strokePath();
-
-    g.generateTexture('tex-globo', W, H);
-    g.destroy();
-  }
-
   /** Gaviota. Viene de frente, así que se lee como una "M". */
   texGaviota() {
     const W = 96;
@@ -251,10 +230,17 @@ export default class Boot extends Phaser.Scene {
     g.destroy();
   }
 
-  /** Nube de tormenta. */
-  texNube() {
+  /**
+   * Nube de tormenta, con la lluvia colgando.
+   *
+   * Antes se llamaba `nube` y traia el rayo adentro. El rayo se fue a su
+   * propio obstaculo, que entra desde arriba y pide otra cosa del
+   * jugador; aca queda la nube con el chaparron, que es lo que se ve
+   * venir de frente.
+   */
+  texTormenta() {
     const W = 230;
-    const H = 120;
+    const H = 150;
     const g = this.g();
 
     g.fillStyle(0x3a3f63, 1);
@@ -266,12 +252,108 @@ export default class Boot extends Phaser.Scene {
     g.fillStyle(0x4b5180, 1);
     g.fillCircle(104, 38, 34);
 
-    // Rayo
-    g.fillStyle(HEX.dorado, 1);
-    g.fillTriangle(112, 84, 136, 84, 112, 116);
-    g.fillTriangle(104, 100, 128, 84, 120, 104);
+    // Panza mas oscura: es lo que la separa de las nubes del fondo, que
+    // son blancas y no hacen nada.
+    g.fillStyle(0x2b2f4d, 1);
+    g.fillRoundedRect(34, 76, 164, 18, 9);
 
-    g.generateTexture('tex-nube', W, H);
+    // Lluvia. Es la mitad de la silueta y es por donde el jugador va a
+    // pasar raspando, asi que tiene que leerse sobre el cielo celeste
+    // claro: va en dos pasadas, una gruesa del azul de la nube que hace
+    // de contorno y una fina celeste adentro. En celeste solo se perdia.
+    for (const [grosor, color] of [[9, 0x2b2f4d], [4, HEX.celeste]]) {
+      g.lineStyle(grosor, color, 1);
+      for (let i = 0; i < 6; i++) {
+        const x = 44 + i * 29;
+        const largo = 26 + ((i * 17) % 24);
+        g.beginPath();
+        g.moveTo(x + 9, 94);
+        g.lineTo(x - 3, 94 + largo);
+        g.strokePath();
+      }
+    }
+
+    g.generateTexture('tex-tormenta', W, H);
+    g.destroy();
+  }
+
+  /**
+   * El rayo: cuelga desde arriba y obliga a bajar.
+   *
+   * El obstaculo lo estira a un largo al azar, asi que el dibujo no
+   * puede tener detalle que se note deformado.
+   *
+   * Son tres tramos rectos, cada uno un cuadrilatero, y no un poligono
+   * de rayo "de verdad": a 78 px de ancho por 400 de alto, un zigzag
+   * fino se lee como dos rayas paralelas y no como un rayo. Con tres
+   * quiebres grandes la silueta se entiende de una.
+   */
+  texRayo() {
+    const W = 86;
+    const H = 400;
+    const g = this.g();
+
+    // (x, y) de los quiebres, de arriba a abajo.
+    const quiebres = [[60, 0], [22, 150], [64, 250], [20, 400]];
+
+    const tramos = (ancho) => {
+      for (let i = 0; i < quiebres.length - 1; i++) {
+        const [ax, ay] = quiebres[i];
+        const [bx, by] = quiebres[i + 1];
+        g.fillPoints([
+          { x: ax - ancho, y: ay }, { x: ax + ancho, y: ay },
+          { x: bx + ancho, y: by }, { x: bx - ancho, y: by },
+        ], true);
+      }
+    };
+
+    g.fillStyle(HEX.doradoOscuro, 1);
+    tramos(17);
+    g.fillStyle(HEX.dorado, 1);
+    tramos(10);
+
+    g.generateTexture('tex-rayo', W, H);
+    g.destroy();
+  }
+
+  /**
+   * Granizo: el frio que cae.
+   *
+   * Cae igual que el coco, pero se lee al reves —claro, celeste y
+   * anguloso— asi que no se confunden aunque entren los dos seguidos.
+   *
+   * Son hexagonos y no circulos: con circulos y relleno claro parecian
+   * burbujas de jabon. El contorno grueso y oscuro es el mismo recurso
+   * que usa todo el arte del juego para despegarse del cielo.
+   */
+  texGranizo() {
+    const S = 104;
+    const g = this.g();
+
+    const hexagono = (cx, cy, r, giro) => {
+      const pts = [];
+      for (let i = 0; i < 6; i++) {
+        const a = giro + (i * Math.PI) / 3;
+        pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+      }
+      return pts;
+    };
+
+    // (x, y, radio, giro en radianes)
+    const piedras = [[36, 40, 25, 0.3], [74, 32, 18, 0.9], [60, 70, 23, 0.1], [26, 76, 15, 0.6]];
+
+    for (const [x, y, r, giro] of piedras) {
+      const pts = hexagono(x, y, r, giro);
+      g.fillStyle(0x16203c, 1);
+      g.fillPoints(hexagono(x, y, r + 4, giro), true);
+      g.fillStyle(0x8fd3f7, 1);
+      g.fillPoints(pts, true);
+      // Cara clara arriba a la izquierda: le da volumen sin degrade.
+      g.fillStyle(0xe6f7ff, 1);
+      g.fillPoints([pts[2], pts[3], pts[4], { x, y }], true);
+    }
+
+    g.generateTexture('tex-granizo', S, S);
     g.destroy();
   }
 

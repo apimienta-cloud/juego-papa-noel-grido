@@ -8,6 +8,47 @@ Mobile-first, en vertical, pensado para abrirse desde un link de Instagram o Fac
 
 ---
 
+## El clima como obstáculo (30/12/2026)
+
+El globo dejó de chocar. Un globo de playa no amenaza a nadie y lo que
+amenaza a una partida de helado es el tiempo, así que los obstáculos del
+aire pasaron a ser referencias al verano uruguayo.
+
+Qué cambió en `src/objects/Obstacle.js`:
+
+- **Se fue `globo`.** El dibujo del diseñador no se tiró: `spawnGlobo()`
+  en `Game.js` lo hace pasar flotando de adorno cada 7–13 s, a
+  profundidad 6, sin cuerpo físico. Va en `this.arboles`, que es la
+  lista de "lo que se mueve con el mundo y se destruye al salir".
+- **`nube` pasó a llamarse `tormenta`.** Siempre fue una nube de
+  tormenta; el nombre hacía pensar en las nubes blancas del fondo, que
+  son decoración. Ahora el dibujo tiene la lluvia colgando y la panza
+  oscura, y es el primer obstáculo del aire que aparece (reemplaza al
+  globo en el tramo de 0 a 12 s).
+- **Entró `rayo`.** Cuelga desde arriba como los banderines, más angosto
+  (78 px) y más largo (260–460 al azar). Se desbloquea a los 55 s.
+- **Entró `granizo`.** Cae girando como el coco, pero claro, celeste y
+  anguloso para que no se confundan. Se desbloquea a los 24 s.
+
+Los tres se dibujan por código en `Boot.js` hasta que lleguen del
+diseñador; están anotados en `DISEÑO.md` §5 con sus medidas.
+
+Dos cosas que costaron un par de pasadas y quedaron escritas en el
+código por si alguien las toca:
+
+- el rayo empezó siendo un polígono de zigzag fino y a 78×400 se leía
+  como dos rayas paralelas, no como un rayo; son tres tramos rectos
+  anchos;
+- el granizo empezó siendo círculos celestes translúcidos y parecía
+  burbujas de jabón; son hexágonos con contorno grueso, que es el
+  recurso que usa todo el arte del juego.
+
+La partida de 240 s corre entera con los diez tipos desbloqueados y sin
+errores; `npm run balance` da lo mismo que antes, porque la cadencia de
+spawn no se tocó.
+
+---
+
 ## Arte del diseñador (30/12/2026)
 
 Entraron **32 piezas dibujadas** que hasta ahora se generaban por código

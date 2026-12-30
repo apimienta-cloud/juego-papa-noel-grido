@@ -6,9 +6,10 @@ import { HITBOX, VISTA } from '../config/config.js';
  *
  * `anclaje` dice de dónde cuelga cada uno:
  *   'suelo' — sale del piso hacia arriba (antena, chimenea);
- *   'techo' — cuelga desde arriba hacia abajo (banderines);
+ *   'techo' — cuelga desde arriba hacia abajo (banderines, rayo);
  *   'aire'  — aparece a una altura al azar dentro de `banda`;
- *   'alto'  — entra por arriba de la pantalla (el coco que cae).
+ *   'alto'  — entra por arriba de la pantalla (el coco y el granizo,
+ *             que caen).
  *
  * `movimiento` dice qué hace mientras viene:
  *   (nada)    va derecho, con el vaivén de `flota` si lo tiene;
@@ -40,13 +41,6 @@ export const TIPOS = {
     vel: 1,
     alto: 240,
   },
-  globo: {
-    textura: 'tex-globo',
-    anclaje: 'aire',
-    vel: 1.05,
-    banda: [0.25, 0.8],
-    flota: 26, // amplitud del vaivén vertical, en px
-  },
   gaviota: {
     textura: 'tex-gaviota',
     anclaje: 'aire',
@@ -54,11 +48,44 @@ export const TIPOS = {
     banda: [0.12, 0.62],
     flota: 14,
   },
-  nube: {
-    textura: 'tex-nube',
+  // --- el clima, que es el enemigo de un helado ---
+  //
+  // El globo dejó de ser obstáculo: un globo de playa no amenaza a
+  // nadie, y lo que amenaza a una partida de helado es el tiempo. Ahora
+  // pasa flotando de adorno (`spawnGlobo` en Game.js) y en su lugar
+  // están la tormenta, el rayo y el granizo.
+
+  // La nube de tormenta con el chaparrón colgando. Es la primera que
+  // aparece: viene despacio, de frente y bien alta, así que se puede
+  // leer sin saber nada del juego.
+  tormenta: {
+    textura: 'tex-tormenta',
     anclaje: 'aire',
-    vel: 0.85,
-    banda: [0.1, 0.5],
+    vel: 0.9,
+    banda: [0.12, 0.62],
+    flota: 18,
+  },
+
+  // Cuelga desde el borde de arriba, como los banderines, pero más
+  // angosto y más largo: se esquiva por abajo y rápido.
+  rayo: {
+    textura: 'tex-rayo',
+    anclaje: 'techo',
+    vel: 1.1,
+    ancho: 78,
+    altoMin: 260,
+    altoMax: 460,
+  },
+
+  // El frío que cae. Mismo movimiento que el coco y a propósito lo
+  // contrario en lectura: claro, celeste y con brillo, para que entren
+  // los dos seguidos sin que se confundan.
+  granizo: {
+    textura: 'tex-granizo',
+    anclaje: 'alto',
+    vel: 1,
+    movimiento: 'cae',
+    gira: 90,
   },
 
   // --- los del punto 4 del documento de Grido ---
@@ -151,8 +178,9 @@ const REBOTE = 880;
 const PESO = {
   chimenea: 1,
   antena: 1,
-  nube: 1,
-  globo: 0.82,
+  tormenta: 1,
+  rayo: 0.8,
+  granizo: 0.7,
   gaviota: 0.82,
   cometa: 0.9,
   dron: 0.9,
@@ -188,15 +216,15 @@ export function elegirTipo(candidatos) {
  * primero altura, después movimiento, después los que piden anticipar.
  */
 export function tiposDisponibles(segundos) {
-  if (segundos < 12) return ['chimenea', 'globo'];
-  if (segundos < 24) return ['chimenea', 'globo', 'antena', 'gaviota'];
+  if (segundos < 12) return ['chimenea', 'tormenta'];
+  if (segundos < 24) return ['chimenea', 'tormenta', 'antena', 'gaviota'];
   if (segundos < 38) {
-    return ['chimenea', 'globo', 'antena', 'gaviota', 'nube', 'cometa', 'pelota'];
+    return ['chimenea', 'tormenta', 'antena', 'gaviota', 'granizo', 'cometa', 'pelota'];
   }
   if (segundos < 55) {
     return [
-      'chimenea', 'globo', 'antena', 'gaviota', 'nube',
-      'cometa', 'pelota', 'dron', 'banderines',
+      'chimenea', 'tormenta', 'antena', 'gaviota', 'granizo',
+      'cometa', 'pelota', 'dron', 'banderines', 'rayo',
     ];
   }
   return Object.keys(TIPOS);
@@ -204,7 +232,7 @@ export function tiposDisponibles(segundos) {
 
 export default class Obstacle extends Phaser.Physics.Arcade.Image {
   constructor(scene, x, y) {
-    super(scene, x, y, 'tex-globo');
+    super(scene, x, y, 'tex-tormenta');
     this.setDepth(12);
   }
 

@@ -174,6 +174,7 @@ export default class Game extends Phaser.Scene {
     this.tConito = 1.0;
     this.tCaja = 5.0;
     this.tArbol = 0.5;
+    this.tGlobo = 4;
     this.tHito = 1.2;
     this.tLetra = 6.5;
     this.tRegalo = CADA_REGALO.inicial * 0.55; // el primero llega temprano
@@ -666,6 +667,12 @@ export default class Game extends Phaser.Scene {
       this.tArbol = 2.4 + Math.random() * 2.5;
     }
 
+    this.tGlobo -= dt;
+    if (this.tGlobo <= 0) {
+      this.spawnGlobo();
+      this.tGlobo = 7 + Math.random() * 6;
+    }
+
     this.tHito -= dt;
     if (this.tHito <= 0) {
       this.spawnHito();
@@ -1151,6 +1158,33 @@ export default class Game extends Phaser.Scene {
       .setDepth(7)
       .setScale(Phaser.Math.FloatBetween(0.45, 0.75));
     this.arboles.push(a);
+  }
+
+  /**
+   * Un globo de playa que pasa flotando. No hace nada.
+   *
+   * Era un obstáculo y dejó de serlo: lo que tiene que dar miedo en una
+   * partida de helado es el clima, no un globo. Pero el dibujo está
+   * hecho y un globo cruzando el cielo es verano, así que se quedó de
+   * adorno.
+   *
+   * Va en `this.arboles` porque esa lista es, en los hechos, "lo que se
+   * mueve con el mundo y se destruye al salir": no tiene nada de árbol.
+   * Va a profundidad 6, detrás de los obstáculos (12) y del jugador
+   * (20), para que nadie lo lea como algo que se esquiva.
+   */
+  spawnGlobo() {
+    const g = this.add
+      .image(
+        this.ancho + 70,
+        Phaser.Math.Between(VISTA.techo + 90, this.suelo - 260),
+        'tex-globo',
+      )
+      .setOrigin(0.5)
+      .setDepth(6)
+      .setScale(Phaser.Math.FloatBetween(0.55, 0.9))
+      .setAlpha(0.9);
+    this.arboles.push(g);
   }
 
   // ======================================================================

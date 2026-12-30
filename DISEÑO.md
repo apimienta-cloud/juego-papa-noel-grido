@@ -24,6 +24,7 @@ Faltan tres cosas:
 | Las tres costas y los tres suelos | 6 | [§6](#6-prioridad-5--los-fondos) |
 | Los hitos departamentales | 19 | [§7](#7-prioridad-6--los-19-hitos-departamentales) |
 | Los otros cuatro personajes (skins) | 4 | acá abajo |
+| Las tres piezas de clima | 3 | [§5](#5-prioridad-4--obstáculos-y-cosas-para-juntar) |
 
 ### Los cuatro personajes que faltan
 
@@ -183,8 +184,24 @@ que importa más la silueta que el detalle.
 | `coco` | 110×110 | Coco que cae. |
 | `antena` | 78×330 | Antena de techo. |
 | `chimenea` | 96×240 | Chimenea. |
-| `globo` | 92×132 | Globo. |
 | `gaviota` | 96×52 | Gaviota volando. |
+
+**El globo dejó de ser obstáculo.** Un globo de playa no amenaza a nadie,
+y lo que amenaza a una partida de helado es el clima. El dibujo que
+entregaste (`Globo.png`) sigue en el juego: ahora pasa flotando de
+adorno, sin chocar.
+
+En su lugar entraron tres piezas de clima, que **hoy están dibujadas por
+código** y se pueden reemplazar cuando haya tiempo:
+
+| Nombre | Medida @1x | Qué es |
+|---|---|---|
+| `tormenta` | 230×150 | Nube de tormenta oscura con la lluvia colgando. La panza y los chorros de lluvia son parte de la silueta: ahí es donde choca. |
+| `rayo` | 86×400 | Rayo que baja desde el borde de arriba. El juego lo estira a un largo al azar entre 260 y 460, así que tiene que aguantar el estiramiento vertical: zigzag parejo, sin detalle chico. |
+| `granizo` | 104×104 | Racimo de cuatro o cinco piedras de hielo que cae girando. Claro y anguloso, para que no se confunda con el coco, que cae igual y es marrón. |
+
+Las tres se ven **sobre cielo celeste claro**, así que necesitan contorno
+oscuro propio.
 
 ### Para juntar (dan puntos)
 
